@@ -245,14 +245,14 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
 
         {/* Basic Info */}
         <div className="space-y-3">
           <h3 className="text-base font-serif font-semibold text-primary border-b border-border pb-2">
             The Basics
           </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <FormField
               control={form.control}
               name="destination"
@@ -412,7 +412,7 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
           <h3 className="text-base font-serif font-semibold text-primary border-b border-border pb-2">
             Savings & Style
           </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <FormField
               control={form.control}
               name="amountSaved"
@@ -559,7 +559,7 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
             </div>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <CostField
               form={form}
               name="flightCost"

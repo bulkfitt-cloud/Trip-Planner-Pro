@@ -123,7 +123,7 @@ export function Dashboard({ data, onUpdateData }: DashboardProps) {
       {/* Hero Banner */}
       <motion.div
         variants={cardVariants}
-        className="bg-primary text-primary-foreground rounded-2xl p-5 sm:p-7 shadow-md relative overflow-hidden"
+        className="bg-primary text-primary-foreground rounded-2xl p-4 sm:p-6 shadow-md relative overflow-hidden"
       >
         <div className="absolute -top-8 -right-8 opacity-[0.07]">
           <MapPin className="w-44 h-44" />
@@ -143,21 +143,21 @@ export function Dashboard({ data, onUpdateData }: DashboardProps) {
               <Users className="w-3 h-3" /> {data.travelers} traveler{data.travelers > 1 ? "s" : ""}
             </span>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-serif font-bold tracking-tight">{data.destination}</h1>
+          <h1 className="text-2xl sm:text-3xl font-serif font-bold tracking-tight">{data.destination}</h1>
         </div>
       </motion.div>
 
-      <motion.div variants={container} initial="hidden" animate="show" className="space-y-4">
+      <motion.div variants={container} initial="hidden" animate="show" className="space-y-3">
 
         {/* Budget Overview */}
-        <motion.div variants={cardVariants} className="bg-card rounded-2xl p-5 shadow-sm border border-border">
-          <h3 className="text-sm font-semibold flex items-center gap-2 mb-4 text-foreground">
+        <motion.div variants={cardVariants} className="bg-card rounded-2xl p-4 sm:p-5 shadow-sm border border-border">
+          <h3 className="text-sm font-semibold flex items-center gap-2 mb-3 text-foreground">
             <Target className="w-4 h-4 text-primary" /> Budget Overview
           </h3>
-          <div className="flex justify-between items-end mb-4">
+          <div className="flex justify-between items-end mb-3">
             <div>
               <p className="text-xs text-muted-foreground mb-0.5">Total Trip Cost</p>
-              <p className="text-3xl font-bold font-serif text-foreground">{fmt(stats.totalCost)}</p>
+              <p className="text-2xl sm:text-3xl font-bold font-serif text-foreground">{fmt(stats.totalCost)}</p>
               {data.emergencyBuffer > 0 && (
                 <p className="text-xs text-muted-foreground mt-0.5">
                   includes {fmt(stats.bufferAmount)} buffer ({data.emergencyBuffer}%)
@@ -166,7 +166,7 @@ export function Dashboard({ data, onUpdateData }: DashboardProps) {
             </div>
             <div className="text-right">
               <p className="text-xs text-muted-foreground mb-0.5">Saved So Far</p>
-              <p className="text-xl font-semibold text-secondary">{fmt(data.amountSaved)}</p>
+              <p className="text-lg sm:text-xl font-semibold text-secondary">{fmt(data.amountSaved)}</p>
             </div>
           </div>
           <div className="mb-2">
@@ -176,7 +176,7 @@ export function Dashboard({ data, onUpdateData }: DashboardProps) {
             </div>
             <Progress value={savingsProgress} className="h-2.5" />
           </div>
-          <div className="mt-4 bg-muted rounded-xl p-3">
+          <div className="mt-3 bg-muted rounded-xl p-3">
             <p className="text-xs font-medium text-muted-foreground mb-2">
               Daily Spending Budget
               <span className="font-normal ml-1">(food, transit, activities &amp; shopping)</span>
@@ -201,8 +201,8 @@ export function Dashboard({ data, onUpdateData }: DashboardProps) {
         </motion.div>
 
         {/* Savings Plan */}
-        <motion.div variants={cardVariants} className="bg-card rounded-2xl p-5 shadow-sm border border-border">
-          <h3 className="text-sm font-semibold flex items-center gap-2 mb-4 text-foreground">
+        <motion.div variants={cardVariants} className="bg-card rounded-2xl p-4 sm:p-5 shadow-sm border border-border">
+          <h3 className="text-sm font-semibold flex items-center gap-2 mb-3 text-foreground">
             <PiggyBank className="w-4 h-4 text-primary" /> Savings Plan
           </h3>
           {stats.remainingNeeded <= 0 ? (
@@ -214,7 +214,7 @@ export function Dashboard({ data, onUpdateData }: DashboardProps) {
               </div>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-3">
               <div className="flex items-center gap-3 p-3 bg-primary/5 border border-primary/15 rounded-xl">
                 <Clock className="w-6 h-6 text-primary shrink-0" />
                 <div>
@@ -327,8 +327,8 @@ export function Dashboard({ data, onUpdateData }: DashboardProps) {
         </motion.div>
 
         {/* Cost Breakdown */}
-        <motion.div variants={cardVariants} className="bg-card rounded-2xl p-5 shadow-sm border border-border">
-          <h3 className="text-sm font-semibold flex items-center gap-2 mb-4 text-foreground">
+        <motion.div variants={cardVariants} className="bg-card rounded-2xl p-4 sm:p-5 shadow-sm border border-border">
+          <h3 className="text-sm font-semibold flex items-center gap-2 mb-3 text-foreground">
             <Wallet className="w-4 h-4 text-primary" /> Cost Breakdown
           </h3>
           {/* Donut chart */}
@@ -421,13 +421,13 @@ export function Dashboard({ data, onUpdateData }: DashboardProps) {
         </motion.div>
 
         {/* Booking Timeline */}
-        <motion.div variants={cardVariants} className="bg-card rounded-2xl p-5 shadow-sm border border-border">
-          <h3 className="text-sm font-semibold flex items-center gap-2 mb-4 text-foreground">
+        <motion.div variants={cardVariants} className="bg-card rounded-2xl p-4 sm:p-5 shadow-sm border border-border">
+          <h3 className="text-sm font-semibold flex items-center gap-2 mb-3 text-foreground">
             <CalendarDays className="w-4 h-4 text-primary" /> Booking Timeline
           </h3>
           <div className="relative">
             <div className="absolute left-4 top-2 bottom-2 w-px bg-border" />
-            <div className="space-y-4">
+            <div className="space-y-3">
               {stats.bookingTimeline.map((milestone, i) => {
                 const Icon = timelineMilestoneIcon[milestone.type] || CalendarDays;
                 const past = isPast(milestone.date);

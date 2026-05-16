@@ -24,8 +24,8 @@ export default function Home() {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-20 print:bg-white print:pb-0">
-      <header className="bg-primary text-primary-foreground py-12 px-6 mb-8 text-center print:hidden">
+    <div className="min-h-screen bg-background pb-12 print:bg-white print:pb-0">
+      <header className="bg-primary text-primary-foreground py-8 sm:py-12 px-4 sm:px-6 mb-6 text-center print:hidden">
         <div className="max-w-4xl mx-auto flex flex-col items-center gap-4">
           <div className="bg-white/10 p-4 rounded-full inline-block backdrop-blur-sm">
             <PlaneTakeoff className="w-8 h-8" />
@@ -54,8 +54,8 @@ export default function Home() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
           >
-            <div className="bg-card shadow-xl rounded-2xl p-6 sm:p-8 border border-border">
-              <h2 className="text-2xl font-serif font-bold mb-6 text-foreground flex items-center gap-2">
+            <div className="bg-card shadow-xl rounded-2xl p-4 sm:p-8 border border-border">
+              <h2 className="text-xl sm:text-2xl font-serif font-bold mb-4 text-foreground flex items-center gap-2">
                 <Map className="w-6 h-6 text-primary" />
                 Plan Your Next Adventure
               </h2>
@@ -66,7 +66,7 @@ export default function Home() {
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="space-y-8"
+            className="space-y-5"
           >
             <div className="print:hidden">
               <button 
@@ -103,7 +103,7 @@ export default function Home() {
           </motion.div>
         )}
         {/* Premium teaser — always shown below main content */}
-        <div className="mt-12 print:hidden">
+        <div className="mt-8 print:hidden">
           <PremiumTeaser />
         </div>
       </main>

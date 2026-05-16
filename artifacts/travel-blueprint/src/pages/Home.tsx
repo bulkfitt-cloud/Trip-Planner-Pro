@@ -5,6 +5,7 @@ import { TripFormData, tripFormSchema, defaultTripData } from "@/lib/schema";
 import { TripForm } from "@/components/TripForm";
 import { Dashboard } from "@/components/Dashboard";
 import { Checklists } from "@/components/Checklists";
+import { PremiumTeaser } from "@/components/PremiumTeaser";
 import { AnimatePresence, motion } from "framer-motion";
 import { PlaneTakeoff, Map, CheckSquare } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -101,6 +102,10 @@ export default function Home() {
             
           </motion.div>
         )}
+        {/* Premium teaser — always shown below main content */}
+        <div className="mt-12 print:hidden">
+          <PremiumTeaser />
+        </div>
       </main>
     </div>
   );

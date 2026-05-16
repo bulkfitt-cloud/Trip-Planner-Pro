@@ -175,17 +175,26 @@ export function Dashboard({ data, onUpdateData }: DashboardProps) {
             </div>
             <Progress value={savingsProgress} className="h-2.5" />
           </div>
-          <div className="grid grid-cols-2 gap-3 mt-4">
-            <div className="bg-muted rounded-xl p-3">
-              <p className="text-xs text-muted-foreground mb-0.5">Daily Allowance</p>
-              <p className="font-bold text-foreground">
-                {fmt(stats.dailyAllowance)}
-                <span className="text-xs font-normal text-muted-foreground">/day</span>
-              </p>
-            </div>
-            <div className="bg-muted rounded-xl p-3">
-              <p className="text-xs text-muted-foreground mb-0.5">Per Person Total</p>
-              <p className="font-bold text-foreground">{fmt(stats.totalCost / data.travelers)}</p>
+          <div className="mt-4 bg-muted rounded-xl p-3">
+            <p className="text-xs font-medium text-muted-foreground mb-2">
+              Daily Spending Budget
+              <span className="font-normal ml-1">(food, transit, activities &amp; shopping)</span>
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <p className="text-xs text-muted-foreground mb-0.5">Full group</p>
+                <p className="font-bold text-foreground">
+                  {fmt(stats.dailyAllowance)}
+                  <span className="text-xs font-normal text-muted-foreground">/day</span>
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground mb-0.5">Per person</p>
+                <p className="font-bold text-foreground">
+                  {fmt(stats.dailyAllowancePerPerson)}
+                  <span className="text-xs font-normal text-muted-foreground">/day</span>
+                </p>
+              </div>
             </div>
           </div>
         </motion.div>

@@ -57,7 +57,11 @@ export function calculateTripFinances(data: TripFormData) {
   const monthlySavings = monthsUntil > 0 ? remainingNeeded / monthsUntil : remainingNeeded;
   const weeklySavings = monthlySavings * 12 / 52;
   const dailySavings = remainingNeeded / daysUntil;
-  const dailyAllowance = totalCost / data.tripLength;
+  // Daily spending budget = only flexible in-trip costs (food + transit + activities + shopping)
+  // Excludes flights, lodging, and emergency buffer
+  const flexibleCosts = costs.food + costs.transportation + costs.activities + costs.shopping;
+  const dailyAllowance = flexibleCosts / data.tripLength;
+  const dailyAllowancePerPerson = dailyAllowance / data.travelers;
 
   const flightDeadline = subMonths(data.startDate, 3);
   const hotelDeadline = subMonths(data.startDate, 2);
@@ -127,6 +131,7 @@ export function calculateTripFinances(data: TripFormData) {
     weeklySavings,
     dailySavings,
     dailyAllowance,
+    dailyAllowancePerPerson,
     flightDeadline,
     hotelDeadline,
     bookingTimeline,

@@ -1,5 +1,7 @@
+import { useEffect, useRef, useState } from "react";
 import { UseFormReturn, useWatch } from "react-hook-form";
 import { TripFormData } from "@/lib/schema";
+import { BUDGET_PRESETS, PRESET_DESCRIPTIONS, BudgetStyle } from "@/lib/presets";
 import {
   Form,
   FormControl,
@@ -13,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { CalendarIcon, Calculator } from "lucide-react";
+import { CalendarIcon, Calculator, Sparkles, X } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { Slider } from "@/components/ui/slider";
@@ -23,6 +25,33 @@ interface TripFormProps {
   form: UseFormReturn<TripFormData>;
   onSubmit: (data: TripFormData) => void;
 }
+
+type CostPresetKey =
+  | "flightCost"
+  | "flightPerPerson"
+  | "lodgingCost"
+  | "lodgingPerNight"
+  | "foodCostPerDay"
+  | "transportationCost"
+  | "transportationPerPerson"
+  | "activitiesCost"
+  | "activitiesPerPerson"
+  | "shoppingCost"
+  | "emergencyBuffer";
+
+const PRESET_FIELDS: CostPresetKey[] = [
+  "flightCost",
+  "flightPerPerson",
+  "lodgingCost",
+  "lodgingPerNight",
+  "foodCostPerDay",
+  "transportationCost",
+  "transportationPerPerson",
+  "activitiesCost",
+  "activitiesPerPerson",
+  "shoppingCost",
+  "emergencyBuffer",
+];
 
 function TogglePill({
   optionA,
@@ -67,12 +96,13 @@ function TogglePill({
 
 interface CostFieldProps {
   form: UseFormReturn<TripFormData>;
-  name: keyof TripFormData;
+  name: CostPresetKey;
   label: string;
   helperText: string;
-  toggleName?: keyof TripFormData;
+  toggleName?: CostPresetKey;
   toggleOptionA?: string;
   toggleOptionB?: string;
+  onUserEdit: (field: CostPresetKey) => void;
 }
 
 function CostField({
@@ -83,6 +113,7 @@ function CostField({
   toggleName,
   toggleOptionA,
   toggleOptionB,
+  onUserEdit,
 }: CostFieldProps) {
   const toggleValue = toggleName
     ? (useWatch({ control: form.control, name: toggleName }) as boolean)
@@ -105,7 +136,10 @@ function CostField({
                     optionA={toggleOptionA}
                     optionB={toggleOptionB}
                     value={toggleField.value as boolean}
-                    onChange={toggleField.onChange}
+                    onChange={(v) => {
+                      toggleField.onChange(v);
+                      onUserEdit(toggleName);
+                    }}
                   />
                 )}
               />
@@ -113,12 +147,18 @@ function CostField({
           </div>
           <FormControl>
             <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">$</span>
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
+                $
+              </span>
               <Input
                 type="number"
                 min="0"
                 {...field}
                 className="bg-background pl-7"
+                onChange={(e) => {
+                  field.onChange(e);
+                  onUserEdit(name);
+                }}
               />
             </div>
           </FormControl>
@@ -139,6 +179,61 @@ function CostField({
 }
 
 export function TripForm({ form, onSubmit }: TripFormProps) {
+  // Fields the user has manually edited since the last preset apply
+  const [userEditedFields, setUserEditedFields] = useState<Set<CostPresetKey>>(
+    new Set()
+  );
+
+  // Banner state: shown when style changes and some fields were skipped
+  const [banner, setBanner] = useState<{
+    style: BudgetStyle;
+    skippedCount: number;
+  } | null>(null);
+
+  // Track the last style we applied presets for
+  const prevStyleRef = useRef<BudgetStyle>(form.getValues("budgetStyle"));
+
+  const watchedStyle = useWatch({
+    control: form.control,
+    name: "budgetStyle",
+  }) as BudgetStyle;
+
+  function markUserEdited(field: CostPresetKey) {
+    setUserEditedFields((prev) => new Set(prev).add(field));
+  }
+
+  function applyPresets(style: BudgetStyle, overrideAll: boolean) {
+    const preset = BUDGET_PRESETS[style];
+    let skipped = 0;
+
+    for (const field of PRESET_FIELDS) {
+      if (overrideAll || !userEditedFields.has(field)) {
+        form.setValue(field as never, preset[field as keyof typeof preset] as never, {
+          shouldValidate: false,
+          shouldDirty: false,
+        });
+      } else {
+        skipped++;
+      }
+    }
+
+    if (overrideAll) {
+      setUserEditedFields(new Set());
+    }
+
+    setBanner(overrideAll || skipped === 0 ? null : { style, skippedCount: skipped });
+  }
+
+  // Auto-apply when travel style changes (respects user edits)
+  useEffect(() => {
+    if (watchedStyle !== prevStyleRef.current) {
+      prevStyleRef.current = watchedStyle;
+      applyPresets(watchedStyle, false);
+    }
+  }, [watchedStyle]);
+
+  const currentStyle = watchedStyle;
+
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
@@ -156,7 +251,11 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
                 <FormItem>
                   <FormLabel>Destination</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. Kyoto, Japan" {...field} className="bg-background" />
+                    <Input
+                      placeholder="e.g. Kyoto, Japan"
+                      {...field}
+                      className="bg-background"
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -179,7 +278,11 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
                             !field.value && "text-muted-foreground"
                           )}
                         >
-                          {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
+                          {field.value ? (
+                            format(field.value, "PPP")
+                          ) : (
+                            <span>Pick a date</span>
+                          )}
                           <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                         </Button>
                       </FormControl>
@@ -189,7 +292,9 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
                         mode="single"
                         selected={field.value}
                         onSelect={field.onChange}
-                        disabled={(date) => date < new Date(new Date().setHours(0, 0, 0, 0))}
+                        disabled={(date) =>
+                          date < new Date(new Date().setHours(0, 0, 0, 0))
+                        }
                         initialFocus
                       />
                     </PopoverContent>
@@ -207,8 +312,15 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
                   <FormLabel>Trip Length</FormLabel>
                   <FormControl>
                     <div className="relative">
-                      <Input type="number" min="1" {...field} className="bg-background pr-14" />
-                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">days</span>
+                      <Input
+                        type="number"
+                        min="1"
+                        {...field}
+                        className="bg-background pr-14"
+                      />
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
+                        days
+                      </span>
                     </div>
                   </FormControl>
                   <FormMessage />
@@ -224,8 +336,15 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
                   <FormLabel>Travelers</FormLabel>
                   <FormControl>
                     <div className="relative">
-                      <Input type="number" min="1" {...field} className="bg-background pr-20" />
-                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">people</span>
+                      <Input
+                        type="number"
+                        min="1"
+                        {...field}
+                        className="bg-background pr-20"
+                      />
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
+                        people
+                      </span>
                     </div>
                   </FormControl>
                   <FormMessage />
@@ -249,11 +368,21 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
                   <FormLabel>Amount Already Saved</FormLabel>
                   <FormControl>
                     <div className="relative">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">$</span>
-                      <Input type="number" min="0" step="0.01" {...field} className="bg-background pl-7" />
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
+                        $
+                      </span>
+                      <Input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        {...field}
+                        className="bg-background pl-7"
+                      />
                     </div>
                   </FormControl>
-                  <FormDescription className="text-xs">Combined total across all travelers</FormDescription>
+                  <FormDescription className="text-xs">
+                    Combined total across all travelers
+                  </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -271,25 +400,30 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
                       defaultValue={field.value}
                       className="flex gap-2"
                     >
-                      {["Budget", "Balanced", "Luxury"].map((style) => (
-                        <FormItem key={style} className="flex-1 space-y-0">
-                          <FormControl>
-                            <RadioGroupItem value={style} className="sr-only" />
-                          </FormControl>
-                          <FormLabel
-                            className={cn(
-                              "cursor-pointer block text-center py-2 px-2 rounded-lg border-2 text-sm transition-all duration-200",
-                              field.value === style
-                                ? "border-primary bg-primary/8 text-primary font-semibold"
-                                : "border-border hover:border-primary/40 text-muted-foreground"
-                            )}
-                          >
-                            {style}
-                          </FormLabel>
-                        </FormItem>
-                      ))}
+                      {(["Budget", "Balanced", "Luxury"] as BudgetStyle[]).map(
+                        (style) => (
+                          <FormItem key={style} className="flex-1 space-y-0">
+                            <FormControl>
+                              <RadioGroupItem value={style} className="sr-only" />
+                            </FormControl>
+                            <FormLabel
+                              className={cn(
+                                "cursor-pointer block text-center py-2 px-2 rounded-lg border-2 text-sm transition-all duration-200",
+                                field.value === style
+                                  ? "border-primary bg-primary/8 text-primary font-semibold"
+                                  : "border-border hover:border-primary/40 text-muted-foreground"
+                              )}
+                            >
+                              {style}
+                            </FormLabel>
+                          </FormItem>
+                        )
+                      )}
                     </RadioGroup>
                   </FormControl>
+                  <FormDescription className="text-xs mt-1.5">
+                    {PRESET_DESCRIPTIONS[currentStyle]}
+                  </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -299,9 +433,48 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
 
         {/* Estimated Costs */}
         <div className="space-y-3">
-          <h3 className="text-base font-serif font-semibold text-primary border-b border-border pb-2">
-            Estimated Costs
-          </h3>
+          <div className="flex items-center justify-between border-b border-border pb-2">
+            <h3 className="text-base font-serif font-semibold text-primary">
+              Estimated Costs
+            </h3>
+            <button
+              type="button"
+              onClick={() => applyPresets(currentStyle, true)}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:text-primary/80 bg-primary/8 hover:bg-primary/12 px-3 py-1.5 rounded-lg transition-colors"
+              data-testid="button-apply-preset"
+            >
+              <Sparkles className="w-3 h-3" />
+              Apply {currentStyle} Preset
+            </button>
+          </div>
+
+          {/* Skipped-fields notice */}
+          {banner && (
+            <div className="flex items-start justify-between gap-3 p-3 rounded-xl border border-amber-200 bg-amber-50 text-amber-800 text-xs">
+              <div>
+                <span className="font-semibold">Preset partially applied.</span>{" "}
+                {banner.skippedCount} field{banner.skippedCount > 1 ? "s" : ""} you
+                edited {banner.skippedCount > 1 ? "were" : "was"} kept as-is. To
+                replace everything, click{" "}
+                <button
+                  type="button"
+                  className="underline font-semibold"
+                  onClick={() => applyPresets(currentStyle, true)}
+                >
+                  Apply {currentStyle} Preset
+                </button>
+                .
+              </div>
+              <button
+                type="button"
+                onClick={() => setBanner(null)}
+                className="shrink-0 mt-0.5"
+                aria-label="Dismiss"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <CostField
@@ -312,6 +485,7 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
               toggleName="flightPerPerson"
               toggleOptionA="Total"
               toggleOptionB="Per person"
+              onUserEdit={markUserEdited}
             />
 
             <CostField
@@ -322,6 +496,7 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
               toggleName="lodgingPerNight"
               toggleOptionA="Total stay"
               toggleOptionB="Per night"
+              onUserEdit={markUserEdited}
             />
 
             <FormField
@@ -332,12 +507,25 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
                   <FormLabel>Food & Dining</FormLabel>
                   <FormControl>
                     <div className="relative">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">$</span>
-                      <Input type="number" min="0" {...field} className="bg-background pl-7" />
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
+                        $
+                      </span>
+                      <Input
+                        type="number"
+                        min="0"
+                        {...field}
+                        className="bg-background pl-7"
+                        onChange={(e) => {
+                          field.onChange(e);
+                          markUserEdited("foodCostPerDay");
+                        }}
+                      />
                     </div>
                   </FormControl>
                   <FormDescription className="text-xs">
-                    Per person per day — multiplied by {form.watch("travelers")} travelers &times; {form.watch("tripLength")} days
+                    Per person per day — multiplied by{" "}
+                    {form.watch("travelers")} travelers &times;{" "}
+                    {form.watch("tripLength")} days
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -352,6 +540,7 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
               toggleName="transportationPerPerson"
               toggleOptionA="Total"
               toggleOptionB="Per person"
+              onUserEdit={markUserEdited}
             />
 
             <CostField
@@ -362,6 +551,7 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
               toggleName="activitiesPerPerson"
               toggleOptionA="Total"
               toggleOptionB="Per person"
+              onUserEdit={markUserEdited}
             />
 
             <FormField
@@ -372,11 +562,24 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
                   <FormLabel>Shopping & Misc</FormLabel>
                   <FormControl>
                     <div className="relative">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">$</span>
-                      <Input type="number" min="0" {...field} className="bg-background pl-7" />
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
+                        $
+                      </span>
+                      <Input
+                        type="number"
+                        min="0"
+                        {...field}
+                        className="bg-background pl-7"
+                        onChange={(e) => {
+                          field.onChange(e);
+                          markUserEdited("shoppingCost");
+                        }}
+                      />
                     </div>
                   </FormControl>
-                  <FormDescription className="text-xs">Souvenirs, gifts, miscellaneous spending — total budget</FormDescription>
+                  <FormDescription className="text-xs">
+                    Souvenirs, gifts, miscellaneous spending — total budget
+                  </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -391,7 +594,9 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
                 <FormItem>
                   <FormLabel className="flex justify-between items-center">
                     <span>Emergency Buffer</span>
-                    <span className="text-primary font-semibold tabular-nums">{field.value}%</span>
+                    <span className="text-primary font-semibold tabular-nums">
+                      {field.value}%
+                    </span>
                   </FormLabel>
                   <FormControl>
                     <Slider
@@ -399,12 +604,16 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
                       max={30}
                       step={1}
                       value={[field.value]}
-                      onValueChange={(vals) => field.onChange(vals[0])}
+                      onValueChange={(vals) => {
+                        field.onChange(vals[0]);
+                        markUserEdited("emergencyBuffer");
+                      }}
                       className="py-3"
                     />
                   </FormControl>
                   <FormDescription className="text-xs">
-                    Added on top of your total as a cushion for unexpected expenses — recommended 10–15%
+                    Added on top of your total as a cushion for unexpected
+                    expenses — recommended 10–15%
                   </FormDescription>
                   <FormMessage />
                 </FormItem>

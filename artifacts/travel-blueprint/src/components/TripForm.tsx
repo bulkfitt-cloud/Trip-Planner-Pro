@@ -15,11 +15,12 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { CalendarIcon, Calculator, Sparkles, X, User, Heart, Users, Home } from "lucide-react";
+import { CalendarIcon, Calculator, Sparkles, X, User, Heart, Users, Home, ChevronDown, CreditCard } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { Slider } from "@/components/ui/slider";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { getEffectiveCosts } from "@/lib/calculations";
 
 type TripType = "Solo" | "Couple" | "Friends" | "Family";
 
@@ -198,6 +199,7 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
     style: BudgetStyle;
     skippedCount: number;
   } | null>(null);
+  const [showPayments, setShowPayments] = useState(false);
 
   // Track the last style we applied presets for
   const prevStyleRef = useRef<BudgetStyle>(form.getValues("budgetStyle"));
@@ -242,6 +244,27 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
   }, [watchedStyle]);
 
   const currentStyle = watchedStyle;
+
+  // Reactive effective costs for payment rows
+  const allFormValues = form.watch();
+  const effectiveCosts = getEffectiveCosts(allFormValues as TripFormData);
+  const fmtAmt = (n: number) =>
+    "$" + new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(n);
+
+  const paymentRows = [
+    { name: "Flights",         field: "flightPaid"         as const, total: effectiveCosts.flights,        color: "#C16E5A" },
+    { name: "Lodging",         field: "lodgingPaid"         as const, total: effectiveCosts.lodging,        color: "#3A7A78" },
+    { name: "Food",            field: "foodPaid"            as const, total: effectiveCosts.food,           color: "#C9943A" },
+    { name: "Transportation",  field: "transportationPaid"  as const, total: effectiveCosts.transportation, color: "#8C6A8C" },
+    { name: "Activities",      field: "activitiesPaid"      as const, total: effectiveCosts.activities,     color: "#4A8070" },
+    { name: "Shopping & Misc", field: "shoppingPaid"        as const, total: effectiveCosts.shopping,       color: "#A06050" },
+  ].filter(r => r.total > 0);
+
+  const totalPaidInForm = paymentRows.reduce(
+    (sum, r) => sum + (Number(allFormValues[r.field]) || 0), 0
+  );
+  const totalEstimated = paymentRows.reduce((sum, r) => sum + r.total, 0);
+  const overallPaymentPct = totalEstimated > 0 ? Math.min(100, (totalPaidInForm / totalEstimated) * 100) : 0;
 
   return (
     <Form {...form}>
@@ -703,6 +726,96 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
               )}
             />
           </div>
+        </div>
+
+        {/* Payments Made */}
+        <div className="space-y-3">
+          <button
+            type="button"
+            onClick={() => setShowPayments(v => !v)}
+            className="w-full flex items-center justify-between border-b border-border pb-2"
+          >
+            <h3 className="text-base font-serif font-semibold text-primary flex items-center gap-2">
+              <CreditCard className="w-4 h-4" />
+              Payments Made
+              <span className="text-xs font-sans font-normal text-muted-foreground">(optional)</span>
+            </h3>
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              {totalPaidInForm > 0 && (
+                <span className="text-primary font-semibold">{fmtAmt(totalPaidInForm)} paid</span>
+              )}
+              <ChevronDown
+                className={`w-4 h-4 transition-transform duration-200 ${showPayments ? "rotate-180" : ""}`}
+              />
+            </div>
+          </button>
+
+          {showPayments && (
+            <div className="rounded-xl border border-border overflow-hidden">
+              {paymentRows.length === 0 ? (
+                <p className="text-xs text-muted-foreground text-center py-4">
+                  Add estimated costs above to track payments.
+                </p>
+              ) : (
+                <>
+                  {paymentRows.map(row => (
+                    <div
+                      key={row.field}
+                      className="flex items-center gap-3 px-3 py-2.5 bg-card border-b border-border/60 last:border-b-0 hover:bg-muted/20 transition-colors"
+                    >
+                      <div
+                        className="w-2.5 h-2.5 rounded-full shrink-0"
+                        style={{ backgroundColor: row.color }}
+                      />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-foreground leading-none mb-0.5">
+                          {row.name}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          of {fmtAmt(row.total)}
+                        </p>
+                      </div>
+                      <FormField
+                        control={form.control}
+                        name={row.field}
+                        render={({ field }) => (
+                          <div className="relative w-28">
+                            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground text-xs">
+                              $
+                            </span>
+                            <Input
+                              type="number"
+                              min="0"
+                              max={row.total}
+                              {...field}
+                              value={field.value ?? 0}
+                              className="pl-5 h-8 text-sm bg-background"
+                            />
+                          </div>
+                        )}
+                      />
+                    </div>
+                  ))}
+                  {totalPaidInForm > 0 && (
+                    <div className="px-3 py-2.5 bg-muted/30 flex items-center justify-between">
+                      <p className="text-xs font-medium text-muted-foreground">Total paid so far</p>
+                      <div className="flex items-center gap-3">
+                        <div className="w-20 h-1.5 bg-muted rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-primary rounded-full transition-all duration-300"
+                            style={{ width: `${overallPaymentPct}%` }}
+                          />
+                        </div>
+                        <p className="text-xs font-semibold text-primary tabular-nums">
+                          {fmtAmt(totalPaidInForm)}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          )}
         </div>
 
         <Button

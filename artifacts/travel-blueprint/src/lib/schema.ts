@@ -29,6 +29,13 @@ export const tripFormSchema = z.object({
 
   shoppingCost: z.coerce.number().min(0),
   emergencyBuffer: z.coerce.number().min(0).max(30),
+
+  flightPaid: z.coerce.number().min(0).default(0),
+  lodgingPaid: z.coerce.number().min(0).default(0),
+  foodPaid: z.coerce.number().min(0).default(0),
+  transportationPaid: z.coerce.number().min(0).default(0),
+  activitiesPaid: z.coerce.number().min(0).default(0),
+  shoppingPaid: z.coerce.number().min(0).default(0),
 });
 
 export type TripFormData = z.infer<typeof tripFormSchema>;
@@ -52,6 +59,13 @@ export const defaultTripData: TripFormData = {
   activitiesPerPerson: false,
   shoppingCost: 400,
   emergencyBuffer: 10,
+
+  flightPaid: 0,
+  lodgingPaid: 0,
+  foodPaid: 0,
+  transportationPaid: 0,
+  activitiesPaid: 0,
+  shoppingPaid: 0,
 };
 
 export type ChecklistItem = {

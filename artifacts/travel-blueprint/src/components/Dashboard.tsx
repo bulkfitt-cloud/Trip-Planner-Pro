@@ -97,7 +97,12 @@ const timelineMilestoneIcon: Record<string, typeof Plane> = {
 
 export function Dashboard({ data, onUpdateData }: DashboardProps) {
   const stats = calculateTripFinances(data);
-  const savingsProgress = Math.min(100, (data.amountSaved / stats.totalCost) * 100);
+  // Both vendor payments and savings count toward "funded"
+  const savingsProgress = Math.min(100, ((data.amountSaved + stats.totalPaid) / stats.totalCost) * 100);
+  // Vendor-payment-only progress (for Trip Progress card bars)
+  const paidPct = stats.totalCost > 0
+    ? Math.min(100, (stats.totalPaid / stats.totalCost) * 100)
+    : 0;
   const rc = realityMeta[stats.realityCheck];
   const RcIcon = rc.icon;
 
@@ -198,6 +203,85 @@ export function Dashboard({ data, onUpdateData }: DashboardProps) {
               </div>
             </div>
           </div>
+        </motion.div>
+
+        {/* Trip Progress */}
+        <motion.div variants={cardVariants} className="bg-card rounded-2xl p-4 sm:p-5 shadow-sm border border-border">
+          <h3 className="text-sm font-semibold flex items-center gap-2 mb-3 text-foreground">
+            <TrendingUp className="w-4 h-4 text-primary" /> Trip Progress
+          </h3>
+
+          {/* 4-stat grid */}
+          <div className="grid grid-cols-2 gap-2 mb-3">
+            <div className="bg-muted/40 rounded-xl p-3">
+              <p className="text-xs text-muted-foreground mb-0.5">Total Trip Cost</p>
+              <p className="text-base font-bold tabular-nums text-foreground">{fmt(stats.totalCost)}</p>
+            </div>
+            <div className="bg-emerald-50 border border-emerald-100 rounded-xl p-3">
+              <p className="text-xs text-emerald-700 mb-0.5">Already Paid</p>
+              <p className="text-base font-bold tabular-nums text-emerald-700">{fmt(stats.totalPaid)}</p>
+            </div>
+            <div className="bg-muted/40 rounded-xl p-3">
+              <p className="text-xs text-muted-foreground mb-0.5">Remaining Balance</p>
+              <p className="text-base font-bold tabular-nums text-foreground">{fmt(stats.totalCost - stats.totalPaid)}</p>
+            </div>
+            <div className="bg-primary/5 border border-primary/15 rounded-xl p-3">
+              <p className="text-xs text-primary mb-0.5">% Paid</p>
+              <p className="text-base font-bold tabular-nums text-primary">{paidPct.toFixed(0)}%</p>
+            </div>
+          </div>
+
+          {/* Overall payment progress bar */}
+          <Progress value={paidPct} className="h-2 mb-4" />
+
+          {/* Per-category rows */}
+          <div className="space-y-3">
+            {stats.categoryProgress.map(cat => {
+              const isFullyPaid = cat.pct >= 100;
+              const notStarted = cat.paid === 0;
+              return (
+                <div key={cat.name}>
+                  <div className="flex items-center justify-between mb-1">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <div
+                        className="w-2.5 h-2.5 rounded-full shrink-0"
+                        style={{ backgroundColor: cat.color }}
+                      />
+                      <span className="text-xs font-medium text-foreground truncate">{cat.name}</span>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0 ml-2">
+                      {isFullyPaid ? (
+                        <span className="text-xs font-semibold text-emerald-600 flex items-center gap-1">
+                          <CheckCircle className="w-3 h-3" /> Fully Paid
+                        </span>
+                      ) : notStarted ? (
+                        <span className="text-xs text-muted-foreground">Not started</span>
+                      ) : (
+                        <span className="text-xs text-muted-foreground tabular-nums">
+                          {fmt(cat.paid)} / {fmt(cat.total)} &mdash; {cat.pct.toFixed(0)}% Paid
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="h-1.5 bg-muted rounded-full overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-all duration-500"
+                      style={{
+                        width: `${cat.pct}%`,
+                        backgroundColor: isFullyPaid ? "#10b981" : cat.color,
+                      }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {stats.totalPaid === 0 && (
+            <p className="text-xs text-muted-foreground text-center mt-3 italic">
+              Open the form and expand "Payments Made" to track what you've already paid.
+            </p>
+          )}
         </motion.div>
 
         {/* Savings Plan */}

@@ -10,6 +10,15 @@ export interface ExpenseCategory {
   formula: string;
 }
 
+export interface CategoryProgress {
+  name: string;
+  total: number;
+  paid: number;
+  remaining: number;
+  pct: number;
+  color: string;
+}
+
 export interface BookingMilestone {
   label: string;
   description: string;
@@ -41,63 +50,44 @@ export function calculateTripFinances(data: TripFormData) {
   const costs = getEffectiveCosts(data);
 
   const baseCost =
-    costs.flights +
-    costs.lodging +
-    costs.food +
-    costs.transportation +
-    costs.activities +
-    costs.shopping;
+    costs.flights + costs.lodging + costs.food +
+    costs.transportation + costs.activities + costs.shopping;
 
   const totalCost = baseCost * (1 + data.emergencyBuffer / 100);
   const bufferAmount = totalCost - baseCost;
-  const remainingNeeded = Math.max(0, totalCost - data.amountSaved);
+
+  // --- Payments already made to vendors (clamped to effective cost) ---
+  const flightsPaid  = Math.min(data.flightPaid          ?? 0, costs.flights);
+  const lodgingPaid  = Math.min(data.lodgingPaid          ?? 0, costs.lodging);
+  const foodPaid     = Math.min(data.foodPaid             ?? 0, costs.food);
+  const transPaid    = Math.min(data.transportationPaid   ?? 0, costs.transportation);
+  const activPaid    = Math.min(data.activitiesPaid       ?? 0, costs.activities);
+  const shopPaid     = Math.min(data.shoppingPaid         ?? 0, costs.shopping);
+  const totalPaid    = flightsPaid + lodgingPaid + foodPaid + transPaid + activPaid + shopPaid;
+
+  // remainingNeeded = what still needs saving (not yet paid to vendors, not already in savings)
+  const remainingNeeded = Math.max(0, totalCost - data.amountSaved - totalPaid);
 
   const monthsUntil = Math.max(0, differenceInMonths(data.startDate, today));
-  const daysUntil = Math.max(1, differenceInDays(data.startDate, today));
+  const daysUntil   = Math.max(1, differenceInDays(data.startDate, today));
 
   const monthlySavings = monthsUntil > 0 ? remainingNeeded / monthsUntil : remainingNeeded;
-  const weeklySavings = monthlySavings * 12 / 52;
-  const dailySavings = remainingNeeded / daysUntil;
-  // Daily spending budget = only flexible in-trip costs (food + transit + activities + shopping)
-  // Excludes flights, lodging, and emergency buffer
+  const weeklySavings  = monthlySavings * 12 / 52;
+  const dailySavings   = remainingNeeded / daysUntil;
+
   const flexibleCosts = costs.food + costs.transportation + costs.activities + costs.shopping;
   const dailyAllowance = flexibleCosts / data.tripLength;
   const dailyAllowancePerPerson = dailyAllowance / data.travelers;
 
   const flightDeadline = subMonths(data.startDate, 3);
-  const hotelDeadline = subMonths(data.startDate, 2);
+  const hotelDeadline  = subMonths(data.startDate, 2);
 
   const bookingTimeline: BookingMilestone[] = [
-    {
-      label: "Start tracking flights",
-      description: "Begin monitoring prices and set fare alerts",
-      date: subMonths(data.startDate, 6),
-      type: "track",
-    },
-    {
-      label: "Book flights",
-      description: "Prices are typically lowest 2–4 months out",
-      date: subMonths(data.startDate, 3),
-      type: "book",
-    },
-    {
-      label: "Book lodging",
-      description: "Secure your preferred hotels or rentals",
-      date: subMonths(data.startDate, 2),
-      type: "book",
-    },
-    {
-      label: "Finalize itinerary",
-      description: "Lock in tours, restaurants, and day-by-day plans",
-      date: subMonths(data.startDate, 1),
-      type: "plan",
-    },
-    {
-      label: "Final payment review",
-      description: "Confirm all bookings and review your budget",
-      date: subWeeks(data.startDate, 2),
-      type: "review",
-    },
+    { label: "Start tracking flights",  description: "Begin monitoring prices and set fare alerts",         date: subMonths(data.startDate, 6), type: "track"  },
+    { label: "Book flights",            description: "Prices are typically lowest 2–4 months out",          date: subMonths(data.startDate, 3), type: "book"   },
+    { label: "Book lodging",            description: "Secure your preferred hotels or rentals",             date: subMonths(data.startDate, 2), type: "book"   },
+    { label: "Finalize itinerary",      description: "Lock in tours, restaurants, and day-by-day plans",   date: subMonths(data.startDate, 1), type: "plan"   },
+    { label: "Final payment review",    description: "Confirm all bookings and review your budget",         date: subWeeks(data.startDate,  2), type: "review" },
   ];
 
   const income = data.monthlyIncome && data.monthlyIncome > 0 ? data.monthlyIncome : null;
@@ -108,66 +98,68 @@ export function calculateTripFinances(data: TripFormData) {
     realityCheck = "funded";
   } else if (income) {
     const pct = monthlySavings / income;
-    if (pct < 0.10) realityCheck = "affordable";
+    if (pct < 0.10)      realityCheck = "affordable";
     else if (pct < 0.25) realityCheck = "stretch";
-    else realityCheck = "high_pressure";
+    else                 realityCheck = "high_pressure";
   } else {
-    if (monthlySavings <= 300) realityCheck = "affordable";
+    if (monthlySavings <= 300)      realityCheck = "affordable";
     else if (monthlySavings <= 750) realityCheck = "stretch";
-    else realityCheck = "high_pressure";
+    else                            realityCheck = "high_pressure";
   }
 
+  // --- Category progress bars ---
+  const mkProg = (name: string, total: number, paid: number, color: string): CategoryProgress => ({
+    name, total, paid,
+    remaining: total - paid,
+    pct: total > 0 ? Math.min(100, (paid / total) * 100) : 0,
+    color,
+  });
+  const categoryProgress: CategoryProgress[] = [
+    mkProg("Flights",         costs.flights,        flightsPaid, "#C16E5A"),
+    mkProg("Lodging",         costs.lodging,        lodgingPaid, "#3A7A78"),
+    mkProg("Food",            costs.food,           foodPaid,    "#C9943A"),
+    mkProg("Transportation",  costs.transportation, transPaid,   "#8C6A8C"),
+    mkProg("Activities",      costs.activities,     activPaid,   "#4A8070"),
+    mkProg("Shopping & Misc", costs.shopping,       shopPaid,    "#A06050"),
+  ].filter(c => c.total > 0);
+
+  // --- Formula strings for cost breakdown card ---
   const u = (n: number) =>
     "$" + new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(n);
 
   const flightsFormula = data.flightPerPerson
     ? `${u(data.flightCost)}/person × ${data.travelers} traveler${data.travelers > 1 ? "s" : ""} = ${u(costs.flights)}`
     : `${u(costs.flights)} total`;
-
   const lodgingFormula = data.lodgingPerNight
     ? `${u(data.lodgingCost)}/night × ${data.tripLength} nights = ${u(costs.lodging)}`
     : `${u(costs.lodging)} total`;
-
   const foodFormula =
     `${u(data.foodCostPerDay)}/person × ${data.travelers} traveler${data.travelers > 1 ? "s" : ""} × ${data.tripLength} days = ${u(costs.food)}`;
-
   const transportationFormula = data.transportationPerPerson
     ? `${u(data.transportationCost)}/person × ${data.travelers} traveler${data.travelers > 1 ? "s" : ""} = ${u(costs.transportation)}`
     : `${u(costs.transportation)} total`;
-
   const activitiesFormula = data.activitiesPerPerson
     ? `${u(data.activitiesCost)}/person × ${data.travelers} traveler${data.travelers > 1 ? "s" : ""} = ${u(costs.activities)}`
     : `${u(costs.activities)} total`;
-
   const shoppingFormula = `${u(costs.shopping)} total`;
 
   const expenseCategories: ExpenseCategory[] = [
-    { name: "Flights", value: costs.flights, color: "#C16E5A", formula: flightsFormula },
-    { name: "Lodging", value: costs.lodging, color: "#3A7A78", formula: lodgingFormula },
-    { name: "Food", value: costs.food, color: "#C9943A", formula: foodFormula },
-    { name: "Transportation", value: costs.transportation, color: "#8C6A8C", formula: transportationFormula },
-    { name: "Activities", value: costs.activities, color: "#4A8070", formula: activitiesFormula },
-    { name: "Shopping & Misc", value: costs.shopping, color: "#A06050", formula: shoppingFormula },
-  ].filter((c) => c.value > 0);
+    { name: "Flights",          value: costs.flights,        color: "#C16E5A", formula: flightsFormula        },
+    { name: "Lodging",          value: costs.lodging,        color: "#3A7A78", formula: lodgingFormula        },
+    { name: "Food",             value: costs.food,           color: "#C9943A", formula: foodFormula           },
+    { name: "Transportation",   value: costs.transportation, color: "#8C6A8C", formula: transportationFormula },
+    { name: "Activities",       value: costs.activities,     color: "#4A8070", formula: activitiesFormula     },
+    { name: "Shopping & Misc",  value: costs.shopping,       color: "#A06050", formula: shoppingFormula       },
+  ].filter(c => c.value > 0);
 
   return {
-    costs,
-    baseCost,
-    totalCost,
-    bufferAmount,
-    remainingNeeded,
-    monthsUntil,
-    daysUntil,
-    monthlySavings,
-    weeklySavings,
-    dailySavings,
-    dailyAllowance,
-    dailyAllowancePerPerson,
-    flightDeadline,
-    hotelDeadline,
-    bookingTimeline,
-    realityCheck,
-    incomePercent,
+    costs, baseCost, totalCost, bufferAmount,
+    remainingNeeded, monthsUntil, daysUntil,
+    monthlySavings, weeklySavings, dailySavings,
+    dailyAllowance, dailyAllowancePerPerson,
+    flightDeadline, hotelDeadline, bookingTimeline,
+    realityCheck, incomePercent,
     expenseCategories,
+    totalPaid, categoryProgress,
   };
 }

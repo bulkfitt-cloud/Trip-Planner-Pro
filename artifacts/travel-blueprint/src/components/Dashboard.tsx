@@ -248,23 +248,79 @@ export function Dashboard({ data, onUpdateData }: DashboardProps) {
           )}
         </motion.div>
 
-        {/* Reality Check */}
+        {/* Can I Afford This */}
         <motion.div
           variants={cardVariants}
           className={`rounded-2xl p-5 border ${rc.bg} ${rc.border}`}
         >
           <div className="flex items-start gap-3">
             <RcIcon className={`w-6 h-6 shrink-0 mt-0.5 ${rc.color}`} />
-            <div>
+            <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-1">
-                <h3 className={`text-sm font-semibold ${rc.color}`}>Reality Check</h3>
+                <h3 className={`text-sm font-semibold ${rc.color}`}>Can I Afford This?</h3>
                 <span className={`text-xs font-medium px-2 py-0.5 rounded-full border ${rc.bg} ${rc.border} ${rc.color}`}>
                   {rc.label}
                 </span>
               </div>
-              <p className={`text-sm ${rc.color} opacity-90 leading-relaxed`}>
-                {rc.description(stats.monthlySavings)}
-              </p>
+
+              {stats.incomePercent !== null ? (
+                <div className="space-y-3">
+                  <p className={`text-sm ${rc.color} opacity-90 leading-relaxed`}>
+                    {stats.realityCheck === "affordable" &&
+                      `Saving ${fmt(stats.monthlySavings)}/month is only ${stats.incomePercent.toFixed(1)}% of your income — well within reach without disrupting your regular budget.`}
+                    {stats.realityCheck === "stretch" &&
+                      `Saving ${fmt(stats.monthlySavings)}/month is ${stats.incomePercent.toFixed(1)}% of your income. Achievable with consistent effort, but you'll need to trim other spending categories.`}
+                    {stats.realityCheck === "high_pressure" &&
+                      `Saving ${fmt(stats.monthlySavings)}/month is ${stats.incomePercent.toFixed(1)}% of your income — a significant share of your take-home pay. Consider a longer timeline or lower-cost adjustments.`}
+                    {stats.realityCheck === "funded" &&
+                      `You've already saved enough. This trip costs ${stats.incomePercent.toFixed(1)}% of one month's income to fund.`}
+                  </p>
+
+                  {/* Income percentage bar */}
+                  <div>
+                    <div className="flex justify-between text-xs mb-1.5">
+                      <span className={`font-medium ${rc.color}`}>
+                        {fmt(stats.monthlySavings)}/month needed
+                      </span>
+                      <span className={`font-semibold ${rc.color}`}>
+                        {stats.incomePercent.toFixed(1)}% of income
+                      </span>
+                    </div>
+                    <div className="relative h-2.5 rounded-full bg-black/10 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-500 ${
+                          stats.realityCheck === "funded" || stats.realityCheck === "affordable"
+                            ? "bg-emerald-500"
+                            : stats.realityCheck === "stretch"
+                            ? "bg-amber-500"
+                            : "bg-red-500"
+                        }`}
+                        style={{ width: `${Math.min(100, stats.incomePercent)}%` }}
+                      />
+                      {/* threshold markers */}
+                      <div className="absolute inset-y-0 left-[10%] w-px bg-black/20" />
+                      <div className="absolute inset-y-0 left-[25%] w-px bg-black/20" />
+                    </div>
+                    <div className="flex text-xs mt-1 text-muted-foreground">
+                      <span className="w-[10%]">0</span>
+                      <span className="w-[15%] text-center text-emerald-700 font-medium">10%</span>
+                      <span className="w-[15%] text-center text-amber-700 font-medium">25%</span>
+                      <span className="ml-auto">50%+</span>
+                    </div>
+                  </div>
+
+                  <p className={`text-xs ${rc.color} opacity-70`}>
+                    Under 10% = Affordable &nbsp;·&nbsp; 10–25% = Stretch &nbsp;·&nbsp; Over 25% = High Pressure
+                  </p>
+                </div>
+              ) : (
+                <p className={`text-sm ${rc.color} opacity-90 leading-relaxed`}>
+                  {rc.description(stats.monthlySavings)}
+                  <span className="block mt-1.5 opacity-70 text-xs">
+                    Add your monthly income above for a more personalised score.
+                  </span>
+                </p>
+              )}
             </div>
           </div>
         </motion.div>

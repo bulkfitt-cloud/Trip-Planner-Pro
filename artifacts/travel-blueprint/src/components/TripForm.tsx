@@ -443,6 +443,36 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
 
             <FormField
               control={form.control}
+              name="monthlyIncome"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    Monthly Income{" "}
+                    <span className="text-muted-foreground font-normal text-xs">(optional)</span>
+                  </FormLabel>
+                  <FormControl>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">$</span>
+                      <Input
+                        type="number"
+                        min="0"
+                        placeholder="e.g. 5000"
+                        {...field}
+                        value={field.value ?? ""}
+                        className="bg-background pl-7"
+                      />
+                    </div>
+                  </FormControl>
+                  <FormDescription className="text-xs">
+                    Used to calculate what percentage of your income this trip requires
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
               name="budgetStyle"
               render={({ field }) => (
                 <FormItem>

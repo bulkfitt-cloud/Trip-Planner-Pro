@@ -99,15 +99,21 @@ export function calculateTripFinances(data: TripFormData) {
     },
   ];
 
+  const income = data.monthlyIncome && data.monthlyIncome > 0 ? data.monthlyIncome : null;
+  const incomePercent = income ? (monthlySavings / income) * 100 : null;
+
   let realityCheck: RealityCheck;
   if (remainingNeeded <= 0) {
     realityCheck = "funded";
-  } else if (monthlySavings <= 300) {
-    realityCheck = "affordable";
-  } else if (monthlySavings <= 750) {
-    realityCheck = "stretch";
+  } else if (income) {
+    const pct = monthlySavings / income;
+    if (pct < 0.10) realityCheck = "affordable";
+    else if (pct < 0.25) realityCheck = "stretch";
+    else realityCheck = "high_pressure";
   } else {
-    realityCheck = "high_pressure";
+    if (monthlySavings <= 300) realityCheck = "affordable";
+    else if (monthlySavings <= 750) realityCheck = "stretch";
+    else realityCheck = "high_pressure";
   }
 
   const expenseCategories: ExpenseCategory[] = [
@@ -136,6 +142,7 @@ export function calculateTripFinances(data: TripFormData) {
     hotelDeadline,
     bookingTimeline,
     realityCheck,
+    incomePercent,
     expenseCategories,
   };
 }

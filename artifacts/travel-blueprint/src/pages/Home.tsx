@@ -29,10 +29,20 @@ export default function Home() {
           <div className="bg-white/10 p-4 rounded-full inline-block backdrop-blur-sm">
             <PlaneTakeoff className="w-8 h-8" />
           </div>
-          <h1 className="text-4xl md:text-5xl font-serif font-bold tracking-tight">Travel Blueprint</h1>
-          <p className="text-primary-foreground/80 max-w-lg text-lg">
-            Map out every dollar before you go. Your personal, mobile-first trip planning companion.
+          <p className="text-primary-foreground/60 text-sm font-medium uppercase tracking-widest">Travel Blueprint</p>
+          <h1 className="text-3xl md:text-5xl font-serif font-bold tracking-tight max-w-xl leading-tight">
+            Stop guessing how much your dream trip will cost.
+          </h1>
+          <p className="text-primary-foreground/75 max-w-md text-base md:text-lg leading-relaxed">
+            Travel Blueprint helps you calculate, save, and confidently plan your next trip without overspending.
           </p>
+          <a
+            href="#planner"
+            className="mt-2 inline-flex items-center gap-2 bg-white text-primary font-semibold px-6 py-3 rounded-xl shadow-md hover:bg-white/90 active:scale-95 transition-all duration-150 text-sm md:text-base"
+          >
+            <PlaneTakeoff className="w-4 h-4" />
+            Build My Trip Plan
+          </a>
         </div>
       </header>
 

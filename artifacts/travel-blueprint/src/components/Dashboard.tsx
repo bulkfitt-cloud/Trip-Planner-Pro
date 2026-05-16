@@ -1,228 +1,380 @@
 import { TripFormData } from "@/lib/schema";
-import { calculateTripFinances } from "@/lib/calculations";
-import { format } from "date-fns";
+import { calculateTripFinances, RealityCheck } from "@/lib/calculations";
+import { format, isPast } from "date-fns";
 import { motion } from "framer-motion";
-import { Download, CalendarDays, MapPin, Users, Wallet, CheckCircle, Clock, PiggyBank, Target } from "lucide-react";
+import {
+  Download,
+  CalendarDays,
+  MapPin,
+  Users,
+  Wallet,
+  CheckCircle,
+  Clock,
+  PiggyBank,
+  Target,
+  AlertTriangle,
+  TrendingUp,
+  Plane,
+  Hotel,
+  ListChecks,
+  CreditCard,
+  Eye,
+} from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { 
-  PieChart, 
-  Pie, 
-  Cell, 
-  ResponsiveContainer, 
-  Tooltip, 
-  Legend 
-} from "recharts";
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 
 interface DashboardProps {
   data: TripFormData;
   onUpdateData: (data: TripFormData) => void;
 }
 
+const fmt = (val: number) =>
+  new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  }).format(val);
+
+const cardVariants = {
+  hidden: { opacity: 0, y: 18 },
+  show: { opacity: 1, y: 0 },
+};
+const container = {
+  hidden: { opacity: 0 },
+  show: { opacity: 1, transition: { staggerChildren: 0.08 } },
+};
+
+const realityMeta: Record<
+  RealityCheck,
+  { label: string; color: string; bg: string; border: string; icon: typeof CheckCircle; description: (m: number) => string }
+> = {
+  funded: {
+    label: "Fully Funded",
+    color: "text-emerald-700",
+    bg: "bg-emerald-50",
+    border: "border-emerald-200",
+    icon: CheckCircle,
+    description: () => "You have already saved enough for this trip. You're good to go.",
+  },
+  affordable: {
+    label: "Affordable",
+    color: "text-emerald-700",
+    bg: "bg-emerald-50",
+    border: "border-emerald-200",
+    icon: TrendingUp,
+    description: (m) =>
+      `At ${fmt(m)}/month, this trip fits comfortably within a typical savings plan. Keep it up and you'll be departure-ready ahead of schedule.`,
+  },
+  stretch: {
+    label: "Stretch Budget",
+    color: "text-amber-700",
+    bg: "bg-amber-50",
+    border: "border-amber-200",
+    icon: AlertTriangle,
+    description: (m) =>
+      `Saving ${fmt(m)}/month is doable but will require consistent effort. Consider trimming a cost category or extending your timeline.`,
+  },
+  high_pressure: {
+    label: "High Pressure",
+    color: "text-red-700",
+    bg: "bg-red-50",
+    border: "border-red-200",
+    icon: AlertTriangle,
+    description: (m) =>
+      `Reaching ${fmt(m)}/month in savings is a significant commitment. You may want to push the trip date back, reduce costs, or start with a larger lump-sum contribution.`,
+  },
+};
+
+const timelineMilestoneIcon: Record<string, typeof Plane> = {
+  track: Eye,
+  book: Plane,
+  plan: ListChecks,
+  review: CreditCard,
+};
+
 export function Dashboard({ data, onUpdateData }: DashboardProps) {
   const stats = calculateTripFinances(data);
-  
-  const formatCurrency = (val: number) => 
-    new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(val);
-
   const savingsProgress = Math.min(100, (data.amountSaved / stats.totalCost) * 100);
+  const rc = realityMeta[stats.realityCheck];
+  const RcIcon = rc.icon;
 
-  const chartData = [
-    { name: "Flights", value: data.flightCost, color: "hsl(var(--chart-1))" },
-    { name: "Lodging", value: data.lodgingCost, color: "hsl(var(--chart-2))" },
-    { name: "Food", value: data.foodCostPerDay * data.tripLength * data.travelers, color: "hsl(var(--chart-3))" },
-    { name: "Transit", value: data.transportationCost, color: "hsl(var(--chart-4))" },
-    { name: "Activities", value: data.activitiesCost, color: "hsl(var(--chart-5))" },
-    { name: "Shopping", value: data.shoppingCost, color: "hsl(var(--primary))" },
-  ].filter(item => item.value > 0);
+  const handlePrint = () => window.print();
 
-  const container = {
-    hidden: { opacity: 0 },
-    show: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.1
-      }
-    }
-  };
-
-  const item = {
-    hidden: { opacity: 0, y: 20 },
-    show: { opacity: 1, y: 0 }
-  };
-
-  const handlePrint = () => {
-    window.print();
-  };
+  const totalForPct = stats.baseCost || 1;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="flex justify-between items-center print:hidden">
-        <h2 className="text-2xl font-serif font-bold text-foreground">Your Plan</h2>
-        <Button onClick={handlePrint} variant="outline" className="gap-2">
-          <Download className="w-4 h-4" /> Download / Print
+        <h2 className="text-xl font-serif font-bold text-foreground">Your Travel Plan</h2>
+        <Button
+          onClick={handlePrint}
+          variant="outline"
+          size="sm"
+          className="gap-2"
+          data-testid="button-print"
+        >
+          <Download className="w-4 h-4" /> Print / Save
         </Button>
       </div>
 
-      {/* Banner */}
-      <motion.div 
-        variants={item}
-        className="bg-primary text-primary-foreground rounded-2xl p-6 sm:p-8 shadow-lg relative overflow-hidden"
+      {/* Hero Banner */}
+      <motion.div
+        variants={cardVariants}
+        className="bg-primary text-primary-foreground rounded-2xl p-5 sm:p-7 shadow-md relative overflow-hidden"
       >
-        <div className="absolute top-0 right-0 -mt-10 -mr-10 opacity-10">
-          <MapPin className="w-40 h-40" />
+        <div className="absolute -top-8 -right-8 opacity-[0.07]">
+          <MapPin className="w-44 h-44" />
         </div>
         <div className="relative z-10">
-          <div className="flex flex-wrap items-center gap-3 mb-4">
-            <Badge variant="secondary" className="bg-white/20 text-white hover:bg-white/30 border-none font-medium">
+          <div className="flex flex-wrap items-center gap-2 mb-3">
+            <Badge
+              variant="secondary"
+              className="bg-white/20 text-white hover:bg-white/30 border-none text-xs font-medium"
+            >
               {data.budgetStyle} Style
             </Badge>
-            <span className="flex items-center gap-1 text-sm bg-black/10 px-3 py-1 rounded-full">
-              <CalendarDays className="w-4 h-4" /> {format(data.startDate, "MMM d, yyyy")} ({data.tripLength} days)
+            <span className="flex items-center gap-1 text-xs bg-black/10 px-2.5 py-1 rounded-full">
+              <CalendarDays className="w-3 h-3" /> {format(data.startDate, "MMM d, yyyy")} &mdash; {data.tripLength} days
             </span>
-            <span className="flex items-center gap-1 text-sm bg-black/10 px-3 py-1 rounded-full">
-              <Users className="w-4 h-4" /> {data.travelers} Traveler{data.travelers > 1 ? "s" : ""}
+            <span className="flex items-center gap-1 text-xs bg-black/10 px-2.5 py-1 rounded-full">
+              <Users className="w-3 h-3" /> {data.travelers} traveler{data.travelers > 1 ? "s" : ""}
             </span>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-serif font-bold tracking-tight mb-2">
-            {data.destination}
-          </h1>
+          <h1 className="text-3xl sm:text-4xl font-serif font-bold tracking-tight">{data.destination}</h1>
         </div>
       </motion.div>
 
-      <motion.div variants={container} initial="hidden" animate="show" className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        
-        {/* Overview Card */}
-        <motion.div variants={item} className="bg-card rounded-2xl p-6 shadow-md border border-border">
-          <h3 className="text-lg font-semibold flex items-center gap-2 mb-6 text-foreground">
-            <Target className="w-5 h-5 text-primary" /> Budget Overview
+      <motion.div variants={container} initial="hidden" animate="show" className="space-y-4">
+
+        {/* Budget Overview */}
+        <motion.div variants={cardVariants} className="bg-card rounded-2xl p-5 shadow-sm border border-border">
+          <h3 className="text-sm font-semibold flex items-center gap-2 mb-4 text-foreground">
+            <Target className="w-4 h-4 text-primary" /> Budget Overview
           </h3>
-          <div className="space-y-6">
-            <div className="flex justify-between items-end">
-              <div>
-                <p className="text-sm text-muted-foreground mb-1">Total Estimated Cost</p>
-                <p className="text-3xl font-bold font-serif text-foreground">{formatCurrency(stats.totalCost)}</p>
-              </div>
-              <div className="text-right">
-                <p className="text-sm text-muted-foreground mb-1">Amount Saved</p>
-                <p className="text-xl font-medium text-secondary">{formatCurrency(data.amountSaved)}</p>
-              </div>
-            </div>
-
+          <div className="flex justify-between items-end mb-4">
             <div>
-              <div className="flex justify-between text-sm mb-2">
-                <span className="font-medium">{savingsProgress.toFixed(0)}% Funded</span>
-                <span className="text-muted-foreground">{formatCurrency(stats.remainingNeeded)} left</span>
-              </div>
-              <Progress value={savingsProgress} className="h-3" />
+              <p className="text-xs text-muted-foreground mb-0.5">Total Trip Cost</p>
+              <p className="text-3xl font-bold font-serif text-foreground">{fmt(stats.totalCost)}</p>
+              {data.emergencyBuffer > 0 && (
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  includes {fmt(stats.bufferAmount)} buffer ({data.emergencyBuffer}%)
+                </p>
+              )}
             </div>
-
-            <div className="grid grid-cols-2 gap-4 pt-4 border-t border-border">
-              <div className="bg-muted rounded-xl p-4">
-                <p className="text-xs text-muted-foreground mb-1">Daily Allowance</p>
-                <p className="text-lg font-bold">{formatCurrency(stats.dailyAllowance)}<span className="text-sm font-normal text-muted-foreground">/day</span></p>
-              </div>
-              <div className="bg-muted rounded-xl p-4">
-                <p className="text-xs text-muted-foreground mb-1">Emergency Buffer</p>
-                <p className="text-lg font-bold">{formatCurrency(stats.totalCost - stats.baseCost)}</p>
-              </div>
+            <div className="text-right">
+              <p className="text-xs text-muted-foreground mb-0.5">Saved So Far</p>
+              <p className="text-xl font-semibold text-secondary">{fmt(data.amountSaved)}</p>
+            </div>
+          </div>
+          <div className="mb-2">
+            <div className="flex justify-between text-xs mb-1.5">
+              <span className="font-medium text-foreground">{savingsProgress.toFixed(0)}% funded</span>
+              <span className="text-muted-foreground">{fmt(stats.remainingNeeded)} still needed</span>
+            </div>
+            <Progress value={savingsProgress} className="h-2.5" />
+          </div>
+          <div className="grid grid-cols-2 gap-3 mt-4">
+            <div className="bg-muted rounded-xl p-3">
+              <p className="text-xs text-muted-foreground mb-0.5">Daily Allowance</p>
+              <p className="font-bold text-foreground">
+                {fmt(stats.dailyAllowance)}
+                <span className="text-xs font-normal text-muted-foreground">/day</span>
+              </p>
+            </div>
+            <div className="bg-muted rounded-xl p-3">
+              <p className="text-xs text-muted-foreground mb-0.5">Per Person Total</p>
+              <p className="font-bold text-foreground">{fmt(stats.totalCost / data.travelers)}</p>
             </div>
           </div>
         </motion.div>
 
-        {/* Savings Plan Card */}
-        <motion.div variants={item} className="bg-card rounded-2xl p-6 shadow-md border border-border">
-          <h3 className="text-lg font-semibold flex items-center gap-2 mb-6 text-foreground">
-            <PiggyBank className="w-5 h-5 text-primary" /> Savings Plan
+        {/* Savings Plan */}
+        <motion.div variants={cardVariants} className="bg-card rounded-2xl p-5 shadow-sm border border-border">
+          <h3 className="text-sm font-semibold flex items-center gap-2 mb-4 text-foreground">
+            <PiggyBank className="w-4 h-4 text-primary" /> Savings Plan
           </h3>
-          
           {stats.remainingNeeded <= 0 ? (
-            <div className="flex flex-col items-center justify-center h-[200px] text-center bg-secondary/10 rounded-xl border border-secondary/20">
-              <CheckCircle className="w-12 h-12 text-secondary mb-3" />
-              <h4 className="text-xl font-bold text-foreground">Fully Funded!</h4>
-              <p className="text-muted-foreground">You have enough saved for this trip.</p>
+            <div className="flex items-center gap-3 p-4 bg-emerald-50 border border-emerald-200 rounded-xl">
+              <CheckCircle className="w-8 h-8 text-emerald-600 shrink-0" />
+              <div>
+                <p className="font-semibold text-emerald-800">Fully Funded</p>
+                <p className="text-sm text-emerald-700">You have already saved enough for this trip.</p>
+              </div>
             </div>
           ) : (
-            <div className="space-y-6">
-              <div className="flex items-center gap-4 p-4 bg-primary/5 border border-primary/20 rounded-xl">
-                <Clock className="w-8 h-8 text-primary shrink-0" />
+            <div className="space-y-4">
+              <div className="flex items-center gap-3 p-3 bg-primary/5 border border-primary/15 rounded-xl">
+                <Clock className="w-6 h-6 text-primary shrink-0" />
                 <div>
-                  <p className="font-medium text-foreground">Time until trip</p>
-                  <p className="text-sm text-muted-foreground">{stats.monthsUntil} months ({stats.daysUntil} days)</p>
+                  <p className="text-sm font-medium text-foreground">{stats.monthsUntil} months away</p>
+                  <p className="text-xs text-muted-foreground">{stats.daysUntil} days until departure</p>
                 </div>
               </div>
-
-              <div className="grid grid-cols-3 gap-3">
-                <div className="text-center p-3 border border-border rounded-xl">
-                  <p className="text-xs text-muted-foreground mb-1">Monthly</p>
-                  <p className="font-bold text-foreground">{formatCurrency(stats.monthlySavings)}</p>
-                </div>
-                <div className="text-center p-3 border border-border rounded-xl">
-                  <p className="text-xs text-muted-foreground mb-1">Weekly</p>
-                  <p className="font-bold text-foreground">{formatCurrency(stats.weeklySavings)}</p>
-                </div>
-                <div className="text-center p-3 border border-border rounded-xl">
-                  <p className="text-xs text-muted-foreground mb-1">Daily</p>
-                  <p className="font-bold text-foreground">{formatCurrency(stats.dailySavings)}</p>
-                </div>
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  { label: "Monthly", value: stats.monthlySavings },
+                  { label: "Weekly", value: stats.weeklySavings },
+                  { label: "Daily", value: stats.dailySavings },
+                ].map(({ label, value }) => (
+                  <div key={label} className="text-center p-3 border border-border rounded-xl">
+                    <p className="text-xs text-muted-foreground mb-1">{label}</p>
+                    <p className="font-bold text-sm text-foreground">{fmt(value)}</p>
+                  </div>
+                ))}
+              </div>
+              {/* Written summary */}
+              <div className="p-3 bg-muted rounded-xl text-sm text-muted-foreground leading-relaxed">
+                To reach {fmt(stats.totalCost)} by {format(data.startDate, "MMMM d, yyyy")}, you need to save{" "}
+                <span className="font-semibold text-foreground">{fmt(stats.monthlySavings)}/month</span>,{" "}
+                <span className="font-semibold text-foreground">{fmt(stats.weeklySavings)}/week</span>, or{" "}
+                <span className="font-semibold text-foreground">{fmt(stats.dailySavings)}/day</span> — starting today.
+                {data.amountSaved > 0 && (
+                  <> Your {fmt(data.amountSaved)} head start covers{" "}
+                    <span className="font-semibold text-foreground">{savingsProgress.toFixed(0)}%</span> of the trip.</>
+                )}
               </div>
             </div>
           )}
         </motion.div>
 
-        {/* Chart Card */}
-        <motion.div variants={item} className="bg-card rounded-2xl p-6 shadow-md border border-border md:col-span-2 flex flex-col md:flex-row gap-8">
-          <div className="w-full md:w-1/2 min-h-[300px]">
-            <h3 className="text-lg font-semibold flex items-center gap-2 mb-4 text-foreground">
-              <Wallet className="w-5 h-5 text-primary" /> Cost Breakdown
-            </h3>
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={chartData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={60}
-                  outerRadius={90}
-                  paddingAngle={2}
-                  dataKey="value"
-                  stroke="none"
-                >
-                  {chartData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip 
-                  formatter={(value: number) => formatCurrency(value)}
-                  contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)' }}
-                />
-                <Legend layout="horizontal" verticalAlign="bottom" align="center" />
-              </PieChart>
-            </ResponsiveContainer>
+        {/* Reality Check */}
+        <motion.div
+          variants={cardVariants}
+          className={`rounded-2xl p-5 border ${rc.bg} ${rc.border}`}
+        >
+          <div className="flex items-start gap-3">
+            <RcIcon className={`w-6 h-6 shrink-0 mt-0.5 ${rc.color}`} />
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <h3 className={`text-sm font-semibold ${rc.color}`}>Reality Check</h3>
+                <span className={`text-xs font-medium px-2 py-0.5 rounded-full border ${rc.bg} ${rc.border} ${rc.color}`}>
+                  {rc.label}
+                </span>
+              </div>
+              <p className={`text-sm ${rc.color} opacity-90 leading-relaxed`}>
+                {rc.description(stats.monthlySavings)}
+              </p>
+            </div>
           </div>
-          
-          <div className="w-full md:w-1/2 flex flex-col justify-center">
-            <h3 className="text-sm font-semibold text-muted-foreground mb-4 uppercase tracking-wider">Deadlines</h3>
+        </motion.div>
+
+        {/* Cost Breakdown */}
+        <motion.div variants={cardVariants} className="bg-card rounded-2xl p-5 shadow-sm border border-border">
+          <h3 className="text-sm font-semibold flex items-center gap-2 mb-4 text-foreground">
+            <Wallet className="w-4 h-4 text-primary" /> Cost Breakdown
+          </h3>
+          <div className="flex flex-col sm:flex-row gap-4">
+            <div className="w-full sm:w-48 h-48 shrink-0">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={stats.expenseCategories}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={52}
+                    outerRadius={76}
+                    paddingAngle={2}
+                    dataKey="value"
+                    stroke="none"
+                  >
+                    {stats.expenseCategories.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip
+                    formatter={(value: number) => [fmt(value), ""]}
+                    contentStyle={{
+                      borderRadius: "8px",
+                      border: "1px solid #e5e7eb",
+                      boxShadow: "0 4px 6px -1px rgba(0,0,0,0.08)",
+                      fontSize: "12px",
+                    }}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="space-y-2">
+                {stats.expenseCategories.map((cat) => {
+                  const pct = ((cat.value / totalForPct) * 100).toFixed(0);
+                  return (
+                    <div key={cat.name} className="flex items-center gap-2">
+                      <div
+                        className="w-2.5 h-2.5 rounded-full shrink-0"
+                        style={{ backgroundColor: cat.color }}
+                      />
+                      <span className="text-sm text-foreground flex-1 truncate">{cat.name}</span>
+                      <span className="text-xs text-muted-foreground w-8 text-right">{pct}%</span>
+                      <span className="text-sm font-semibold text-foreground w-20 text-right tabular-nums">
+                        {fmt(cat.value)}
+                      </span>
+                    </div>
+                  );
+                })}
+                <div className="pt-2 mt-1 border-t border-border flex items-center gap-2">
+                  <div className="w-2.5 h-2.5 shrink-0" />
+                  <span className="text-sm font-semibold text-foreground flex-1">Base Total</span>
+                  <span className="text-xs text-muted-foreground w-8 text-right">100%</span>
+                  <span className="text-sm font-bold text-foreground w-20 text-right tabular-nums">
+                    {fmt(stats.baseCost)}
+                  </span>
+                </div>
+                {data.emergencyBuffer > 0 && (
+                  <div className="flex items-center gap-2">
+                    <div className="w-2.5 h-2.5 shrink-0" />
+                    <span className="text-sm text-muted-foreground flex-1">Buffer ({data.emergencyBuffer}%)</span>
+                    <span className="text-xs text-muted-foreground w-8" />
+                    <span className="text-sm text-muted-foreground w-20 text-right tabular-nums">
+                      +{fmt(stats.bufferAmount)}
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </motion.div>
+
+        {/* Booking Timeline */}
+        <motion.div variants={cardVariants} className="bg-card rounded-2xl p-5 shadow-sm border border-border">
+          <h3 className="text-sm font-semibold flex items-center gap-2 mb-4 text-foreground">
+            <CalendarDays className="w-4 h-4 text-primary" /> Booking Timeline
+          </h3>
+          <div className="relative">
+            <div className="absolute left-4 top-2 bottom-2 w-px bg-border" />
             <div className="space-y-4">
-              <div className="flex items-start gap-4 pb-4 border-b border-border">
-                <div className="bg-secondary text-secondary-foreground w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shrink-0">
-                  ✈️
-                </div>
-                <div>
-                  <p className="font-semibold text-foreground">Book Flights</p>
-                  <p className="text-sm text-muted-foreground">By {format(stats.flightDeadline, "MMMM d, yyyy")}</p>
-                </div>
-              </div>
-              <div className="flex items-start gap-4">
-                <div className="bg-primary text-primary-foreground w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shrink-0">
-                  🏨
-                </div>
-                <div>
-                  <p className="font-semibold text-foreground">Book Hotels</p>
-                  <p className="text-sm text-muted-foreground">By {format(stats.hotelDeadline, "MMMM d, yyyy")}</p>
-                </div>
-              </div>
+              {stats.bookingTimeline.map((milestone, i) => {
+                const Icon = timelineMilestoneIcon[milestone.type] || CalendarDays;
+                const past = isPast(milestone.date);
+                return (
+                  <div key={i} className="flex items-start gap-4 relative">
+                    <div
+                      className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 border-2 z-10 ${
+                        past
+                          ? "bg-muted border-border text-muted-foreground"
+                          : "bg-primary border-primary text-primary-foreground"
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5" />
+                    </div>
+                    <div className="pt-1 pb-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className={`text-sm font-semibold ${past ? "text-muted-foreground" : "text-foreground"}`}>
+                          {milestone.label}
+                        </p>
+                        {past && (
+                          <span className="text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded">past</span>
+                        )}
+                      </div>
+                      <p className="text-xs text-muted-foreground">{milestone.description}</p>
+                      <p className={`text-xs font-medium mt-0.5 ${past ? "text-muted-foreground" : "text-primary"}`}>
+                        {format(milestone.date, "MMMM d, yyyy")}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </motion.div>

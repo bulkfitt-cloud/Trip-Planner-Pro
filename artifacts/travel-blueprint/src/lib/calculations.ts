@@ -1,43 +1,125 @@
-import { differenceInMonths, differenceInDays, subMonths } from "date-fns";
+import { differenceInMonths, differenceInDays, subMonths, subWeeks } from "date-fns";
 import { TripFormData } from "./schema";
+
+export type RealityCheck = "funded" | "affordable" | "stretch" | "high_pressure";
+
+export interface ExpenseCategory {
+  name: string;
+  value: number;
+  color: string;
+}
+
+export interface BookingMilestone {
+  label: string;
+  description: string;
+  date: Date;
+  type: "track" | "book" | "plan" | "review";
+}
+
+export function getEffectiveCosts(data: TripFormData) {
+  const flights = data.flightPerPerson
+    ? data.flightCost * data.travelers
+    : data.flightCost;
+  const lodging = data.lodgingPerNight
+    ? data.lodgingCost * data.tripLength
+    : data.lodgingCost;
+  const food = data.foodCostPerDay * data.tripLength * data.travelers;
+  const transportation = data.transportationPerPerson
+    ? data.transportationCost * data.travelers
+    : data.transportationCost;
+  const activities = data.activitiesPerPerson
+    ? data.activitiesCost * data.travelers
+    : data.activitiesCost;
+  const shopping = data.shoppingCost;
+
+  return { flights, lodging, food, transportation, activities, shopping };
+}
 
 export function calculateTripFinances(data: TripFormData) {
   const today = new Date();
-  
-  // Total base cost = flights + lodging + (food/day × days × travelers) + transportation + activities + shopping
-  const baseCost = 
-    data.flightCost + 
-    data.lodgingCost + 
-    (data.foodCostPerDay * data.tripLength * data.travelers) + 
-    data.transportationCost + 
-    data.activitiesCost + 
-    data.shoppingCost;
-    
-  // Total trip cost = total base cost × (1 + buffer/100)
+  const costs = getEffectiveCosts(data);
+
+  const baseCost =
+    costs.flights +
+    costs.lodging +
+    costs.food +
+    costs.transportation +
+    costs.activities +
+    costs.shopping;
+
   const totalCost = baseCost * (1 + data.emergencyBuffer / 100);
-  
-  // Remaining needed = max(0, total trip cost − amount saved)
+  const bufferAmount = totalCost - baseCost;
   const remainingNeeded = Math.max(0, totalCost - data.amountSaved);
-  
-  // Months until trip
+
   const monthsUntil = Math.max(0, differenceInMonths(data.startDate, today));
-  const daysUntil = Math.max(1, differenceInDays(data.startDate, today)); // min 1 to avoid div by 0
-  
-  // Savings needed
+  const daysUntil = Math.max(1, differenceInDays(data.startDate, today));
+
   const monthlySavings = monthsUntil > 0 ? remainingNeeded / monthsUntil : remainingNeeded;
   const weeklySavings = monthlySavings * 12 / 52;
   const dailySavings = remainingNeeded / daysUntil;
-  
-  // Daily spending allowance = total trip cost ÷ trip length in days
   const dailyAllowance = totalCost / data.tripLength;
-  
-  // Deadlines
+
   const flightDeadline = subMonths(data.startDate, 3);
   const hotelDeadline = subMonths(data.startDate, 2);
-  
+
+  const bookingTimeline: BookingMilestone[] = [
+    {
+      label: "Start tracking flights",
+      description: "Begin monitoring prices and set fare alerts",
+      date: subMonths(data.startDate, 6),
+      type: "track",
+    },
+    {
+      label: "Book flights",
+      description: "Prices are typically lowest 2–4 months out",
+      date: subMonths(data.startDate, 3),
+      type: "book",
+    },
+    {
+      label: "Book lodging",
+      description: "Secure your preferred hotels or rentals",
+      date: subMonths(data.startDate, 2),
+      type: "book",
+    },
+    {
+      label: "Finalize itinerary",
+      description: "Lock in tours, restaurants, and day-by-day plans",
+      date: subMonths(data.startDate, 1),
+      type: "plan",
+    },
+    {
+      label: "Final payment review",
+      description: "Confirm all bookings and review your budget",
+      date: subWeeks(data.startDate, 2),
+      type: "review",
+    },
+  ];
+
+  let realityCheck: RealityCheck;
+  if (remainingNeeded <= 0) {
+    realityCheck = "funded";
+  } else if (monthlySavings <= 300) {
+    realityCheck = "affordable";
+  } else if (monthlySavings <= 750) {
+    realityCheck = "stretch";
+  } else {
+    realityCheck = "high_pressure";
+  }
+
+  const expenseCategories: ExpenseCategory[] = [
+    { name: "Flights", value: costs.flights, color: "#C16E5A" },
+    { name: "Lodging", value: costs.lodging, color: "#3A7A78" },
+    { name: "Food", value: costs.food, color: "#C9943A" },
+    { name: "Transportation", value: costs.transportation, color: "#8C6A8C" },
+    { name: "Activities", value: costs.activities, color: "#4A8070" },
+    { name: "Shopping & Misc", value: costs.shopping, color: "#A06050" },
+  ].filter((c) => c.value > 0);
+
   return {
+    costs,
     baseCost,
     totalCost,
+    bufferAmount,
     remainingNeeded,
     monthsUntil,
     daysUntil,
@@ -47,5 +129,8 @@ export function calculateTripFinances(data: TripFormData) {
     dailyAllowance,
     flightDeadline,
     hotelDeadline,
+    bookingTimeline,
+    realityCheck,
+    expenseCategories,
   };
 }

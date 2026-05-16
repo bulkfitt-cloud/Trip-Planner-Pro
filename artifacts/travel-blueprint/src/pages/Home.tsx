@@ -1,0 +1,97 @@
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { TripFormData, tripFormSchema, defaultTripData } from "@/lib/schema";
+import { TripForm } from "@/components/TripForm";
+import { Dashboard } from "@/components/Dashboard";
+import { Checklists } from "@/components/Checklists";
+import { AnimatePresence, motion } from "framer-motion";
+import { PlaneTakeoff, Map, CheckSquare } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+export default function Home() {
+  const [calculatedData, setCalculatedData] = useState<TripFormData | null>(null);
+
+  const form = useForm<TripFormData>({
+    resolver: zodResolver(tripFormSchema),
+    defaultValues: defaultTripData,
+  });
+
+  function onSubmit(data: TripFormData) {
+    setCalculatedData(data);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  return (
+    <div className="min-h-screen bg-background pb-20 print:bg-white print:pb-0">
+      <header className="bg-primary text-primary-foreground py-12 px-6 mb-8 text-center print:hidden">
+        <div className="max-w-4xl mx-auto flex flex-col items-center gap-4">
+          <div className="bg-white/10 p-4 rounded-full inline-block backdrop-blur-sm">
+            <PlaneTakeoff className="w-8 h-8" />
+          </div>
+          <h1 className="text-4xl md:text-5xl font-serif font-bold tracking-tight">Travel Blueprint</h1>
+          <p className="text-primary-foreground/80 max-w-lg text-lg">
+            Map out every dollar before you go. Your personal, mobile-first trip planning companion.
+          </p>
+        </div>
+      </header>
+
+      <main className="max-w-4xl mx-auto px-4 sm:px-6">
+        {!calculatedData ? (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+          >
+            <div className="bg-card shadow-xl rounded-2xl p-6 sm:p-8 border border-border">
+              <h2 className="text-2xl font-serif font-bold mb-6 text-foreground flex items-center gap-2">
+                <Map className="w-6 h-6 text-primary" />
+                Plan Your Next Adventure
+              </h2>
+              <TripForm form={form} onSubmit={onSubmit} />
+            </div>
+          </motion.div>
+        ) : (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="space-y-8"
+          >
+            <div className="print:hidden">
+              <button 
+                onClick={() => setCalculatedData(null)}
+                className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors flex items-center gap-1 mb-4"
+              >
+                ← Edit trip details
+              </button>
+              
+              <Tabs defaultValue="dashboard" className="w-full">
+                <TabsList className="grid w-full grid-cols-2 max-w-md mx-auto mb-8 bg-muted/50 p-1">
+                  <TabsTrigger value="dashboard" className="rounded-xl data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                    Dashboard
+                  </TabsTrigger>
+                  <TabsTrigger value="checklists" className="rounded-xl data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                    Checklists
+                  </TabsTrigger>
+                </TabsList>
+                <TabsContent value="dashboard" className="mt-0">
+                  <Dashboard data={calculatedData} onUpdateData={setCalculatedData} />
+                </TabsContent>
+                <TabsContent value="checklists" className="mt-0">
+                  <Checklists />
+                </TabsContent>
+              </Tabs>
+            </div>
+            
+            <div className="hidden print:block space-y-8">
+              <Dashboard data={calculatedData} onUpdateData={setCalculatedData} />
+              <div className="print-page-break"></div>
+              <Checklists />
+            </div>
+            
+          </motion.div>
+        )}
+      </main>
+    </div>
+  );
+}

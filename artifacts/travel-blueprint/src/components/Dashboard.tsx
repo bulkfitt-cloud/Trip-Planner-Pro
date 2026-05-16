@@ -1,5 +1,6 @@
 import { TripFormData } from "@/lib/schema";
 import { calculateTripFinances, RealityCheck } from "@/lib/calculations";
+import { TripSummary } from "./TripSummary";
 import { format, isPast } from "date-fns";
 import { motion } from "framer-motion";
 import {
@@ -443,6 +444,9 @@ export function Dashboard({ data, onUpdateData }: DashboardProps) {
             </div>
           </div>
         </motion.div>
+
+        {/* Shareable Summary */}
+        <TripSummary data={data} />
 
       </motion.div>
     </div>

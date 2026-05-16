@@ -60,26 +60,41 @@ export type ChecklistItem = {
   checked: boolean;
 };
 
-export const defaultPackingItems: ChecklistItem[] = [
-  { id: "p1", text: "Passport / ID", checked: false },
-  { id: "p2", text: "Comfortable walking shoes", checked: false },
-  { id: "p3", text: "Weather-appropriate clothing", checked: false },
-  { id: "p4", text: "Toiletries & medications", checked: false },
-  { id: "p5", text: "Universal power adapter", checked: false },
-  { id: "p6", text: "Phone & chargers", checked: false },
-  { id: "p7", text: "Copies of important documents", checked: false },
-  { id: "p8", text: "Reusable water bottle", checked: false },
-  { id: "p9", text: "Travel-size first aid kit", checked: false },
-  { id: "p10", text: "Snacks for travel days", checked: false },
+export const defaultBeforeBookingItems: ChecklistItem[] = [
+  { id: "bb1", text: "Set flight price alerts", checked: false },
+  { id: "bb2", text: "Check passport expiration (6+ months validity)", checked: false },
+  { id: "bb3", text: "Research visa requirements", checked: false },
+  { id: "bb4", text: "Compare lodging options", checked: false },
+  { id: "bb5", text: "Research travel insurance options", checked: false },
+  { id: "bb6", text: "Check vaccination requirements", checked: false },
+  { id: "bb7", text: "Set a firm trip budget", checked: false },
+  { id: "bb8", text: "Research best time to visit", checked: false },
 ];
 
-export const defaultBookingItems: ChecklistItem[] = [
-  { id: "b1", text: "Book flights", checked: false },
-  { id: "b2", text: "Reserve lodging", checked: false },
-  { id: "b3", text: "Purchase travel insurance", checked: false },
-  { id: "b4", text: "Check visa requirements", checked: false },
-  { id: "b5", text: "Arrange airport transportation", checked: false },
-  { id: "b6", text: "Book major activities/tours", checked: false },
-  { id: "b7", text: "Notify bank of travel dates", checked: false },
-  { id: "b8", text: "Exchange currency or set up travel card", checked: false },
+export const defaultAfterBookingItems: ChecklistItem[] = [
+  { id: "ab1", text: "Book flights", checked: false },
+  { id: "ab2", text: "Book lodging", checked: false },
+  { id: "ab3", text: "Purchase travel insurance", checked: false },
+  { id: "ab4", text: "Reserve activities & tours", checked: false },
+  { id: "ab5", text: "Confirm transportation to/from airport", checked: false },
+  { id: "ab6", text: "Notify bank of travel dates", checked: false },
+  { id: "ab7", text: "Check international mobile plan or get SIM card", checked: false },
+  { id: "ab8", text: "Create a day-by-day itinerary", checked: false },
+  { id: "ab9", text: "Review final budget", checked: false },
 ];
+
+export const defaultWeekOfTravelItems: ChecklistItem[] = [
+  { id: "wt1", text: "Create packing list", checked: false },
+  { id: "wt2", text: "Download offline maps", checked: false },
+  { id: "wt3", text: "Confirm all bookings & reservations", checked: false },
+  { id: "wt4", text: "Exchange currency or top up travel card", checked: false },
+  { id: "wt5", text: "Charge all devices & power banks", checked: false },
+  { id: "wt6", text: "Pack bags", checked: false },
+  { id: "wt7", text: "Set out-of-office notifications", checked: false },
+  { id: "wt8", text: "Check weather forecast for destination", checked: false },
+  { id: "wt9", text: "Arrange pet sitter / house sitter", checked: false },
+  { id: "wt10", text: "Passport, ID, and travel documents in carry-on", checked: false },
+];
+
+export const defaultPackingItems = defaultWeekOfTravelItems;
+export const defaultBookingItems = defaultAfterBookingItems;

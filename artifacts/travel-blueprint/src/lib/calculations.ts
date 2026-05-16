@@ -7,6 +7,7 @@ export interface ExpenseCategory {
   name: string;
   value: number;
   color: string;
+  formula: string;
 }
 
 export interface BookingMilestone {
@@ -116,13 +117,37 @@ export function calculateTripFinances(data: TripFormData) {
     else realityCheck = "high_pressure";
   }
 
+  const u = (n: number) =>
+    "$" + new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(n);
+
+  const flightsFormula = data.flightPerPerson
+    ? `${u(data.flightCost)}/person × ${data.travelers} traveler${data.travelers > 1 ? "s" : ""} = ${u(costs.flights)}`
+    : `${u(costs.flights)} total`;
+
+  const lodgingFormula = data.lodgingPerNight
+    ? `${u(data.lodgingCost)}/night × ${data.tripLength} nights = ${u(costs.lodging)}`
+    : `${u(costs.lodging)} total`;
+
+  const foodFormula =
+    `${u(data.foodCostPerDay)}/person × ${data.travelers} traveler${data.travelers > 1 ? "s" : ""} × ${data.tripLength} days = ${u(costs.food)}`;
+
+  const transportationFormula = data.transportationPerPerson
+    ? `${u(data.transportationCost)}/person × ${data.travelers} traveler${data.travelers > 1 ? "s" : ""} = ${u(costs.transportation)}`
+    : `${u(costs.transportation)} total`;
+
+  const activitiesFormula = data.activitiesPerPerson
+    ? `${u(data.activitiesCost)}/person × ${data.travelers} traveler${data.travelers > 1 ? "s" : ""} = ${u(costs.activities)}`
+    : `${u(costs.activities)} total`;
+
+  const shoppingFormula = `${u(costs.shopping)} total`;
+
   const expenseCategories: ExpenseCategory[] = [
-    { name: "Flights", value: costs.flights, color: "#C16E5A" },
-    { name: "Lodging", value: costs.lodging, color: "#3A7A78" },
-    { name: "Food", value: costs.food, color: "#C9943A" },
-    { name: "Transportation", value: costs.transportation, color: "#8C6A8C" },
-    { name: "Activities", value: costs.activities, color: "#4A8070" },
-    { name: "Shopping & Misc", value: costs.shopping, color: "#A06050" },
+    { name: "Flights", value: costs.flights, color: "#C16E5A", formula: flightsFormula },
+    { name: "Lodging", value: costs.lodging, color: "#3A7A78", formula: lodgingFormula },
+    { name: "Food", value: costs.food, color: "#C9943A", formula: foodFormula },
+    { name: "Transportation", value: costs.transportation, color: "#8C6A8C", formula: transportationFormula },
+    { name: "Activities", value: costs.activities, color: "#4A8070", formula: activitiesFormula },
+    { name: "Shopping & Misc", value: costs.shopping, color: "#A06050", formula: shoppingFormula },
   ].filter((c) => c.value > 0);
 
   return {

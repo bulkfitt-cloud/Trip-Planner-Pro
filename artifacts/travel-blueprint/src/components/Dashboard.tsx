@@ -331,74 +331,92 @@ export function Dashboard({ data, onUpdateData }: DashboardProps) {
           <h3 className="text-sm font-semibold flex items-center gap-2 mb-4 text-foreground">
             <Wallet className="w-4 h-4 text-primary" /> Cost Breakdown
           </h3>
-          <div className="flex flex-col sm:flex-row gap-4">
-            <div className="w-full sm:w-48 h-48 shrink-0">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={stats.expenseCategories}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={52}
-                    outerRadius={76}
-                    paddingAngle={2}
-                    dataKey="value"
-                    stroke="none"
-                  >
-                    {stats.expenseCategories.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    formatter={(value: number) => [fmt(value), ""]}
-                    contentStyle={{
-                      borderRadius: "8px",
-                      border: "1px solid #e5e7eb",
-                      boxShadow: "0 4px 6px -1px rgba(0,0,0,0.08)",
-                      fontSize: "12px",
-                    }}
+          {/* Donut chart */}
+          <div className="w-full h-44 sm:h-48">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={stats.expenseCategories}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={52}
+                  outerRadius={76}
+                  paddingAngle={2}
+                  dataKey="value"
+                  stroke="none"
+                >
+                  {stats.expenseCategories.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.color} />
+                  ))}
+                </Pie>
+                <Tooltip
+                  formatter={(value: number) => [fmt(value), ""]}
+                  contentStyle={{
+                    borderRadius: "8px",
+                    border: "1px solid #e5e7eb",
+                    boxShadow: "0 4px 6px -1px rgba(0,0,0,0.08)",
+                    fontSize: "12px",
+                  }}
+                />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+
+          {/* Detailed breakdown table */}
+          <div className="space-y-0 divide-y divide-border border border-border rounded-xl overflow-hidden mt-2">
+            {stats.expenseCategories.map((cat) => {
+              const pct = ((cat.value / totalForPct) * 100).toFixed(0);
+              return (
+                <div key={cat.name} className="flex items-center gap-3 px-4 py-3 bg-card hover:bg-muted/40 transition-colors">
+                  {/* Color swatch */}
+                  <div
+                    className="w-3 h-3 rounded-full shrink-0 mt-0.5"
+                    style={{ backgroundColor: cat.color }}
                   />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="space-y-2">
-                {stats.expenseCategories.map((cat) => {
-                  const pct = ((cat.value / totalForPct) * 100).toFixed(0);
-                  return (
-                    <div key={cat.name} className="flex items-center gap-2">
-                      <div
-                        className="w-2.5 h-2.5 rounded-full shrink-0"
-                        style={{ backgroundColor: cat.color }}
-                      />
-                      <span className="text-sm text-foreground flex-1 truncate">{cat.name}</span>
-                      <span className="text-xs text-muted-foreground w-8 text-right">{pct}%</span>
-                      <span className="text-sm font-semibold text-foreground w-20 text-right tabular-nums">
-                        {fmt(cat.value)}
-                      </span>
-                    </div>
-                  );
-                })}
-                <div className="pt-2 mt-1 border-t border-border flex items-center gap-2">
-                  <div className="w-2.5 h-2.5 shrink-0" />
-                  <span className="text-sm font-semibold text-foreground flex-1">Base Total</span>
-                  <span className="text-xs text-muted-foreground w-8 text-right">100%</span>
-                  <span className="text-sm font-bold text-foreground w-20 text-right tabular-nums">
-                    {fmt(stats.baseCost)}
-                  </span>
-                </div>
-                {data.emergencyBuffer > 0 && (
-                  <div className="flex items-center gap-2">
-                    <div className="w-2.5 h-2.5 shrink-0" />
-                    <span className="text-sm text-muted-foreground flex-1">Buffer ({data.emergencyBuffer}%)</span>
-                    <span className="text-xs text-muted-foreground w-8" />
-                    <span className="text-sm text-muted-foreground w-20 text-right tabular-nums">
-                      +{fmt(stats.bufferAmount)}
-                    </span>
+                  {/* Name + formula */}
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-foreground">{cat.name}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5 tabular-nums">{cat.formula}</p>
                   </div>
-                )}
+                  {/* Pct + amount */}
+                  <div className="text-right shrink-0">
+                    <p className="text-sm font-semibold text-foreground tabular-nums">{fmt(cat.value)}</p>
+                    <p className="text-xs text-muted-foreground">{pct}%</p>
+                  </div>
+                </div>
+              );
+            })}
+            {/* Base total row */}
+            <div className="flex items-center gap-3 px-4 py-3 bg-muted/30">
+              <div className="w-3 h-3 shrink-0" />
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-foreground">Base Total</p>
+              </div>
+              <div className="text-right shrink-0">
+                <p className="text-sm font-bold text-foreground tabular-nums">{fmt(stats.baseCost)}</p>
+                <p className="text-xs text-muted-foreground">100%</p>
               </div>
             </div>
+            {/* Buffer row */}
+            {data.emergencyBuffer > 0 && (
+              <div className="flex items-center gap-3 px-4 py-3 bg-muted/20">
+                <div className="w-3 h-3 shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm text-muted-foreground">
+                    Emergency Buffer
+                    <span className="ml-1.5 text-xs bg-muted px-1.5 py-0.5 rounded font-medium">
+                      {data.emergencyBuffer}%
+                    </span>
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-0.5 tabular-nums">
+                    {fmt(stats.baseCost)} × {data.emergencyBuffer}% = {fmt(stats.bufferAmount)}
+                  </p>
+                </div>
+                <div className="text-right shrink-0">
+                  <p className="text-sm text-muted-foreground tabular-nums">+{fmt(stats.bufferAmount)}</p>
+                </div>
+              </div>
+            )}
           </div>
         </motion.div>
 

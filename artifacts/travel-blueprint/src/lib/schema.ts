@@ -8,6 +8,7 @@ export const tripFormSchema = z.object({
   }),
   tripLength: z.coerce.number().min(1, "Trip must be at least 1 day"),
   travelers: z.coerce.number().min(1, "At least 1 traveler required"),
+  tripType: z.enum(["Solo", "Couple", "Friends", "Family"]),
   amountSaved: z.coerce.number().min(0),
   budgetStyle: z.enum(["Budget", "Balanced", "Luxury"]),
 
@@ -36,6 +37,7 @@ export const defaultTripData: TripFormData = {
   startDate: addMonths(new Date(), 6),
   tripLength: 10,
   travelers: 2,
+  tripType: "Couple",
   amountSaved: 1200,
   budgetStyle: "Balanced",
   flightCost: 900,

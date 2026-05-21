@@ -38,6 +38,12 @@ const fmt = (val: number) =>
     maximumFractionDigits: 0,
   }).format(val);
 
+function toTitleCase(str: string): string {
+  return str.replace(/\S+/g, (word) =>
+    word.charAt(0).toUpperCase() + word.slice(1).toLowerCase(),
+  );
+}
+
 const cardVariants = {
   hidden: { opacity: 0, y: 18 },
   show: { opacity: 1, y: 0 },
@@ -148,7 +154,7 @@ export function Dashboard({ data, onUpdateData }: DashboardProps) {
               <Users className="w-3 h-3" /> {data.travelers} traveler{data.travelers > 1 ? "s" : ""}
             </span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-serif font-bold tracking-tight">{data.destination}</h1>
+          <h1 className="text-2xl sm:text-3xl font-serif font-bold tracking-tight">{toTitleCase(data.destination)}</h1>
         </div>
       </motion.div>
 
@@ -177,7 +183,7 @@ export function Dashboard({ data, onUpdateData }: DashboardProps) {
           <div className="mb-2">
             <div className="flex justify-between text-xs mb-1.5">
               <span className="font-medium text-foreground">{savingsProgress.toFixed(0)}% funded</span>
-              <span className="text-muted-foreground">{fmt(stats.remainingNeeded)} still needed</span>
+              <span className="text-muted-foreground">{fmt(stats.remainingNeeded)} left to save</span>
             </div>
             <Progress value={savingsProgress} className="h-2.5" />
           </div>
@@ -320,14 +326,12 @@ export function Dashboard({ data, onUpdateData }: DashboardProps) {
               </div>
               {/* Written summary */}
               <div className="p-3 bg-muted rounded-xl text-sm text-muted-foreground leading-relaxed">
-                To reach {fmt(stats.totalCost)} by {format(data.startDate, "MMMM d, yyyy")}, you need to save{" "}
+                To cover your remaining{" "}
+                <span className="font-semibold text-foreground">{fmt(stats.remainingNeeded)}</span>{" "}
+                by {format(data.startDate, "MMMM d, yyyy")}, you need to save{" "}
                 <span className="font-semibold text-foreground">{fmt(stats.monthlySavings)}/month</span>,{" "}
                 <span className="font-semibold text-foreground">{fmt(stats.weeklySavings)}/week</span>, or{" "}
-                <span className="font-semibold text-foreground">{fmt(stats.dailySavings)}/day</span> — starting today.
-                {data.amountSaved > 0 && (
-                  <> Your {fmt(data.amountSaved)} head start covers{" "}
-                    <span className="font-semibold text-foreground">{savingsProgress.toFixed(0)}%</span> of the trip.</>
-                )}
+                <span className="font-semibold text-foreground">{fmt(stats.dailySavings)}/day</span>.
               </div>
             </div>
           )}

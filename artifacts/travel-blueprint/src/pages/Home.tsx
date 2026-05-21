@@ -219,7 +219,7 @@ export default function Home() {
                   <Dashboard data={calculatedData} onUpdateData={handleUpdateData} />
                 </TabsContent>
                 <TabsContent value="checklists" className="mt-0">
-                  <Checklists />
+                  <Checklists key={calculatedData.tripType} tripType={calculatedData.tripType} />
                 </TabsContent>
               </Tabs>
             </div>
@@ -227,7 +227,7 @@ export default function Home() {
             <div className="hidden print:block space-y-8">
               <Dashboard data={calculatedData} onUpdateData={handleUpdateData} />
               <div className="print-page-break"></div>
-              <Checklists />
+              <Checklists key={calculatedData.tripType} tripType={calculatedData.tripType} />
             </div>
           </motion.div>
         )}

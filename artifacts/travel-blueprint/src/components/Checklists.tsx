@@ -2,6 +2,8 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ChecklistItem,
+  TripType,
+  TRIP_TYPE_CHECKLIST_EXTRAS,
   defaultBeforeBookingItems,
   defaultAfterBookingItems,
   defaultWeekOfTravelItems,
@@ -181,10 +183,20 @@ function ChecklistSection({ number, title, subtitle, icon: Icon, items, setItems
   );
 }
 
-export function Checklists() {
-  const [beforeBooking, setBeforeBooking] = useState<ChecklistItem[]>(defaultBeforeBookingItems);
-  const [afterBooking, setAfterBooking] = useState<ChecklistItem[]>(defaultAfterBookingItems);
-  const [weekOf, setWeekOf] = useState<ChecklistItem[]>(defaultWeekOfTravelItems);
+export function Checklists({ tripType }: { tripType?: TripType }) {
+  const extras = tripType ? TRIP_TYPE_CHECKLIST_EXTRAS[tripType] : null;
+  const [beforeBooking, setBeforeBooking] = useState<ChecklistItem[]>([
+    ...defaultBeforeBookingItems,
+    ...(extras?.beforeBooking ?? []),
+  ]);
+  const [afterBooking, setAfterBooking] = useState<ChecklistItem[]>([
+    ...defaultAfterBookingItems,
+    ...(extras?.afterBooking ?? []),
+  ]);
+  const [weekOf, setWeekOf] = useState<ChecklistItem[]>([
+    ...defaultWeekOfTravelItems,
+    ...(extras?.weekOf ?? []),
+  ]);
 
   const allItems = [...beforeBooking, ...afterBooking, ...weekOf];
   const totalDone = allItems.filter((i) => i.checked).length;

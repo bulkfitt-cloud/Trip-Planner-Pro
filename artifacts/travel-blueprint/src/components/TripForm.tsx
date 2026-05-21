@@ -429,6 +429,9 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
                   {meta && (
                     <FormDescription className="text-xs">{meta.description}</FormDescription>
                   )}
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Used to personalize your checklist and planning reminders.
+                  </p>
                   <FormMessage />
                 </FormItem>
               );

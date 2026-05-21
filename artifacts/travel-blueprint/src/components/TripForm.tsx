@@ -42,6 +42,7 @@ type CostPresetKey =
   | "lodgingCost"
   | "lodgingPerNight"
   | "foodCostPerDay"
+  | "foodPerDay"
   | "transportationCost"
   | "transportationPerPerson"
   | "activitiesCost"
@@ -55,6 +56,7 @@ const PRESET_FIELDS: CostPresetKey[] = [
   "lodgingCost",
   "lodgingPerNight",
   "foodCostPerDay",
+  "foodPerDay",
   "transportationCost",
   "transportationPerPerson",
   "activitiesCost",
@@ -177,7 +179,11 @@ function CostField({
               ? toggleValue
                 ? toggleOptionB === "Per night"
                   ? `Per night — multiplied by ${form.getValues("tripLength")} nights`
+                  : toggleOptionB === "Per person/day"
+                  ? `Per person, per day — × ${form.getValues("travelers")} traveler${form.getValues("travelers") > 1 ? "s" : ""} × ${form.getValues("tripLength")} days`
                   : `Per person — multiplied by ${form.getValues("travelers")} travelers`
+                : toggleOptionB === "Per person/day"
+                ? "Total food budget for the entire trip"
                 : "Total for all travelers / entire stay"
               : helperText}
           </FormDescription>
@@ -605,37 +611,15 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
               onUserEdit={markUserEdited}
             />
 
-            <FormField
-              control={form.control}
+            <CostField
+              form={form}
               name="foodCostPerDay"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Food & Dining</FormLabel>
-                  <FormControl>
-                    <div className="relative">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
-                        $
-                      </span>
-                      <Input
-                        type="number"
-                        min="0"
-                        {...field}
-                        className="bg-background pl-7"
-                        onChange={(e) => {
-                          field.onChange(e);
-                          markUserEdited("foodCostPerDay");
-                        }}
-                      />
-                    </div>
-                  </FormControl>
-                  <FormDescription className="text-xs">
-                    Per person per day — multiplied by{" "}
-                    {form.watch("travelers")} travelers &times;{" "}
-                    {form.watch("tripLength")} days
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
+              label="Food & Dining"
+              helperText="Food and dining costs for the trip"
+              toggleName="foodPerDay"
+              toggleOptionA="Total budget"
+              toggleOptionB="Per person/day"
+              onUserEdit={markUserEdited}
             />
 
             <CostField

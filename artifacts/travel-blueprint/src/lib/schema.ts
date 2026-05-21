@@ -20,6 +20,7 @@ export const tripFormSchema = z.object({
   lodgingPerNight: z.boolean().default(false),
 
   foodCostPerDay: z.coerce.number().min(0),
+  foodPerDay: z.boolean().default(true),
 
   transportationCost: z.coerce.number().min(0),
   transportationPerPerson: z.boolean().default(false),
@@ -53,6 +54,7 @@ export const defaultTripData: TripFormData = {
   lodgingCost: 140,
   lodgingPerNight: true,
   foodCostPerDay: 80,
+  foodPerDay: true,
   transportationCost: 300,
   transportationPerPerson: false,
   activitiesCost: 600,

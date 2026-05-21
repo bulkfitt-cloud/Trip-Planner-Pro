@@ -35,7 +35,9 @@ export function getEffectiveCosts(data: TripFormData) {
   const lodging = data.lodgingPerNight
     ? data.lodgingCost * data.tripLength
     : data.lodgingCost;
-  const food = data.foodCostPerDay * data.tripLength * data.travelers;
+  const food = data.foodPerDay !== false
+    ? data.foodCostPerDay * data.tripLength * data.travelers
+    : data.foodCostPerDay;
   const transportation = data.transportationPerPerson
     ? data.transportationCost * data.travelers
     : data.transportationCost;
@@ -171,8 +173,9 @@ export function calculateTripFinances(data: TripFormData) {
   const lodgingFormula = data.lodgingPerNight
     ? `${u(data.lodgingCost)}/night × ${data.tripLength} nights = ${u(costs.lodging)}`
     : `${u(costs.lodging)} total`;
-  const foodFormula =
-    `${u(data.foodCostPerDay)}/person × ${data.travelers} traveler${data.travelers > 1 ? "s" : ""} × ${data.tripLength} days = ${u(costs.food)}`;
+  const foodFormula = data.foodPerDay !== false
+    ? `${u(data.foodCostPerDay)}/person/day × ${data.travelers} traveler${data.travelers > 1 ? "s" : ""} × ${data.tripLength} days = ${u(costs.food)}`
+    : `Total trip food budget = ${u(costs.food)}`;
   const transportationFormula = data.transportationPerPerson
     ? `${u(data.transportationCost)}/person × ${data.travelers} traveler${data.travelers > 1 ? "s" : ""} = ${u(costs.transportation)}`
     : `${u(costs.transportation)} total`;

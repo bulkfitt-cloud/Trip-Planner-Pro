@@ -9,6 +9,7 @@ type CostPreset = Pick<
   | "lodgingCost"
   | "lodgingPerNight"
   | "foodCostPerDay"
+  | "foodPerDay"
   | "transportationCost"
   | "transportationPerPerson"
   | "activitiesCost"
@@ -24,6 +25,7 @@ export const BUDGET_PRESETS: Record<BudgetStyle, CostPreset> = {
     lodgingCost: 55,
     lodgingPerNight: true,
     foodCostPerDay: 25,
+    foodPerDay: true,
     transportationCost: 120,
     transportationPerPerson: false,
     activitiesCost: 150,
@@ -37,6 +39,7 @@ export const BUDGET_PRESETS: Record<BudgetStyle, CostPreset> = {
     lodgingCost: 140,
     lodgingPerNight: true,
     foodCostPerDay: 80,
+    foodPerDay: true,
     transportationCost: 300,
     transportationPerPerson: false,
     activitiesCost: 600,
@@ -50,6 +53,7 @@ export const BUDGET_PRESETS: Record<BudgetStyle, CostPreset> = {
     lodgingCost: 380,
     lodgingPerNight: true,
     foodCostPerDay: 160,
+    foodPerDay: true,
     transportationCost: 600,
     transportationPerPerson: false,
     activitiesCost: 1600,

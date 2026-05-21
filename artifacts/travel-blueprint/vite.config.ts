@@ -58,6 +58,21 @@ export default defineConfig({
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,
     chunkSizeWarningLimit: 800,
+    modulePreload: {
+      resolveDependencies: (_filename, deps) => {
+        const lazyChunkPatterns = [
+          /\/charts-/,
+          /\/date-/,
+          /\/Dashboard-/,
+          /\/Checklists-/,
+          /\/SignInPage-/,
+          /\/SignUpPage-/,
+        ];
+        return deps.filter(
+          (dep) => !lazyChunkPatterns.some((pattern) => pattern.test("/" + dep)),
+        );
+      },
+    },
     rollupOptions: {
       output: {
         manualChunks: (id) => {

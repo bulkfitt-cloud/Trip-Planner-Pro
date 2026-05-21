@@ -24,6 +24,8 @@ export interface BookingMilestone {
   description: string;
   date: Date;
   type: "track" | "book" | "plan" | "review";
+  paid?: boolean;
+  paidLabel?: string;
 }
 
 export function getEffectiveCosts(data: TripFormData) {
@@ -82,12 +84,48 @@ export function calculateTripFinances(data: TripFormData) {
   const flightDeadline = subMonths(data.startDate, 3);
   const hotelDeadline  = subMonths(data.startDate, 2);
 
+  const flightsFullyPaid = costs.flights > 0 && flightsPaid >= costs.flights;
+  const lodgingFullyPaid = costs.lodging > 0 && lodgingPaid >= costs.lodging;
+
   const bookingTimeline: BookingMilestone[] = [
-    { label: "Start tracking flights",  description: "Begin monitoring prices and set fare alerts",         date: subMonths(data.startDate, 6), type: "track"  },
-    { label: "Book flights",            description: "Prices are typically lowest 2–4 months out",          date: subMonths(data.startDate, 3), type: "book"   },
-    { label: "Book lodging",            description: "Secure your preferred hotels or rentals",             date: subMonths(data.startDate, 2), type: "book"   },
-    { label: "Finalize itinerary",      description: "Lock in tours, restaurants, and day-by-day plans",   date: subMonths(data.startDate, 1), type: "plan"   },
-    { label: "Final payment review",    description: "Confirm all bookings and review your budget",         date: subWeeks(data.startDate,  2), type: "review" },
+    {
+      label: "Start tracking flights",
+      description: "Begin monitoring prices and set fare alerts",
+      date: subMonths(data.startDate, 6),
+      type: "track",
+    },
+    {
+      label: flightsFullyPaid ? "Flights booked" : "Book flights",
+      description: flightsFullyPaid
+        ? "Flights are paid — nothing left to do here."
+        : "Prices are typically lowest 2–4 months out",
+      date: subMonths(data.startDate, 3),
+      type: "book",
+      paid: flightsFullyPaid,
+      paidLabel: "Flights booked ✅",
+    },
+    {
+      label: lodgingFullyPaid ? "Lodging booked" : "Book lodging",
+      description: lodgingFullyPaid
+        ? "Lodging is paid — nothing left to do here."
+        : "Secure your preferred hotels or rentals",
+      date: subMonths(data.startDate, 2),
+      type: "book",
+      paid: lodgingFullyPaid,
+      paidLabel: "Lodging booked ✅",
+    },
+    {
+      label: "Finalize itinerary",
+      description: "Lock in tours, restaurants, and day-by-day plans",
+      date: subMonths(data.startDate, 1),
+      type: "plan",
+    },
+    {
+      label: "Final payment review",
+      description: "Confirm all bookings and review your budget",
+      date: subWeeks(data.startDate, 2),
+      type: "review",
+    },
   ];
 
   const income = data.monthlyIncome && data.monthlyIncome > 0 ? data.monthlyIncome : null;

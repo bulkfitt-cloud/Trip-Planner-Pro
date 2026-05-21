@@ -517,13 +517,15 @@ export function Dashboard({ data, onUpdateData }: DashboardProps) {
             <div className="absolute left-4 top-2 bottom-2 w-px bg-border" />
             <div className="space-y-3">
               {stats.bookingTimeline.map((milestone, i) => {
-                const Icon = timelineMilestoneIcon[milestone.type] || CalendarDays;
+                const Icon = milestone.paid ? CheckCircle : (timelineMilestoneIcon[milestone.type] || CalendarDays);
                 const past = isPast(milestone.date);
                 return (
                   <div key={i} className="flex items-start gap-4 relative">
                     <div
                       className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 border-2 z-10 ${
-                        past
+                        milestone.paid
+                          ? "bg-emerald-50 border-emerald-400 text-emerald-600"
+                          : past
                           ? "bg-muted border-border text-muted-foreground"
                           : "bg-primary border-primary text-primary-foreground"
                       }`}
@@ -532,17 +534,30 @@ export function Dashboard({ data, onUpdateData }: DashboardProps) {
                     </div>
                     <div className="pt-1 pb-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <p className={`text-sm font-semibold ${past ? "text-muted-foreground" : "text-foreground"}`}>
+                        <p className={`text-sm font-semibold ${
+                          milestone.paid
+                            ? "text-emerald-700"
+                            : past
+                            ? "text-muted-foreground"
+                            : "text-foreground"
+                        }`}>
                           {milestone.label}
                         </p>
-                        {past && (
+                        {milestone.paid && (
+                          <span className="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">
+                            Paid
+                          </span>
+                        )}
+                        {!milestone.paid && past && (
                           <span className="text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded">past</span>
                         )}
                       </div>
                       <p className="text-xs text-muted-foreground">{milestone.description}</p>
-                      <p className={`text-xs font-medium mt-0.5 ${past ? "text-muted-foreground" : "text-primary"}`}>
-                        {format(milestone.date, "MMMM d, yyyy")}
-                      </p>
+                      {!milestone.paid && (
+                        <p className={`text-xs font-medium mt-0.5 ${past ? "text-muted-foreground" : "text-primary"}`}>
+                          {format(milestone.date, "MMMM d, yyyy")}
+                        </p>
+                      )}
                     </div>
                   </div>
                 );

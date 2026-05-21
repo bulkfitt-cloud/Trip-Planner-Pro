@@ -7,7 +7,7 @@ import { PremiumTeaser } from "@/components/PremiumTeaser";
 import { motion } from "framer-motion";
 import { PlaneTakeoff, Map, Loader2, CheckCircle2, LogIn } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Show, useUser, useClerk } from "@clerk/react";
+import { useAuthState } from "@/lib/auth";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { fetchCurrentTrip, saveCurrentTrip } from "@/lib/api";
 
@@ -39,8 +39,7 @@ export default function Home() {
   const [calculatedData, setCalculatedData] = useState<TripFormData | null>(null);
   const [saveStatus, setSaveStatus] = useState<"saving" | "saved" | "error" | null>(null);
 
-  const { isSignedIn, isLoaded, user } = useUser();
-  const { signOut } = useClerk();
+  const { isSignedIn, isLoaded, user, signOut } = useAuthState();
 
   const form = useForm<TripFormData>({
     resolver: zodResolver(tripFormSchema),
@@ -101,33 +100,35 @@ export default function Home() {
       <header className="bg-primary text-primary-foreground py-8 sm:py-12 px-4 sm:px-6 mb-6 text-center print:hidden relative">
         {/* Auth row */}
         <div className="absolute top-3 right-3 sm:right-4 flex items-center gap-2 flex-wrap justify-end">
-          <Show when="signed-in">
-            <span className="hidden sm:inline text-xs text-primary-foreground/60 truncate max-w-[160px]">
-              {user?.emailAddresses[0]?.emailAddress}
-            </span>
-            {saveStatus === "saving" && (
-              <span className="text-xs text-primary-foreground/70 flex items-center gap-1">
-                <Loader2 className="w-3 h-3 animate-spin" />
-                <span className="hidden sm:inline">Saving…</span>
+          {isLoaded && isSignedIn && (
+            <>
+              <span className="hidden sm:inline text-xs text-primary-foreground/60 truncate max-w-[160px]">
+                {user?.emailAddresses[0]?.emailAddress}
               </span>
-            )}
-            {saveStatus === "saved" && (
-              <span className="text-xs text-primary-foreground/70 flex items-center gap-1">
-                <CheckCircle2 className="w-3 h-3" />
-                <span className="hidden sm:inline">Saved</span>
-              </span>
-            )}
-            {saveStatus === "error" && (
-              <span className="text-xs text-red-200 hidden sm:inline">Save failed</span>
-            )}
-            <button
-              onClick={() => signOut({ redirectUrl: basePath || "/" })}
-              className="text-xs text-primary-foreground/75 hover:text-primary-foreground border border-primary-foreground/20 hover:border-primary-foreground/50 px-2.5 py-1 rounded-lg transition-colors"
-            >
-              Sign out
-            </button>
-          </Show>
-          <Show when="signed-out">
+              {saveStatus === "saving" && (
+                <span className="text-xs text-primary-foreground/70 flex items-center gap-1">
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                  <span className="hidden sm:inline">Saving…</span>
+                </span>
+              )}
+              {saveStatus === "saved" && (
+                <span className="text-xs text-primary-foreground/70 flex items-center gap-1">
+                  <CheckCircle2 className="w-3 h-3" />
+                  <span className="hidden sm:inline">Saved</span>
+                </span>
+              )}
+              {saveStatus === "error" && (
+                <span className="text-xs text-red-200 hidden sm:inline">Save failed</span>
+              )}
+              <button
+                onClick={() => signOut({ redirectUrl: basePath || "/" })}
+                className="text-xs text-primary-foreground/75 hover:text-primary-foreground border border-primary-foreground/20 hover:border-primary-foreground/50 px-2.5 py-1 rounded-lg transition-colors"
+              >
+                Sign out
+              </button>
+            </>
+          )}
+          {isLoaded && !isSignedIn && (
             <a
               href={`${basePath}/sign-in`}
               className="text-xs text-primary-foreground/75 hover:text-primary-foreground border border-primary-foreground/20 hover:border-primary-foreground/50 px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1"
@@ -135,7 +136,7 @@ export default function Home() {
               <LogIn className="w-3 h-3" />
               Sign in to save
             </a>
-          </Show>
+          )}
         </div>
 
         <div className="max-w-4xl mx-auto flex flex-col items-center gap-4">
@@ -182,7 +183,7 @@ export default function Home() {
                 <Map className="w-6 h-6 text-primary" />
                 Plan Your Next Adventure
               </h2>
-              <Show when="signed-out">
+              {isLoaded && !isSignedIn && (
                 <div className="mb-5 p-3 rounded-xl bg-primary/5 border border-primary/15 flex items-center justify-between gap-3">
                   <p className="text-xs text-muted-foreground">
                     <span className="font-medium text-foreground">Sign in</span>{" "}
@@ -195,7 +196,7 @@ export default function Home() {
                     Sign in
                   </a>
                 </div>
-              </Show>
+              )}
               <TripForm form={form} onSubmit={onSubmit} />
             </div>
           </motion.div>

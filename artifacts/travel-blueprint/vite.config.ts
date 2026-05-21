@@ -63,10 +63,12 @@ export default defineConfig({
         const lazyChunkPatterns = [
           /\/charts-/,
           /\/date-/,
+          /\/clerk-/,
           /\/Dashboard-/,
           /\/Checklists-/,
           /\/SignInPage-/,
           /\/SignUpPage-/,
+          /\/ClerkBridgeProvider-/,
         ];
         return deps.filter(
           (dep) => !lazyChunkPatterns.some((pattern) => pattern.test("/" + dep)),

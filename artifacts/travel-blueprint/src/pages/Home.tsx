@@ -1,10 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, lazy, Suspense } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { TripFormData, tripFormSchema, defaultTripData } from "@/lib/schema";
 import { TripForm } from "@/components/TripForm";
-import { Dashboard } from "@/components/Dashboard";
-import { Checklists } from "@/components/Checklists";
 import { PremiumTeaser } from "@/components/PremiumTeaser";
 import { motion } from "framer-motion";
 import { PlaneTakeoff, Map, Loader2, CheckCircle2, LogIn } from "lucide-react";
@@ -12,6 +10,21 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Show, useUser, useClerk } from "@clerk/react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { fetchCurrentTrip, saveCurrentTrip } from "@/lib/api";
+
+const Dashboard = lazy(() =>
+  import("@/components/Dashboard").then((m) => ({ default: m.Dashboard })),
+);
+const Checklists = lazy(() =>
+  import("@/components/Checklists").then((m) => ({ default: m.Checklists })),
+);
+
+function ResultsFallback() {
+  return (
+    <div className="flex items-center justify-center py-16">
+      <Loader2 className="w-6 h-6 animate-spin text-primary" />
+    </div>
+  );
+}
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -216,18 +229,24 @@ export default function Home() {
                   </TabsTrigger>
                 </TabsList>
                 <TabsContent value="dashboard" className="mt-0">
-                  <Dashboard data={calculatedData} onUpdateData={handleUpdateData} />
+                  <Suspense fallback={<ResultsFallback />}>
+                    <Dashboard data={calculatedData} onUpdateData={handleUpdateData} />
+                  </Suspense>
                 </TabsContent>
                 <TabsContent value="checklists" className="mt-0">
-                  <Checklists key={calculatedData.tripType} tripType={calculatedData.tripType} />
+                  <Suspense fallback={<ResultsFallback />}>
+                    <Checklists key={calculatedData.tripType} tripType={calculatedData.tripType} />
+                  </Suspense>
                 </TabsContent>
               </Tabs>
             </div>
 
             <div className="hidden print:block space-y-8">
-              <Dashboard data={calculatedData} onUpdateData={handleUpdateData} />
-              <div className="print-page-break"></div>
-              <Checklists key={calculatedData.tripType} tripType={calculatedData.tripType} />
+              <Suspense fallback={<ResultsFallback />}>
+                <Dashboard data={calculatedData} onUpdateData={handleUpdateData} />
+                <div className="print-page-break"></div>
+                <Checklists key={calculatedData.tripType} tripType={calculatedData.tripType} />
+              </Suspense>
             </div>
           </motion.div>
         )}

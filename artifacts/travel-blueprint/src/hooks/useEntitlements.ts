@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useUser } from "@clerk/react";
+import { useAuthState } from "@/lib/auth";
 import {
   fetchEntitlements,
   recordPdfExport,
@@ -14,13 +14,16 @@ const DEFAULT_ENTITLEMENTS: Entitlements = {
 };
 
 export function useEntitlements() {
-  const { isSignedIn, isLoaded } = useUser();
+  const { isSignedIn, isLoaded } = useAuthState();
   const [entitlements, setEntitlements] = useState<Entitlements | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
-    if (!isLoaded || !isSignedIn) return;
+    if (!isLoaded || !isSignedIn) {
+      setEntitlements(null);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -45,7 +48,6 @@ export function useEntitlements() {
       return updated;
     } catch (err) {
       const e = err as Error & { status?: number };
-      // 403 = already used; refresh from server so UI matches reality.
       if (e.status === 403) {
         await refresh();
       }
@@ -58,6 +60,8 @@ export function useEntitlements() {
     loaded: entitlements !== null,
     loading,
     error,
+    isSignedIn: !!isSignedIn,
+    isAuthLoaded: isLoaded,
     refresh,
     consumeFreeExport,
   };

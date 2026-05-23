@@ -6,6 +6,8 @@ import type { TripFormData } from "@/lib/schema";
 import { useEntitlements } from "@/hooks/useEntitlements";
 import { startCheckout } from "@/lib/api";
 
+const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
+
 async function generateAndDownload(data: TripFormData) {
   // Lazy-load the heavy PDF chunk only when the user clicks.
   const [{ pdf }, { TravelBlueprintPDF }] = await Promise.all([
@@ -33,7 +35,8 @@ interface ExportPDFButtonProps {
 }
 
 export function ExportPDFButton({ data }: ExportPDFButtonProps) {
-  const { entitlements, refresh, consumeFreeExport } = useEntitlements();
+  const { entitlements, refresh, consumeFreeExport, isSignedIn, isAuthLoaded } =
+    useEntitlements();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showUpgrade, setShowUpgrade] = useState(false);
@@ -41,6 +44,15 @@ export function ExportPDFButton({ data }: ExportPDFButtonProps) {
 
   async function handleClick() {
     setError(null);
+
+    // Not signed in → bounce to sign-in (server tracks the free export).
+    if (isAuthLoaded && !isSignedIn) {
+      const returnTo = encodeURIComponent(
+        window.location.pathname + window.location.search,
+      );
+      window.location.href = `${basePath}/sign-in?redirect_url=${returnTo}`;
+      return;
+    }
 
     // Premium users: unlimited exports.
     if (entitlements.isPremium) {
@@ -88,16 +100,20 @@ export function ExportPDFButton({ data }: ExportPDFButtonProps) {
 
   const buttonLabel = (() => {
     if (loading) return "Building your PDF…";
+    if (isAuthLoaded && !isSignedIn) return "Sign in to export PDF";
     if (entitlements.isPremium) return "Export Travel Blueprint PDF";
     if (entitlements.freeExportUsed) return "Unlock unlimited exports";
     return "Export Travel Blueprint PDF (Free)";
   })();
 
-  const ButtonIcon = entitlements.isPremium
-    ? Download
-    : entitlements.freeExportUsed
+  const ButtonIcon =
+    isAuthLoaded && !isSignedIn
       ? Lock
-      : Download;
+      : entitlements.isPremium
+        ? Download
+        : entitlements.freeExportUsed
+          ? Lock
+          : Download;
 
   return (
     <>
@@ -116,12 +132,12 @@ export function ExportPDFButton({ data }: ExportPDFButtonProps) {
           )}
           {buttonLabel}
         </Button>
-        {!entitlements.isPremium && !entitlements.freeExportUsed && (
+        {isAuthLoaded && isSignedIn && !entitlements.isPremium && !entitlements.freeExportUsed && (
           <p className="text-[10px] text-muted-foreground">
             1 free Travel Blueprint included
           </p>
         )}
-        {entitlements.isPremium && (
+        {isAuthLoaded && isSignedIn && entitlements.isPremium && (
           <p className="text-[10px] text-primary font-medium flex items-center gap-1">
             <Sparkles className="w-2.5 h-2.5" /> Premium · unlimited exports
           </p>

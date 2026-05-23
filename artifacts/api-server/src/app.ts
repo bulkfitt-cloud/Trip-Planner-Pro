@@ -10,6 +10,7 @@ import {
 } from "./middlewares/clerkProxyMiddleware";
 import router from "./routes";
 import { logger } from "./lib/logger";
+import { webhookHandler, webhookPath } from "./routes/stripeWebhook";
 
 const app: Express = express();
 
@@ -36,6 +37,11 @@ app.use(
 app.use(CLERK_PROXY_PATH, clerkProxyMiddleware());
 
 app.use(cors({ credentials: true, origin: true }));
+
+// IMPORTANT: Stripe webhook must be registered BEFORE express.json() so we
+// can verify the signature against the raw request body.
+app.post(webhookPath, ...webhookHandler);
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 

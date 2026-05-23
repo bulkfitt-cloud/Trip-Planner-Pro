@@ -10,6 +10,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuthState } from "@/lib/auth";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { fetchCurrentTrip, saveCurrentTrip } from "@/lib/api";
+import { useToast } from "@/hooks/use-toast";
+import { useEntitlements } from "@/hooks/useEntitlements";
 
 const Dashboard = lazy(() =>
   import("@/components/Dashboard").then((m) => ({ default: m.Dashboard })),
@@ -40,6 +42,57 @@ export default function Home() {
   const [saveStatus, setSaveStatus] = useState<"saving" | "saved" | "error" | null>(null);
 
   const { isSignedIn, isLoaded, user, signOut } = useAuthState();
+  const { toast } = useToast();
+  const { refresh: refreshEntitlements } = useEntitlements();
+
+  // Handle Stripe Checkout return: ?premium=success or ?premium=cancelled.
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const params = new URLSearchParams(window.location.search);
+    const status = params.get("premium");
+    if (!status) return undefined;
+
+    if (status === "success") {
+      toast({
+        title: "Welcome to Premium!",
+        description:
+          "Your MyTravelPal Premium lifetime access is active. Enjoy unlimited Travel Blueprints.",
+      });
+      // Webhook may take a moment — poll briefly to pick up the new status.
+      void refreshEntitlements();
+      const t1 = setTimeout(() => void refreshEntitlements(), 1500);
+      const t2 = setTimeout(() => void refreshEntitlements(), 4000);
+      // Clean the URL without reloading.
+      params.delete("premium");
+      params.delete("session_id");
+      const qs = params.toString();
+      window.history.replaceState(
+        {},
+        "",
+        window.location.pathname + (qs ? `?${qs}` : ""),
+      );
+      return () => {
+        clearTimeout(t1);
+        clearTimeout(t2);
+      };
+    }
+
+    if (status === "cancelled") {
+      toast({
+        title: "Checkout cancelled",
+        description: "No charge was made. You can upgrade any time.",
+      });
+      params.delete("premium");
+      const qs = params.toString();
+      window.history.replaceState(
+        {},
+        "",
+        window.location.pathname + (qs ? `?${qs}` : ""),
+      );
+    }
+    return undefined;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const form = useForm<TripFormData>({
     resolver: zodResolver(tripFormSchema),

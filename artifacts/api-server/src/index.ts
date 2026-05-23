@@ -1,6 +1,7 @@
 import app from "./app";
 import { logger } from "./lib/logger";
 import { initDb } from "./lib/initDb";
+import { initStripe } from "./lib/initStripe";
 
 const rawPort = process.env["PORT"];
 
@@ -16,16 +17,26 @@ if (Number.isNaN(port) || port <= 0) {
   throw new Error(`Invalid PORT value: "${rawPort}"`);
 }
 
-initDb()
-  .catch((err) => {
+async function start() {
+  try {
+    await initDb();
+  } catch (err) {
     logger.error({ err }, "initDb failed");
-  })
-  .finally(() => {
-    app.listen(port, (err) => {
-      if (err) {
-        logger.error({ err }, "Error listening on port");
-        process.exit(1);
-      }
-      logger.info({ port }, "Server listening");
-    });
+  }
+
+  // Stripe init is best-effort: missing/unreachable connector should not
+  // prevent the API from serving non-payment endpoints.
+  initStripe().catch((err) => {
+    logger.error({ err }, "initStripe rejected");
   });
+
+  app.listen(port, (err) => {
+    if (err) {
+      logger.error({ err }, "Error listening on port");
+      process.exit(1);
+    }
+    logger.info({ port }, "Server listening");
+  });
+}
+
+void start();

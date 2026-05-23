@@ -1,7 +1,21 @@
 import { Router } from "express";
-import { getAuth } from "@clerk/express";
+import { getAuth, clerkClient } from "@clerk/express";
 import pool from "../lib/db";
 import { logger } from "../lib/logger";
+import { getUncachableStripeClient } from "../lib/stripeClient";
+
+const PRICE_LOOKUP_KEY = "mytravelpal_premium_lifetime";
+
+function appBaseUrl(req: any): string {
+  // Prefer the Replit external domain so Stripe can redirect back through HTTPS.
+  const domains = process.env.REPLIT_DOMAINS?.split(",").filter(Boolean) ?? [];
+  if (domains[0]) return `https://${domains[0]}`;
+  if (process.env.REPLIT_DEV_DOMAIN) return `https://${process.env.REPLIT_DEV_DOMAIN}`;
+  // Last-resort fallback (e.g. local dev): build from request headers.
+  const proto = (req.headers["x-forwarded-proto"] as string) ?? req.protocol ?? "https";
+  const host = (req.headers["x-forwarded-host"] as string) ?? req.headers.host;
+  return `${proto}://${host}`;
+}
 
 const router: Router = Router();
 
@@ -74,28 +88,35 @@ router.get("/me/entitlements", requireAuth, async (req: any, res) => {
 router.post("/me/record-export", requireAuth, async (req: any, res) => {
   try {
     await ensureUser(req.userId);
-    const { rows } = await pool.query<{
-      is_premium: boolean;
-      free_export_used_at: Date | null;
-    }>(`SELECT is_premium, free_export_used_at FROM users WHERE id = $1`, [
-      req.userId,
-    ]);
-    const row = rows[0];
-    if (row?.is_premium) {
+
+    // Premium users: no-op, no quota consumed.
+    const { rows: pre } = await pool.query<{ is_premium: boolean }>(
+      `SELECT is_premium FROM users WHERE id = $1`,
+      [req.userId],
+    );
+    if (pre[0]?.is_premium) {
       res.json(await loadEntitlements(req.userId));
       return;
     }
-    if (row?.free_export_used_at) {
+
+    // Atomic single-statement claim: only the first concurrent request wins.
+    // Loser gets 0 rows back → 403.
+    const claim = await pool.query(
+      `UPDATE users
+          SET free_export_used_at = NOW(), updated_at = NOW()
+        WHERE id = $1
+          AND is_premium = FALSE
+          AND free_export_used_at IS NULL
+        RETURNING free_export_used_at`,
+      [req.userId],
+    );
+
+    if (claim.rowCount === 0) {
       const ent = await loadEntitlements(req.userId);
       res.status(403).json({ error: "Free export already used", ...ent });
       return;
     }
-    await pool.query(
-      `UPDATE users
-         SET free_export_used_at = NOW(), updated_at = NOW()
-       WHERE id = $1 AND free_export_used_at IS NULL`,
-      [req.userId],
-    );
+
     res.json(await loadEntitlements(req.userId));
   } catch (err) {
     logger.error({ err }, "Failed to record export");
@@ -104,14 +125,91 @@ router.post("/me/record-export", requireAuth, async (req: any, res) => {
 });
 
 /**
- * Placeholder checkout endpoint. Returns 503 until Stripe is wired up.
- * Frontend treats 503 as "coming soon" and shows the waitlist UI.
+ * Creates a Stripe Checkout Session for the "MyTravelPal Premium" $19
+ * one-time purchase. Returns 503 with `stripe_not_configured` if Stripe
+ * isn't reachable or the seeded price is missing — the frontend treats
+ * this as "coming soon" and shows the waitlist UI.
  */
-router.post("/checkout", requireAuth, async (_req, res) => {
-  res.status(503).json({
-    error: "Checkout not yet available",
-    reason: "stripe_not_configured",
-  });
+router.post("/checkout", requireAuth, async (req: any, res) => {
+  try {
+    await ensureUser(req.userId);
+
+    // Already premium → bounce them straight to dashboard.
+    const { rows: existing } = await pool.query<{ is_premium: boolean }>(
+      `SELECT is_premium FROM users WHERE id = $1`,
+      [req.userId],
+    );
+    if (existing[0]?.is_premium) {
+      res.status(409).json({ error: "Already premium" });
+      return;
+    }
+
+    const stripe = await getUncachableStripeClient();
+
+    // Resolve the lifetime-access price via lookup_key (set by seed script).
+    const prices = await stripe.prices.list({
+      lookup_keys: [PRICE_LOOKUP_KEY],
+      active: true,
+      limit: 1,
+    });
+    const price = prices.data[0];
+    if (!price) {
+      logger.error(
+        { lookupKey: PRICE_LOOKUP_KEY },
+        "Stripe price not found — run seed-products",
+      );
+      res.status(503).json({
+        error: "Checkout not yet available",
+        reason: "stripe_not_configured",
+      });
+      return;
+    }
+
+    // Pull user's email/name from Clerk for the receipt + customer record.
+    let customerEmail: string | undefined;
+    try {
+      const user = await clerkClient.users.getUser(req.userId);
+      customerEmail =
+        user.primaryEmailAddress?.emailAddress ??
+        user.emailAddresses?.[0]?.emailAddress;
+    } catch (err) {
+      logger.warn({ err }, "Could not fetch Clerk user for checkout");
+    }
+
+    const baseUrl = appBaseUrl(req);
+    const session = await stripe.checkout.sessions.create({
+      mode: "payment",
+      line_items: [{ price: price.id, quantity: 1 }],
+      customer_email: customerEmail,
+      client_reference_id: req.userId,
+      metadata: { userId: req.userId },
+      payment_intent_data: {
+        metadata: { userId: req.userId },
+      },
+      success_url: `${baseUrl}/?premium=success&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${baseUrl}/?premium=cancelled`,
+      allow_promotion_codes: true,
+    });
+
+    if (!session.url) {
+      res.status(500).json({ error: "Stripe did not return a checkout URL" });
+      return;
+    }
+    res.json({ url: session.url });
+  } catch (err: any) {
+    // Connector unreachable / missing → treat as not-configured.
+    const msg = String(err?.message ?? "");
+    if (msg.includes("connection not found") || msg.includes("X-Replit-Token")) {
+      logger.warn({ err }, "Stripe not configured");
+      res.status(503).json({
+        error: "Checkout not yet available",
+        reason: "stripe_not_configured",
+      });
+      return;
+    }
+    logger.error({ err }, "Failed to create checkout session");
+    res.status(500).json({ error: "Failed to start checkout" });
+  }
 });
 
 export default router;

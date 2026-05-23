@@ -46,9 +46,9 @@ const COLORS = {
 const styles = StyleSheet.create({
   page: {
     backgroundColor: COLORS.bg,
-    paddingTop: 40,
-    paddingBottom: 56,
-    paddingHorizontal: 40,
+    paddingTop: 30,
+    paddingBottom: 40,
+    paddingHorizontal: 34,
     fontFamily: "Helvetica",
     color: COLORS.ink,
   },
@@ -56,8 +56,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 18,
-    paddingBottom: 10,
+    marginBottom: 12,
+    paddingBottom: 7,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.borderSoft,
   },
@@ -73,9 +73,9 @@ const styles = StyleSheet.create({
   },
   footer: {
     position: "absolute",
-    bottom: 24,
-    left: 40,
-    right: 40,
+    bottom: 16,
+    left: 34,
+    right: 34,
     flexDirection: "row",
     justifyContent: "space-between",
     fontSize: 8,
@@ -83,21 +83,21 @@ const styles = StyleSheet.create({
   },
   h1: {
     fontFamily: "Helvetica-Bold",
-    fontSize: 22,
+    fontSize: 20,
     color: COLORS.ink,
-    marginBottom: 4,
+    marginBottom: 2,
   },
   h2: {
     fontFamily: "Helvetica-Bold",
-    fontSize: 16,
+    fontSize: 15,
     color: COLORS.ink,
-    marginBottom: 4,
+    marginBottom: 2,
   },
   h3: {
     fontFamily: "Helvetica-Bold",
     fontSize: 12,
     color: COLORS.ink,
-    marginBottom: 6,
+    marginBottom: 4,
   },
   sectionLabel: {
     fontFamily: "Helvetica-Bold",
@@ -105,30 +105,30 @@ const styles = StyleSheet.create({
     color: COLORS.primary,
     letterSpacing: 1.2,
     textTransform: "uppercase",
-    marginBottom: 8,
+    marginBottom: 5,
   },
   body: {
     fontSize: 10,
     color: COLORS.ink,
-    lineHeight: 1.55,
+    lineHeight: 1.45,
   },
   muted: {
     fontSize: 9,
     color: COLORS.inkSoft,
-    lineHeight: 1.5,
+    lineHeight: 1.4,
   },
   card: {
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: 10,
-    padding: 14,
+    padding: 11,
     backgroundColor: COLORS.bg,
   },
   cardSoft: {
     borderWidth: 1,
     borderColor: COLORS.borderSoft,
     borderRadius: 10,
-    padding: 14,
+    padding: 11,
     backgroundColor: COLORS.panel,
   },
   metricLabel: {
@@ -136,7 +136,7 @@ const styles = StyleSheet.create({
     color: COLORS.mute,
     textTransform: "uppercase",
     letterSpacing: 0.8,
-    marginBottom: 4,
+    marginBottom: 3,
   },
   metricValue: {
     fontFamily: "Helvetica-Bold",
@@ -160,7 +160,7 @@ const styles = StyleSheet.create({
   divider: {
     borderTopWidth: 1,
     borderTopColor: COLORS.borderSoft,
-    marginVertical: 8,
+    marginVertical: 6,
   },
 });
 
@@ -418,9 +418,9 @@ function CoverPage({ data, generatedDate }: { data: TripFormData; generatedDate:
       <View
         style={{
           backgroundColor: COLORS.primary,
-          paddingHorizontal: 48,
-          paddingTop: 56,
-          paddingBottom: 48,
+          paddingHorizontal: 42,
+          paddingTop: 44,
+          paddingBottom: 36,
         }}
       >
         <Text
@@ -440,7 +440,7 @@ function CoverPage({ data, generatedDate }: { data: TripFormData; generatedDate:
             fontSize: 12,
             color: "white",
             letterSpacing: 1.5,
-            marginTop: 28,
+            marginTop: 20,
             opacity: 0.9,
           }}
         >
@@ -449,9 +449,9 @@ function CoverPage({ data, generatedDate }: { data: TripFormData; generatedDate:
         <Text
           style={{
             fontFamily: "Helvetica-Bold",
-            fontSize: 36,
+            fontSize: 32,
             color: "white",
-            marginTop: 10,
+            marginTop: 8,
             lineHeight: 1.15,
           }}
         >
@@ -459,11 +459,11 @@ function CoverPage({ data, generatedDate }: { data: TripFormData; generatedDate:
         </Text>
         <Text
           style={{
-            fontSize: 13,
+            fontSize: 12,
             color: "white",
-            marginTop: 12,
+            marginTop: 8,
             opacity: 0.92,
-            lineHeight: 1.5,
+            lineHeight: 1.45,
             maxWidth: 380,
           }}
         >
@@ -472,8 +472,8 @@ function CoverPage({ data, generatedDate }: { data: TripFormData; generatedDate:
       </View>
 
       {/* Trip details cards */}
-      <View style={{ paddingHorizontal: 48, paddingTop: 36 }}>
-        <View style={{ flexDirection: "row", gap: 12 }}>
+      <View style={{ paddingHorizontal: 42, paddingTop: 24 }}>
+        <View style={{ flexDirection: "row", gap: 10 }}>
           <View style={{ flex: 1, ...styles.card }}>
             <Text style={styles.metricLabel}>Departure</Text>
             <Text style={{ ...styles.metricValueSmall, marginTop: 2 }}>
@@ -500,8 +500,8 @@ function CoverPage({ data, generatedDate }: { data: TripFormData; generatedDate:
         {/* Brand mark */}
         <View
           style={{
-            marginTop: 48,
-            padding: 24,
+            marginTop: 28,
+            padding: 18,
             backgroundColor: COLORS.primarySoft,
             borderRadius: 12,
           }}
@@ -518,7 +518,7 @@ function CoverPage({ data, generatedDate }: { data: TripFormData; generatedDate:
               "Daily spending guide with local tips",
               "Final trip summary",
             ].map((item) => (
-              <Text key={item} style={{ ...styles.body, marginTop: 4 }}>
+              <Text key={item} style={{ ...styles.body, marginTop: 3 }}>
                 ·  {item}
               </Text>
             ))}
@@ -528,7 +528,7 @@ function CoverPage({ data, generatedDate }: { data: TripFormData; generatedDate:
         <Text
           style={{
             ...styles.muted,
-            marginTop: 56,
+            marginTop: 36,
             textAlign: "center",
           }}
         >
@@ -578,15 +578,15 @@ function SnapshotPage({
 
       <Text style={styles.sectionLabel}>Page 1 · Trip Snapshot</Text>
       <Text style={styles.h1}>{data.destination} at a glance</Text>
-      <Text style={{ ...styles.muted, marginBottom: 18 }}>
+      <Text style={{ ...styles.muted, marginBottom: 12 }}>
         {data.tripLength} days · {data.travelers}{" "}
         {data.travelers === 1 ? "traveler" : "travelers"} ({data.tripType}) ·{" "}
         {data.budgetStyle} style · departs {format(data.startDate, "MMM d, yyyy")}
       </Text>
 
       {/* Top row: circular progress + key totals */}
-      <View style={{ flexDirection: "row", gap: 14, marginBottom: 14 }}>
-        <View style={{ ...styles.card, flex: 1.2, alignItems: "center", justifyContent: "center", paddingVertical: 20 }}>
+      <View style={{ flexDirection: "row", gap: 12, marginBottom: 10 }} wrap={false}>
+        <View style={{ ...styles.card, flex: 1.2, alignItems: "center", justifyContent: "center", paddingVertical: 14 }}>
           <CircularProgress
             pct={fundedPct}
             value={`${Math.round(fundedPct)}%`}
@@ -594,8 +594,8 @@ function SnapshotPage({
             color={fundedPct >= 100 ? COLORS.green : COLORS.primary}
           />
         </View>
-        <View style={{ flex: 2, gap: 10 }}>
-          <View style={{ flexDirection: "row", gap: 10 }}>
+        <View style={{ flex: 2, gap: 8 }}>
+          <View style={{ flexDirection: "row", gap: 8 }}>
             <View style={{ ...styles.card, flex: 1 }}>
               <Metric label="Total Trip Cost" value={fmt(stats.totalCost)} />
             </View>
@@ -603,7 +603,7 @@ function SnapshotPage({
               <Metric label="Already Paid" value={fmt(stats.totalPaid)} accent={COLORS.green} />
             </View>
           </View>
-          <View style={{ flexDirection: "row", gap: 10 }}>
+          <View style={{ flexDirection: "row", gap: 8 }}>
             <View style={{ ...styles.card, flex: 1 }}>
               <Metric label="Remaining Balance" value={fmt(remainingBalance)} />
             </View>
@@ -616,7 +616,7 @@ function SnapshotPage({
 
       {/* Savings goals row */}
       <Text style={styles.h3}>Savings goals</Text>
-      <View style={{ flexDirection: "row", gap: 10, marginBottom: 14 }}>
+      <View style={{ flexDirection: "row", gap: 8, marginBottom: 10 }} wrap={false}>
         <View style={{ ...styles.cardSoft, flex: 1 }}>
           <Metric label="Monthly" value={`${fmt(stats.monthlySavings)}/mo`} small />
         </View>
@@ -637,11 +637,12 @@ function SnapshotPage({
 
       {/* Affordability card */}
       <View
+        wrap={false}
         style={{
           ...styles.card,
           backgroundColor: ratingBg,
           borderColor: ratingColor,
-          marginBottom: 14,
+          marginBottom: 10,
         }}
       >
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
@@ -662,7 +663,7 @@ function SnapshotPage({
       </View>
 
       {/* Insights */}
-      <View style={styles.card}>
+      <View style={styles.card} wrap={false}>
         <Text style={styles.h3}>Insights</Text>
         {insights.map((ins, i) => (
           <View
@@ -671,7 +672,7 @@ function SnapshotPage({
               flexDirection: "row",
               gap: 8,
               alignItems: "flex-start",
-              marginTop: i === 0 ? 0 : 6,
+              marginTop: i === 0 ? 0 : 4,
             }}
           >
             <Text style={{ color: COLORS.primary, fontFamily: "Helvetica-Bold" }}>·</Text>
@@ -714,16 +715,16 @@ function ExpensePage({
 
       <Text style={styles.sectionLabel}>Page 2 · Expense Breakdown</Text>
       <Text style={styles.h1}>Where every dollar goes</Text>
-      <Text style={{ ...styles.muted, marginBottom: 18 }}>
+      <Text style={{ ...styles.muted, marginBottom: 12 }}>
         Calculated from your inputs for {data.travelers}{" "}
         {data.travelers === 1 ? "traveler" : "travelers"} across{" "}
         {data.tripLength} days in {data.destination}.
       </Text>
 
       {/* Chart + Legend */}
-      <View style={{ flexDirection: "row", gap: 20, marginBottom: 16, alignItems: "center" }}>
+      <View style={{ flexDirection: "row", gap: 16, marginBottom: 12, alignItems: "center" }} wrap={false}>
         <View>
-          <DonutChart segments={stats.expenseCategories} size={150} />
+          <DonutChart segments={stats.expenseCategories} size={130} />
         </View>
         <View style={{ flex: 1 }}>
           {stats.expenseCategories.map((cat) => {
@@ -773,7 +774,7 @@ function ExpensePage({
           style={{
             flexDirection: "row",
             backgroundColor: COLORS.panel,
-            paddingVertical: 8,
+            paddingVertical: 6,
             paddingHorizontal: 12,
             borderBottomWidth: 1,
             borderBottomColor: COLORS.borderSoft,
@@ -795,8 +796,9 @@ function ExpensePage({
           return (
             <View
               key={cat.name}
+              wrap={false}
               style={{
-                paddingVertical: 9,
+                paddingVertical: 7,
                 paddingHorizontal: 12,
                 borderBottomWidth: i === stats.expenseCategories.length - 1 ? 0 : 1,
                 borderBottomColor: COLORS.borderSoft,
@@ -878,7 +880,7 @@ function ExpensePage({
       </View>
 
       {/* Buffer + Total */}
-      <View style={{ ...styles.cardSoft, marginTop: 12 }}>
+      <View style={{ ...styles.cardSoft, marginTop: 10 }} wrap={false}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 4 }}>
           <Text style={styles.body}>Base total</Text>
           <Text style={{ ...styles.body, fontFamily: "Helvetica-Bold" }}>{fmt(stats.baseCost)}</Text>
@@ -901,7 +903,7 @@ function ExpensePage({
       </View>
 
       {/* Insights */}
-      <View style={{ ...styles.card, marginTop: 14 }}>
+      <View style={{ ...styles.card, marginTop: 10 }} wrap={false}>
         <Text style={styles.h3}>Insights</Text>
         {insights.map((ins, i) => (
           <View
@@ -910,7 +912,7 @@ function ExpensePage({
               flexDirection: "row",
               gap: 8,
               alignItems: "flex-start",
-              marginTop: i === 0 ? 0 : 6,
+              marginTop: i === 0 ? 0 : 4,
             }}
           >
             <Text style={{ color: COLORS.primary, fontFamily: "Helvetica-Bold" }}>·</Text>
@@ -941,7 +943,7 @@ function TimelinePage({
       <PageHeader pageNum={pageNum} total={total} />
       <Text style={styles.sectionLabel}>Page 3 · Booking & Savings Timeline</Text>
       <Text style={styles.h1}>Your path to {data.destination}</Text>
-      <Text style={{ ...styles.muted, marginBottom: 18 }}>
+      <Text style={{ ...styles.muted, marginBottom: 12 }}>
         Personalized deadlines and savings checkpoints based on your{" "}
         {format(data.startDate, "MMM d, yyyy")} departure.
       </Text>
@@ -951,7 +953,7 @@ function TimelinePage({
           const isLast = i === steps.length - 1;
           const isDone = step.status === "done";
           return (
-            <View key={i} style={{ flexDirection: "row", gap: 12 }}>
+            <View key={i} style={{ flexDirection: "row", gap: 12 }} wrap={false}>
               {/* Timeline rail */}
               <View style={{ width: 16, alignItems: "center" }}>
                 <View
@@ -981,7 +983,7 @@ function TimelinePage({
               <View
                 style={{
                   flex: 1,
-                  paddingBottom: isLast ? 0 : 14,
+                  paddingBottom: isLast ? 0 : 10,
                   marginTop: -2,
                 }}
               >
@@ -1056,7 +1058,7 @@ function ChecklistPage({
   const colB = sections.slice(mid);
 
   const renderSection = (section: { title: string; items: string[] }) => (
-    <View key={section.title} style={{ ...styles.card, marginBottom: 10 }}>
+    <View key={section.title} style={{ ...styles.card, marginBottom: 8 }} wrap={false}>
       <Text style={styles.h3}>{section.title}</Text>
       {section.items.map((item, i) => (
         <View
@@ -1065,7 +1067,7 @@ function ChecklistPage({
             flexDirection: "row",
             gap: 8,
             alignItems: "flex-start",
-            marginTop: i === 0 ? 4 : 5,
+            marginTop: i === 0 ? 2 : 4,
           }}
         >
           <View style={{ marginTop: 1 }}>
@@ -1082,14 +1084,14 @@ function ChecklistPage({
       <PageHeader pageNum={pageNum} total={total} />
       <Text style={styles.sectionLabel}>Page 4 · Preparation Checklist</Text>
       <Text style={styles.h1}>Everything you need to pack & plan</Text>
-      <Text style={{ ...styles.muted, marginBottom: 14 }}>
+      <Text style={{ ...styles.muted, marginBottom: 10 }}>
         Tailored for {data.travelers}{" "}
         {data.travelers === 1 ? "traveler" : "travelers"} on a{" "}
         {data.tripLength}-day {data.tripType.toLowerCase()} trip to{" "}
         {data.destination} departing {format(data.startDate, "MMM d, yyyy")}.
       </Text>
 
-      <View style={{ flexDirection: "row", gap: 12 }}>
+      <View style={{ flexDirection: "row", gap: 10 }}>
         <View style={{ flex: 1 }}>{colA.map(renderSection)}</View>
         <View style={{ flex: 1 }}>{colB.map(renderSection)}</View>
       </View>
@@ -1125,14 +1127,14 @@ function DailyGuidePage({
       <PageHeader pageNum={pageNum} total={total} />
       <Text style={styles.sectionLabel}>Page 5 · Daily Spending Guide</Text>
       <Text style={styles.h1}>How much to spend each day in {data.destination}</Text>
-      <Text style={{ ...styles.muted, marginBottom: 18 }}>
+      <Text style={{ ...styles.muted, marginBottom: 12 }}>
         Daily targets for {data.travelers}{" "}
         {data.travelers === 1 ? "traveler" : "travelers"} across your{" "}
         {data.tripLength}-day trip, derived from your category budgets.
       </Text>
 
       {/* Totals row */}
-      <View style={{ flexDirection: "row", gap: 10, marginBottom: 14 }}>
+      <View style={{ flexDirection: "row", gap: 8, marginBottom: 10 }} wrap={false}>
         <View style={{ ...styles.card, flex: 1.2, backgroundColor: COLORS.primarySoft, borderColor: COLORS.primary }}>
           <Text style={{ ...styles.metricLabel, color: COLORS.primaryDark }}>
             Total per day
@@ -1168,11 +1170,11 @@ function DailyGuidePage({
 
       {/* Per-category breakdown */}
       <Text style={styles.h3}>By category</Text>
-      <View style={{ ...styles.card, marginBottom: 14 }}>
+      <View style={{ ...styles.card, marginBottom: 10 }} wrap={false}>
         {categories.map((cat, i) => {
           const pct = guide.perDay.total > 0 ? (cat.value / guide.perDay.total) * 100 : 0;
           return (
-            <View key={cat.name} style={{ marginTop: i === 0 ? 0 : 10 }}>
+            <View key={cat.name} style={{ marginTop: i === 0 ? 0 : 8 }}>
               <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 4 }}>
                 <Text style={{ ...styles.body, fontFamily: "Helvetica-Bold" }}>{cat.name}</Text>
                 <Text style={styles.body}>
@@ -1186,7 +1188,7 @@ function DailyGuidePage({
       </View>
 
       {/* Tips */}
-      <View style={styles.card}>
+      <View style={styles.card} wrap={false}>
         <Text style={styles.h3}>Money-saving tips</Text>
         {guide.tips.map((tip, i) => (
           <View
@@ -1195,7 +1197,7 @@ function DailyGuidePage({
               flexDirection: "row",
               gap: 8,
               alignItems: "flex-start",
-              marginTop: i === 0 ? 0 : 6,
+              marginTop: i === 0 ? 0 : 4,
             }}
           >
             <Text style={{ color: COLORS.primary, fontFamily: "Helvetica-Bold" }}>·</Text>
@@ -1228,27 +1230,28 @@ function FinalPage({
       <PageHeader pageNum={pageNum} total={total} />
       <Text style={styles.sectionLabel}>Page 6 · Final Summary</Text>
       <Text style={styles.h1}>You've got this.</Text>
-      <Text style={{ ...styles.muted, marginBottom: 20 }}>
+      <Text style={{ ...styles.muted, marginBottom: 12 }}>
         Your full Travel Blueprint at a glance.
       </Text>
 
       {/* Summary hero */}
       <View
+        wrap={false}
         style={{
           ...styles.card,
           backgroundColor: COLORS.primarySoft,
           borderColor: COLORS.primary,
-          padding: 20,
-          marginBottom: 16,
+          padding: 14,
+          marginBottom: 10,
         }}
       >
-        <Text style={{ ...styles.body, fontSize: 12, lineHeight: 1.6, color: COLORS.primaryDark }}>
+        <Text style={{ ...styles.body, fontSize: 11, lineHeight: 1.5, color: COLORS.primaryDark }}>
           {summary}
         </Text>
       </View>
 
       {/* Quick reminders */}
-      <View style={{ flexDirection: "row", gap: 12, marginBottom: 16 }}>
+      <View style={{ flexDirection: "row", gap: 10, marginBottom: 10 }} wrap={false}>
         <View style={{ ...styles.card, flex: 1 }}>
           <Text style={styles.h3}>Final checklist reminder</Text>
           <Text style={styles.muted}>
@@ -1265,7 +1268,7 @@ function FinalPage({
 
       {/* Numbers recap */}
       <Text style={styles.h3}>Trip numbers</Text>
-      <View style={{ ...styles.card, marginBottom: 16 }}>
+      <View style={{ ...styles.card, marginBottom: 10 }} wrap={false}>
         {[
           ["Destination", data.destination],
           ["Departure", format(data.startDate, "MMMM d, yyyy")],
@@ -1283,7 +1286,7 @@ function FinalPage({
             style={{
               flexDirection: "row",
               justifyContent: "space-between",
-              paddingVertical: 5,
+              paddingVertical: 4,
               borderBottomWidth: i === 9 ? 0 : 1,
               borderBottomColor: COLORS.borderSoft,
             }}
@@ -1296,10 +1299,11 @@ function FinalPage({
 
       {/* Closing */}
       <View
+        wrap={false}
         style={{
           ...styles.cardSoft,
           alignItems: "center",
-          paddingVertical: 18,
+          paddingVertical: 14,
         }}
       >
         <Text

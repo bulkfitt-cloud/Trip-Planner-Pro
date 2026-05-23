@@ -1,0 +1,103 @@
+Add a real but lightweight Premium upgrade system to TravelPal.
+
+GOAL:
+Users should be able to use the free calculator, generate/export ONE free Travel Blueprint PDF, then be prompted to upgrade to Premium for unlimited future use.
+
+FREE USER FLOW:
+
+* User can calculate a trip for free.
+* User can generate/export ONE free Travel Blueprint PDF.
+* After the first successful PDF export, block additional PDF exports unless they upgrade.
+* Do not consume the free export if PDF generation fails.
+* Show a clear upgrade screen after the free export is used.
+
+PREMIUM OFFER:
+Create a premium plan called:
+“TravelPal Premium — Founding Member Lifetime Access”
+
+Price:
+$19 one-time payment
+
+Premium includes:
+
+* Unlimited Travel Blueprint PDF exports
+* Unlimited trip calculations
+* Unlimited saved trips
+* Saved trip history
+* Premium preparation checklists
+* Advanced budgeting insights
+* Future premium planner features
+
+UPGRADE SCREEN COPY:
+Headline:
+“Unlock Unlimited Travel Blueprints”
+
+Subheadline:
+“You’ve used your free Travel Blueprint. Upgrade to TravelPal Premium to plan unlimited trips, export unlimited PDFs, and save your travel plans for future trips.”
+
+Feature bullets:
+
+* Unlimited printable Travel Blueprints
+* Unlimited saved trips
+* Advanced budget insights
+* Premium travel preparation checklists
+* Future premium features included
+
+CTA button:
+“Upgrade for $19 Lifetime Access”
+
+Secondary button:
+“Maybe Later”
+
+PAYMENT IMPLEMENTATION:
+Use the simplest reliable payment setup first.
+
+Preferred option:
+
+* Stripe Payment Link or Stripe Checkout
+* One-time payment only
+* No subscription for now
+
+After successful payment:
+
+* Mark the user as premium
+* Unlock unlimited PDF exports
+* Unlock saved trips
+* Show confirmation message:
+  “Premium unlocked! You now have unlimited Travel Blueprints and saved trips.”
+
+IMPORTANT:
+Do not build a complicated subscription system yet.
+Do not add monthly billing yet.
+Do not add cancellation flows yet.
+Keep it simple: one-time lifetime purchase.
+
+USER ACCOUNT / DATA:
+
+* Premium status must be saved to the user account/database.
+* Free export usage must be saved to the user account/database.
+* Do not rely only on localStorage for premium access or export limits.
+
+EXPORT LOGIC:
+
+* If user is free and has 0 exports used: allow PDF export.
+* If user is free and has already used 1 successful export: block export and show upgrade screen.
+* If user is premium: allow unlimited exports.
+* Failed exports should not count against free usage.
+
+LOCKED FEATURES UI:
+Add small locked premium previews inside the app:
+
+* Saved Trips 🔒
+* Unlimited Travel Blueprints 🔒
+* Premium Checklists 🔒
+* Advanced Insights 🔒
+
+These should show value without blocking the free calculator.
+
+BRANDING:
+Use TravelPal as the app name.
+Use “Travel Blueprint” as the name of the printable PDF export.
+
+FINAL GOAL:
+The app should feel free and useful upfront, but clearly show that Premium is the natural next step after the first successful Travel Blueprint export.

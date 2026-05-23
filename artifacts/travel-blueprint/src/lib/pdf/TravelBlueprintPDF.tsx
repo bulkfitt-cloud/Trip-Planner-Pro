@@ -9,6 +9,10 @@ import {
   Circle,
   G,
   Rect,
+  Defs,
+  LinearGradient,
+  Stop,
+  Line,
 } from "@react-pdf/renderer";
 import { format } from "date-fns";
 import type { TripFormData } from "@/lib/schema";
@@ -414,126 +418,348 @@ function CheckIcon({ color, size = 10 }: { color: string; size?: number }) {
 function CoverPage({ data, generatedDate }: { data: TripFormData; generatedDate: string }) {
   return (
     <Page size="A4" style={{ ...styles.page, paddingTop: 0, paddingHorizontal: 0 }}>
-      {/* Top color band */}
-      <View
-        style={{
-          backgroundColor: COLORS.primary,
-          paddingHorizontal: 42,
-          paddingTop: 44,
-          paddingBottom: 36,
-        }}
-      >
-        <Text
-          style={{
-            fontFamily: "Helvetica-Bold",
-            fontSize: 11,
-            color: "white",
-            letterSpacing: 3,
-            opacity: 0.85,
-          }}
-        >
-          MYTRAVELPAL
-        </Text>
-        <Text
-          style={{
-            fontFamily: "Helvetica-Bold",
-            fontSize: 12,
-            color: "white",
-            letterSpacing: 1.5,
-            marginTop: 20,
-            opacity: 0.9,
-          }}
-        >
-          PERSONALIZED TRAVEL BLUEPRINT
-        </Text>
-        <Text
-          style={{
-            fontFamily: "Helvetica-Bold",
-            fontSize: 32,
-            color: "white",
-            marginTop: 8,
-            lineHeight: 1.15,
-          }}
-        >
-          {data.destination}
-        </Text>
-        <Text
-          style={{
-            fontSize: 12,
-            color: "white",
-            marginTop: 8,
-            opacity: 0.92,
-            lineHeight: 1.45,
-            maxWidth: 380,
-          }}
-        >
-          Your personalized travel budgeting and preparation plan.
-        </Text>
-      </View>
+      {/* Hero — full-bleed gradient with decorative motifs */}
+      <View style={{ position: "relative", height: 520 }}>
+        {/* Gradient + decorative SVG layer */}
+        <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>
+          <Svg viewBox="0 0 595 520" style={{ width: "100%", height: "100%" }}>
+            <Defs>
+              <LinearGradient id="heroGrad" x1="0" y1="0" x2="1" y2="1">
+                <Stop offset="0%" stopColor={COLORS.primary} />
+                <Stop offset="55%" stopColor={COLORS.primaryDark} />
+                <Stop offset="100%" stopColor="#0B2540" />
+              </LinearGradient>
+              <LinearGradient id="fadeBottom" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0%" stopColor="#FFFFFF" stopOpacity="0" />
+                <Stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.06" />
+              </LinearGradient>
+            </Defs>
 
-      {/* Trip details cards */}
-      <View style={{ paddingHorizontal: 42, paddingTop: 24 }}>
-        <View style={{ flexDirection: "row", gap: 10 }}>
-          <View style={{ flex: 1, ...styles.card }}>
-            <Text style={styles.metricLabel}>Departure</Text>
-            <Text style={{ ...styles.metricValueSmall, marginTop: 2 }}>
-              {format(data.startDate, "MMMM d, yyyy")}
-            </Text>
-            <Text style={{ ...styles.muted, marginTop: 2 }}>{data.tripLength} days</Text>
-          </View>
-          <View style={{ flex: 1, ...styles.card }}>
-            <Text style={styles.metricLabel}>Travelers</Text>
-            <Text style={{ ...styles.metricValueSmall, marginTop: 2 }}>
-              {data.travelers} {data.travelers === 1 ? "traveler" : "travelers"}
-            </Text>
-            <Text style={{ ...styles.muted, marginTop: 2 }}>{data.tripType} trip</Text>
-          </View>
-          <View style={{ flex: 1, ...styles.card }}>
-            <Text style={styles.metricLabel}>Style</Text>
-            <Text style={{ ...styles.metricValueSmall, marginTop: 2 }}>
-              {data.budgetStyle}
-            </Text>
-            <Text style={{ ...styles.muted, marginTop: 2 }}>Travel budget</Text>
-          </View>
+            {/* Base gradient */}
+            <Rect x="0" y="0" width="595" height="520" fill="url(#heroGrad)" />
+
+            {/* Concentric arcs — Apple Wallet feel, anchored bottom-right */}
+            <G opacity="0.10">
+              <Circle cx="560" cy="520" r="260" stroke="#FFFFFF" strokeWidth="1" fill="none" />
+              <Circle cx="560" cy="520" r="200" stroke="#FFFFFF" strokeWidth="1" fill="none" />
+              <Circle cx="560" cy="520" r="140" stroke="#FFFFFF" strokeWidth="1" fill="none" />
+              <Circle cx="560" cy="520" r="80" stroke="#FFFFFF" strokeWidth="1" fill="none" />
+            </G>
+
+            {/* Soft glow orb top-right */}
+            <Circle cx="500" cy="60" r="120" fill="#FFFFFF" opacity="0.06" />
+            <Circle cx="500" cy="60" r="70" fill="#FFFFFF" opacity="0.05" />
+
+            {/* Dotted world-map texture (sparse) */}
+            <G opacity="0.18" fill="#FFFFFF">
+              {[
+                [60, 360], [80, 372], [100, 366], [120, 380], [140, 372],
+                [165, 388], [190, 380], [215, 396], [240, 388], [265, 404],
+                [55, 410], [82, 420], [110, 414], [138, 426], [168, 420],
+                [200, 432], [232, 426], [262, 440], [50, 460], [78, 470],
+                [108, 464], [138, 476], [170, 470], [202, 482],
+              ].map(([cx, cy], i) => (
+                <Circle key={i} cx={String(cx)} cy={String(cy)} r="1.4" />
+              ))}
+            </G>
+
+            {/* Flight path arc — top-left to mid-right */}
+            <Path
+              d="M 50 130 Q 280 60 540 180"
+              stroke="#FFFFFF"
+              strokeWidth="1"
+              strokeDasharray="2 4"
+              opacity="0.35"
+              fill="none"
+            />
+            <Circle cx="50" cy="130" r="2.5" fill="#FFFFFF" opacity="0.7" />
+            <Circle cx="540" cy="180" r="2.5" fill="#FFFFFF" opacity="0.7" />
+
+            {/* Subtle bottom horizon line */}
+            <Rect x="0" y="455" width="595" height="65" fill="url(#fadeBottom)" />
+            <Line x1="0" y1="455" x2="595" y2="455" stroke="#FFFFFF" strokeWidth="0.5" strokeOpacity="0.15" />
+          </Svg>
         </View>
 
-        {/* Brand mark */}
+        {/* Top brand row */}
         <View
           style={{
-            marginTop: 28,
-            padding: 18,
-            backgroundColor: COLORS.primarySoft,
-            borderRadius: 12,
+            position: "absolute",
+            top: 40,
+            left: 42,
+            right: 42,
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
           }}
         >
-          <Text style={{ ...styles.sectionLabel, color: COLORS.primaryDark }}>
-            What's inside
-          </Text>
-          <View style={{ marginTop: 4 }}>
-            {[
-              "Trip snapshot dashboard with savings goals",
-              "Full expense breakdown with charts",
-              "Booking and savings timeline",
-              "Personalized preparation checklist",
-              "Daily spending guide with local tips",
-              "Final trip summary",
-            ].map((item) => (
-              <Text key={item} style={{ ...styles.body, marginTop: 3 }}>
-                ·  {item}
-              </Text>
-            ))}
+          {/* Logo lockup */}
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <Svg width="18" height="18" viewBox="0 0 24 24">
+              <Path
+                d="M2 12 L12 2 L22 12 L20 12 L20 22 L14 22 L14 16 L10 16 L10 22 L4 22 L4 12 Z"
+                fill="#FFFFFF"
+                opacity="0.95"
+              />
+            </Svg>
+            <Text
+              style={{
+                fontFamily: "Helvetica-Bold",
+                fontSize: 10,
+                color: "white",
+                letterSpacing: 2.5,
+                marginLeft: 8,
+                opacity: 0.95,
+              }}
+            >
+              MYTRAVELPAL
+            </Text>
+          </View>
+
+          {/* Passport-stamp badge */}
+          <View
+            style={{
+              borderWidth: 1,
+              borderColor: "rgba(255,255,255,0.55)",
+              borderRadius: 4,
+              paddingHorizontal: 9,
+              paddingVertical: 5,
+              flexDirection: "row",
+              alignItems: "center",
+            }}
+          >
+            <Svg width="9" height="9" viewBox="0 0 24 24" style={{ marginRight: 5 }}>
+              <Path
+                d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"
+                fill="#FFFFFF"
+              />
+            </Svg>
+            <Text
+              style={{
+                fontFamily: "Helvetica-Bold",
+                fontSize: 8,
+                color: "white",
+                letterSpacing: 1.2,
+              }}
+            >
+              DEP · {format(data.startDate, "MMM d, yyyy").toUpperCase()}
+            </Text>
           </View>
         </View>
 
-        <Text
+        {/* Hero copy block */}
+        <View
           style={{
-            ...styles.muted,
-            marginTop: 36,
-            textAlign: "center",
+            position: "absolute",
+            top: 150,
+            left: 42,
+            right: 42,
           }}
         >
-          Generated {generatedDate} · MyTravelPal
+          <Text
+            style={{
+              fontFamily: "Helvetica-Bold",
+              fontSize: 9,
+              color: "white",
+              letterSpacing: 3,
+              opacity: 0.75,
+            }}
+          >
+            DESTINATION
+          </Text>
+          <Text
+            style={{
+              fontFamily: "Helvetica-Bold",
+              fontSize:
+                data.destination.length > 32
+                  ? 28
+                  : data.destination.length > 22
+                  ? 34
+                  : data.destination.length > 16
+                  ? 40
+                  : 44,
+              color: "white",
+              marginTop: 10,
+              lineHeight: 1.05,
+              letterSpacing: -0.5,
+              maxLines: 2,
+              textOverflow: "ellipsis",
+            }}
+          >
+            {data.destination}
+          </Text>
+
+          {/* Accent rule */}
+          <View
+            style={{
+              marginTop: 18,
+              width: 48,
+              height: 3,
+              backgroundColor: "white",
+              opacity: 0.85,
+              borderRadius: 2,
+            }}
+          />
+
+          <Text
+            style={{
+              fontSize: 13,
+              color: "white",
+              marginTop: 18,
+              opacity: 0.92,
+              lineHeight: 1.5,
+              maxWidth: 420,
+              fontFamily: "Helvetica",
+            }}
+          >
+            Your personalized travel budgeting and preparation gameplan.
+          </Text>
+        </View>
+
+        {/* Bottom hero facts strip */}
+        <View
+          style={{
+            position: "absolute",
+            bottom: 32,
+            left: 42,
+            right: 42,
+            flexDirection: "row",
+            justifyContent: "space-between",
+          }}
+        >
+          {[
+            { label: "DURATION", value: `${data.tripLength} days` },
+            {
+              label: "TRAVELERS",
+              value: `${data.travelers} ${data.travelers === 1 ? "person" : "people"}`,
+            },
+            { label: "STYLE", value: data.budgetStyle },
+          ].map((fact) => (
+            <View key={fact.label} style={{ flex: 1 }}>
+              <Text
+                style={{
+                  fontFamily: "Helvetica-Bold",
+                  fontSize: 7.5,
+                  color: "white",
+                  letterSpacing: 1.8,
+                  opacity: 0.7,
+                }}
+              >
+                {fact.label}
+              </Text>
+              <Text
+                style={{
+                  fontFamily: "Helvetica-Bold",
+                  fontSize: 13,
+                  color: "white",
+                  marginTop: 5,
+                }}
+              >
+                {fact.value}
+              </Text>
+            </View>
+          ))}
+        </View>
+      </View>
+
+      {/* Lower section — premium white space */}
+      <View style={{ paddingHorizontal: 42, paddingTop: 40, flex: 1 }}>
+        <Text style={{ ...styles.sectionLabel, color: COLORS.primary }}>
+          What's inside this blueprint
         </Text>
+        <Text
+          style={{
+            fontFamily: "Helvetica-Bold",
+            fontSize: 17,
+            color: COLORS.ink,
+            marginTop: 4,
+            letterSpacing: -0.2,
+          }}
+        >
+          Six chapters to take you from dream to departure.
+        </Text>
+
+        <View
+          style={{
+            marginTop: 18,
+            flexDirection: "row",
+            flexWrap: "wrap",
+          }}
+        >
+          {[
+            { n: "01", title: "Trip Snapshot", desc: "Dashboard with savings goals" },
+            { n: "02", title: "Expense Breakdown", desc: "Full category analysis & charts" },
+            { n: "03", title: "Booking Timeline", desc: "Personalized savings checkpoints" },
+            { n: "04", title: "Prep Checklist", desc: "Everything to pack and plan" },
+            { n: "05", title: "Daily Spending", desc: "Guide with local money tips" },
+            { n: "06", title: "Final Summary", desc: "Your full trip at a glance" },
+          ].map((ch) => (
+            <View
+              key={ch.n}
+              style={{
+                width: "50%",
+                flexDirection: "row",
+                paddingRight: 14,
+                marginBottom: 12,
+              }}
+            >
+              <Text
+                style={{
+                  fontFamily: "Helvetica-Bold",
+                  fontSize: 14,
+                  color: COLORS.primary,
+                  marginRight: 10,
+                  marginTop: 1,
+                  letterSpacing: 0.5,
+                }}
+              >
+                {ch.n}
+              </Text>
+              <View style={{ flex: 1 }}>
+                <Text
+                  style={{
+                    fontFamily: "Helvetica-Bold",
+                    fontSize: 10.5,
+                    color: COLORS.ink,
+                  }}
+                >
+                  {ch.title}
+                </Text>
+                <Text style={{ ...styles.muted, marginTop: 2 }}>{ch.desc}</Text>
+              </View>
+            </View>
+          ))}
+        </View>
+
+        {/* Footer line */}
+        <View
+          style={{
+            position: "absolute",
+            bottom: 28,
+            left: 42,
+            right: 42,
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            paddingTop: 12,
+            borderTopWidth: 1,
+            borderTopColor: COLORS.borderSoft,
+          }}
+        >
+          <Text style={{ ...styles.muted, fontSize: 8.5, letterSpacing: 0.4 }}>
+            Generated {generatedDate}
+          </Text>
+          <Text
+            style={{
+              fontFamily: "Helvetica-Bold",
+              fontSize: 8.5,
+              color: COLORS.primary,
+              letterSpacing: 1.5,
+            }}
+          >
+            MYTRAVELPAL · TRAVEL BLUEPRINT
+          </Text>
+        </View>
       </View>
     </Page>
   );

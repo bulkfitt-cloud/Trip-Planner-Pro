@@ -185,12 +185,12 @@ export function calculateTripFinances(data: TripFormData) {
   const shoppingFormula = `${u(costs.shopping)} total`;
 
   const expenseCategories: ExpenseCategory[] = [
-    { name: "Flights",          value: costs.flights,        color: "#C16E5A", formula: flightsFormula        },
-    { name: "Lodging",          value: costs.lodging,        color: "#3A7A78", formula: lodgingFormula        },
-    { name: "Food",             value: costs.food,           color: "#C9943A", formula: foodFormula           },
-    { name: "Transportation",   value: costs.transportation, color: "#8C6A8C", formula: transportationFormula },
-    { name: "Activities",       value: costs.activities,     color: "#4A8070", formula: activitiesFormula     },
-    { name: "Shopping & Misc",  value: costs.shopping,       color: "#A06050", formula: shoppingFormula       },
+    { name: "Flights",          value: costs.flights,        color: "#BF6E4E", formula: flightsFormula        },
+    { name: "Lodging",          value: costs.lodging,        color: "#2F6F6D", formula: lodgingFormula        },
+    { name: "Food",             value: costs.food,           color: "#D49019", formula: foodFormula           },
+    { name: "Transportation",   value: costs.transportation, color: "#7E5F8A", formula: transportationFormula },
+    { name: "Activities",       value: costs.activities,     color: "#2F7A5D", formula: activitiesFormula     },
+    { name: "Shopping & Misc",  value: costs.shopping,       color: "#B86A82", formula: shoppingFormula       },
   ].filter(c => c.value > 0);
 
   return {

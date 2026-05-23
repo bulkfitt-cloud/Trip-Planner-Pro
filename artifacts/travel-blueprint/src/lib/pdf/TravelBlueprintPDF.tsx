@@ -28,23 +28,39 @@ import {
 } from "./insights";
 
 const COLORS = {
+  // Brand
   primary: "#BF6E4E",
-  primaryDark: "#A55C3D",
+  primaryDark: "#9E5739",
   primarySoft: "#FBEEE6",
-  ink: "#332D2A",
-  inkSoft: "#6B6460",
-  mute: "#9B948F",
+
+  // Text — deep charcoal for max contrast
+  ink: "#1F1A17",
+  inkSoft: "#574F4A",
+  mute: "#8F8884",
+
+  // Surfaces
   bg: "#FFFFFF",
   panel: "#FBF8F3",
-  border: "#E6DFD5",
-  borderSoft: "#F1ECE4",
-  green: "#3F8A6E",
-  greenSoft: "#E6F2EC",
-  amber: "#C9943A",
-  amberSoft: "#FBF1DD",
-  red: "#C24A3A",
-  redSoft: "#FBE7E2",
-  teal: "#3A7A78",
+  border: "#E2DAD0",
+  borderSoft: "#EEE8DF",
+
+  // Semantic — healthy / on-track
+  green: "#2F7A5D",
+  greenDeep: "#1F5A43",
+  greenSoft: "#E2F0E9",
+
+  // Semantic — warning / high-pressure
+  amber: "#D49019",
+  amberDeep: "#A66C0C",
+  amberSoft: "#FAEFD4",
+
+  // Semantic — alert / over-budget
+  red: "#B84536",
+  redDeep: "#8B3024",
+  redSoft: "#F8E2DC",
+
+  // Chart accent palette (distinct, premium, restrained)
+  teal: "#2F6F6D",
 };
 
 const styles = StyleSheet.create({
@@ -260,40 +276,66 @@ function DonutChart({
 }) {
   const total = segments.reduce((acc, s) => acc + s.value, 0) || 1;
   const radius = size / 2;
-  const inner = radius * 0.6;
+  const ringWidth = size * 0.18;
+  const outerR = radius - 2;
+  const innerR = outerR - ringWidth;
   const cx = radius;
   const cy = radius;
 
+  // Filter out zero-value segments so the stroke gaps land in the right places.
+  const visible = segments.filter((s) => s.value > 0);
+
   let cumulative = 0;
-  const paths = segments.map((seg, i) => {
+  const paths = visible.map((seg, i) => {
     const startAngle = (cumulative / total) * Math.PI * 2 - Math.PI / 2;
     cumulative += seg.value;
     const endAngle = (cumulative / total) * Math.PI * 2 - Math.PI / 2;
     const largeArc = endAngle - startAngle > Math.PI ? 1 : 0;
 
-    const x1 = cx + radius * Math.cos(startAngle);
-    const y1 = cy + radius * Math.sin(startAngle);
-    const x2 = cx + radius * Math.cos(endAngle);
-    const y2 = cy + radius * Math.sin(endAngle);
-    const x3 = cx + inner * Math.cos(endAngle);
-    const y3 = cy + inner * Math.sin(endAngle);
-    const x4 = cx + inner * Math.cos(startAngle);
-    const y4 = cy + inner * Math.sin(startAngle);
+    const x1 = cx + outerR * Math.cos(startAngle);
+    const y1 = cy + outerR * Math.sin(startAngle);
+    const x2 = cx + outerR * Math.cos(endAngle);
+    const y2 = cy + outerR * Math.sin(endAngle);
+    const x3 = cx + innerR * Math.cos(endAngle);
+    const y3 = cy + innerR * Math.sin(endAngle);
+    const x4 = cx + innerR * Math.cos(startAngle);
+    const y4 = cy + innerR * Math.sin(startAngle);
 
     const d = [
       `M ${x1} ${y1}`,
-      `A ${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2}`,
+      `A ${outerR} ${outerR} 0 ${largeArc} 1 ${x2} ${y2}`,
       `L ${x3} ${y3}`,
-      `A ${inner} ${inner} 0 ${largeArc} 0 ${x4} ${y4}`,
+      `A ${innerR} ${innerR} 0 ${largeArc} 0 ${x4} ${y4}`,
       "Z",
     ].join(" ");
 
-    return <Path key={i} d={d} fill={seg.color} />;
+    return (
+      <Path
+        key={i}
+        d={d}
+        fill={seg.color}
+        stroke={COLORS.bg}
+        strokeWidth={visible.length > 1 ? 1.5 : 0}
+        strokeLinejoin="round"
+      />
+    );
   });
 
   return (
     <Svg width={size} height={size}>
+      {/* Subtle track ring so empty area still reads as a chart */}
+      <Circle
+        cx={cx}
+        cy={cy}
+        r={(outerR + innerR) / 2}
+        stroke={COLORS.borderSoft}
+        strokeWidth={ringWidth}
+        fill="none"
+      />
       <G>{paths}</G>
+      {/* Inner & outer hairlines for a crisp, modern edge */}
+      <Circle cx={cx} cy={cy} r={outerR} stroke={COLORS.border} strokeWidth={0.5} fill="none" />
+      <Circle cx={cx} cy={cy} r={innerR} stroke={COLORS.border} strokeWidth={0.5} fill="none" />
     </Svg>
   );
 }
@@ -340,14 +382,14 @@ function CircularProgress({
           cy={cy}
           r={radius}
           stroke={COLORS.borderSoft}
-          strokeWidth={8}
+          strokeWidth={10}
           fill="none"
         />
         {clamped > 0 && (
           <Path
             d={arcPath}
             stroke={color}
-            strokeWidth={8}
+            strokeWidth={10}
             fill="none"
             strokeLinecap="round"
           />

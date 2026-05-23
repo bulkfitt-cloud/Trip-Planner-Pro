@@ -1,6 +1,7 @@
 import { TripFormData } from "@/lib/schema";
 import { calculateTripFinances, RealityCheck } from "@/lib/calculations";
 import { TripSummary } from "./TripSummary";
+import { ExportPDFButton } from "./ExportPDFButton";
 import { format, isPast } from "date-fns";
 import { motion } from "framer-motion";
 import {
@@ -118,17 +119,20 @@ export function Dashboard({ data, onUpdateData }: DashboardProps) {
 
   return (
     <div className="space-y-5">
-      <div className="flex justify-between items-center print:hidden">
+      <div className="flex justify-between items-center gap-3 print:hidden flex-wrap">
         <h2 className="text-xl font-serif font-bold text-foreground">Your Travel Plan</h2>
-        <Button
-          onClick={handlePrint}
-          variant="outline"
-          size="sm"
-          className="gap-2"
-          data-testid="button-print"
-        >
-          <Download className="w-4 h-4" /> Print / Save
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            onClick={handlePrint}
+            variant="outline"
+            size="sm"
+            className="gap-2"
+            data-testid="button-print"
+          >
+            <Download className="w-4 h-4" /> Print
+          </Button>
+          <ExportPDFButton data={data} />
+        </div>
       </div>
 
       {/* Hero Banner */}

@@ -1,0 +1,1258 @@
+import {
+  Document,
+  Page,
+  Text,
+  View,
+  StyleSheet,
+  Svg,
+  Path,
+  Circle,
+  G,
+  Rect,
+} from "@react-pdf/renderer";
+import { format } from "date-fns";
+import type { TripFormData } from "@/lib/schema";
+import { calculateTripFinances } from "@/lib/calculations";
+import {
+  getAffordabilityRating,
+  getDashboardInsights,
+  getExpenseInsights,
+  getTimelineSteps,
+  generatePrepChecklist,
+  getDailySpendingGuide,
+  getFinalSummary,
+} from "./insights";
+
+const COLORS = {
+  primary: "#BF6E4E",
+  primaryDark: "#A55C3D",
+  primarySoft: "#FBEEE6",
+  ink: "#332D2A",
+  inkSoft: "#6B6460",
+  mute: "#9B948F",
+  bg: "#FFFFFF",
+  panel: "#FBF8F3",
+  border: "#E6DFD5",
+  borderSoft: "#F1ECE4",
+  green: "#3F8A6E",
+  greenSoft: "#E6F2EC",
+  amber: "#C9943A",
+  amberSoft: "#FBF1DD",
+  red: "#C24A3A",
+  redSoft: "#FBE7E2",
+  teal: "#3A7A78",
+};
+
+const styles = StyleSheet.create({
+  page: {
+    backgroundColor: COLORS.bg,
+    paddingTop: 40,
+    paddingBottom: 56,
+    paddingHorizontal: 40,
+    fontFamily: "Helvetica",
+    color: COLORS.ink,
+  },
+  pageHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 18,
+    paddingBottom: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.borderSoft,
+  },
+  brand: {
+    fontFamily: "Helvetica-Bold",
+    fontSize: 10,
+    color: COLORS.primary,
+    letterSpacing: 1.5,
+  },
+  pageMeta: {
+    fontSize: 9,
+    color: COLORS.mute,
+  },
+  footer: {
+    position: "absolute",
+    bottom: 24,
+    left: 40,
+    right: 40,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    fontSize: 8,
+    color: COLORS.mute,
+  },
+  h1: {
+    fontFamily: "Helvetica-Bold",
+    fontSize: 22,
+    color: COLORS.ink,
+    marginBottom: 4,
+  },
+  h2: {
+    fontFamily: "Helvetica-Bold",
+    fontSize: 16,
+    color: COLORS.ink,
+    marginBottom: 4,
+  },
+  h3: {
+    fontFamily: "Helvetica-Bold",
+    fontSize: 12,
+    color: COLORS.ink,
+    marginBottom: 6,
+  },
+  sectionLabel: {
+    fontFamily: "Helvetica-Bold",
+    fontSize: 9,
+    color: COLORS.primary,
+    letterSpacing: 1.2,
+    textTransform: "uppercase",
+    marginBottom: 8,
+  },
+  body: {
+    fontSize: 10,
+    color: COLORS.ink,
+    lineHeight: 1.55,
+  },
+  muted: {
+    fontSize: 9,
+    color: COLORS.inkSoft,
+    lineHeight: 1.5,
+  },
+  card: {
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 10,
+    padding: 14,
+    backgroundColor: COLORS.bg,
+  },
+  cardSoft: {
+    borderWidth: 1,
+    borderColor: COLORS.borderSoft,
+    borderRadius: 10,
+    padding: 14,
+    backgroundColor: COLORS.panel,
+  },
+  metricLabel: {
+    fontSize: 8,
+    color: COLORS.mute,
+    textTransform: "uppercase",
+    letterSpacing: 0.8,
+    marginBottom: 4,
+  },
+  metricValue: {
+    fontFamily: "Helvetica-Bold",
+    fontSize: 16,
+    color: COLORS.ink,
+  },
+  metricValueSmall: {
+    fontFamily: "Helvetica-Bold",
+    fontSize: 12,
+    color: COLORS.ink,
+  },
+  pill: {
+    paddingVertical: 3,
+    paddingHorizontal: 8,
+    borderRadius: 999,
+    fontSize: 8,
+    fontFamily: "Helvetica-Bold",
+    letterSpacing: 0.5,
+  },
+  row: { flexDirection: "row" },
+  divider: {
+    borderTopWidth: 1,
+    borderTopColor: COLORS.borderSoft,
+    marginVertical: 8,
+  },
+});
+
+const fmt = (val: number) =>
+  new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  }).format(val);
+
+function PageHeader({ pageNum, total }: { pageNum: number; total: number }) {
+  return (
+    <View style={styles.pageHeader} fixed>
+      <Text style={styles.brand}>MYTRAVELPAL · TRAVEL BLUEPRINT</Text>
+      <Text style={styles.pageMeta}>
+        Page {pageNum} of {total}
+      </Text>
+    </View>
+  );
+}
+
+function PageFooter({ generatedDate }: { generatedDate: string }) {
+  return (
+    <View style={styles.footer} fixed>
+      <Text>Generated with MyTravelPal</Text>
+      <Text>{generatedDate}</Text>
+    </View>
+  );
+}
+
+function Metric({
+  label,
+  value,
+  small,
+  accent,
+}: {
+  label: string;
+  value: string;
+  small?: boolean;
+  accent?: string;
+}) {
+  return (
+    <View>
+      <Text style={styles.metricLabel}>{label}</Text>
+      <Text
+        style={{
+          ...(small ? styles.metricValueSmall : styles.metricValue),
+          ...(accent ? { color: accent } : {}),
+        }}
+      >
+        {value}
+      </Text>
+    </View>
+  );
+}
+
+function ProgressBar({
+  pct,
+  color = COLORS.primary,
+  height = 6,
+}: {
+  pct: number;
+  color?: string;
+  height?: number;
+}) {
+  const clamped = Math.max(0, Math.min(100, pct));
+  return (
+    <View
+      style={{
+        height,
+        backgroundColor: COLORS.borderSoft,
+        borderRadius: 999,
+        overflow: "hidden",
+      }}
+    >
+      <View
+        style={{
+          width: `${clamped}%`,
+          height: "100%",
+          backgroundColor: color,
+        }}
+      />
+    </View>
+  );
+}
+
+function DonutChart({
+  segments,
+  size = 140,
+}: {
+  segments: Array<{ value: number; color: string }>;
+  size?: number;
+}) {
+  const total = segments.reduce((acc, s) => acc + s.value, 0) || 1;
+  const radius = size / 2;
+  const inner = radius * 0.6;
+  const cx = radius;
+  const cy = radius;
+
+  let cumulative = 0;
+  const paths = segments.map((seg, i) => {
+    const startAngle = (cumulative / total) * Math.PI * 2 - Math.PI / 2;
+    cumulative += seg.value;
+    const endAngle = (cumulative / total) * Math.PI * 2 - Math.PI / 2;
+    const largeArc = endAngle - startAngle > Math.PI ? 1 : 0;
+
+    const x1 = cx + radius * Math.cos(startAngle);
+    const y1 = cy + radius * Math.sin(startAngle);
+    const x2 = cx + radius * Math.cos(endAngle);
+    const y2 = cy + radius * Math.sin(endAngle);
+    const x3 = cx + inner * Math.cos(endAngle);
+    const y3 = cy + inner * Math.sin(endAngle);
+    const x4 = cx + inner * Math.cos(startAngle);
+    const y4 = cy + inner * Math.sin(startAngle);
+
+    const d = [
+      `M ${x1} ${y1}`,
+      `A ${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2}`,
+      `L ${x3} ${y3}`,
+      `A ${inner} ${inner} 0 ${largeArc} 0 ${x4} ${y4}`,
+      "Z",
+    ].join(" ");
+
+    return <Path key={i} d={d} fill={seg.color} />;
+  });
+
+  return (
+    <Svg width={size} height={size}>
+      <G>{paths}</G>
+    </Svg>
+  );
+}
+
+function CircularProgress({
+  pct,
+  size = 90,
+  color = COLORS.primary,
+  label,
+  value,
+}: {
+  pct: number;
+  size?: number;
+  color?: string;
+  label: string;
+  value: string;
+}) {
+  const clamped = Math.max(0, Math.min(100, pct));
+  const radius = size / 2 - 8;
+  const cx = size / 2;
+  const cy = size / 2;
+
+  // Build the progress arc as a Path so we don't need strokeDashoffset.
+  const angle = (clamped / 100) * 360;
+  const startAngle = -90; // top
+  const endAngle = startAngle + angle;
+  const rad = (deg: number) => (deg * Math.PI) / 180;
+  const x1 = cx + radius * Math.cos(rad(startAngle));
+  const y1 = cy + radius * Math.sin(rad(startAngle));
+  const x2 = cx + radius * Math.cos(rad(endAngle));
+  const y2 = cy + radius * Math.sin(rad(endAngle));
+  const largeArc = angle > 180 ? 1 : 0;
+  const arcPath =
+    clamped >= 100
+      ? // Full circle: render as two semicircles
+        `M ${cx} ${cy - radius} A ${radius} ${radius} 0 1 1 ${cx - 0.01} ${cy - radius} Z`
+      : `M ${x1} ${y1} A ${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2}`;
+
+  return (
+    <View style={{ alignItems: "center" }}>
+      <Svg width={size} height={size}>
+        <Circle
+          cx={cx}
+          cy={cy}
+          r={radius}
+          stroke={COLORS.borderSoft}
+          strokeWidth={8}
+          fill="none"
+        />
+        {clamped > 0 && (
+          <Path
+            d={arcPath}
+            stroke={color}
+            strokeWidth={8}
+            fill="none"
+            strokeLinecap="round"
+          />
+        )}
+      </Svg>
+      <Text
+        style={{
+          fontFamily: "Helvetica-Bold",
+          fontSize: 14,
+          marginTop: 4,
+          color: COLORS.ink,
+        }}
+      >
+        {value}
+      </Text>
+      <Text style={{ ...styles.muted, marginTop: 1 }}>{label}</Text>
+    </View>
+  );
+}
+
+function Checkbox({ checked }: { checked?: boolean }) {
+  return (
+    <Svg width={12} height={12}>
+      <Rect
+        x={0.5}
+        y={0.5}
+        width={11}
+        height={11}
+        rx={2}
+        ry={2}
+        stroke={COLORS.mute}
+        strokeWidth={1}
+        fill={checked ? COLORS.primary : "white"}
+      />
+      {checked ? (
+        <Path
+          d="M 2.5 6.5 L 5 9 L 9.5 3.5"
+          stroke="white"
+          strokeWidth={1.5}
+          fill="none"
+        />
+      ) : null}
+    </Svg>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PAGES
+// ─────────────────────────────────────────────────────────────────────────────
+
+function CoverPage({ data, generatedDate }: { data: TripFormData; generatedDate: string }) {
+  return (
+    <Page size="A4" style={{ ...styles.page, paddingTop: 0, paddingHorizontal: 0 }}>
+      {/* Top color band */}
+      <View
+        style={{
+          backgroundColor: COLORS.primary,
+          paddingHorizontal: 48,
+          paddingTop: 56,
+          paddingBottom: 48,
+        }}
+      >
+        <Text
+          style={{
+            fontFamily: "Helvetica-Bold",
+            fontSize: 11,
+            color: "white",
+            letterSpacing: 3,
+            opacity: 0.85,
+          }}
+        >
+          MYTRAVELPAL
+        </Text>
+        <Text
+          style={{
+            fontFamily: "Helvetica-Bold",
+            fontSize: 12,
+            color: "white",
+            letterSpacing: 1.5,
+            marginTop: 28,
+            opacity: 0.9,
+          }}
+        >
+          PERSONALIZED TRAVEL BLUEPRINT
+        </Text>
+        <Text
+          style={{
+            fontFamily: "Helvetica-Bold",
+            fontSize: 36,
+            color: "white",
+            marginTop: 10,
+            lineHeight: 1.15,
+          }}
+        >
+          {data.destination}
+        </Text>
+        <Text
+          style={{
+            fontSize: 13,
+            color: "white",
+            marginTop: 12,
+            opacity: 0.92,
+            lineHeight: 1.5,
+            maxWidth: 380,
+          }}
+        >
+          Your personalized travel budgeting and preparation plan.
+        </Text>
+      </View>
+
+      {/* Trip details cards */}
+      <View style={{ paddingHorizontal: 48, paddingTop: 36 }}>
+        <View style={{ flexDirection: "row", gap: 12 }}>
+          <View style={{ flex: 1, ...styles.card }}>
+            <Text style={styles.metricLabel}>Departure</Text>
+            <Text style={{ ...styles.metricValueSmall, marginTop: 2 }}>
+              {format(data.startDate, "MMMM d, yyyy")}
+            </Text>
+            <Text style={{ ...styles.muted, marginTop: 2 }}>{data.tripLength} days</Text>
+          </View>
+          <View style={{ flex: 1, ...styles.card }}>
+            <Text style={styles.metricLabel}>Travelers</Text>
+            <Text style={{ ...styles.metricValueSmall, marginTop: 2 }}>
+              {data.travelers} {data.travelers === 1 ? "traveler" : "travelers"}
+            </Text>
+            <Text style={{ ...styles.muted, marginTop: 2 }}>{data.tripType} trip</Text>
+          </View>
+          <View style={{ flex: 1, ...styles.card }}>
+            <Text style={styles.metricLabel}>Style</Text>
+            <Text style={{ ...styles.metricValueSmall, marginTop: 2 }}>
+              {data.budgetStyle}
+            </Text>
+            <Text style={{ ...styles.muted, marginTop: 2 }}>Travel budget</Text>
+          </View>
+        </View>
+
+        {/* Brand mark */}
+        <View
+          style={{
+            marginTop: 48,
+            padding: 24,
+            backgroundColor: COLORS.primarySoft,
+            borderRadius: 12,
+          }}
+        >
+          <Text style={{ ...styles.sectionLabel, color: COLORS.primaryDark }}>
+            What's inside
+          </Text>
+          <View style={{ marginTop: 4 }}>
+            {[
+              "Trip snapshot dashboard with savings goals",
+              "Full expense breakdown with charts",
+              "Booking and savings timeline",
+              "Personalized preparation checklist",
+              "Daily spending guide with local tips",
+              "Final trip summary",
+            ].map((item) => (
+              <Text key={item} style={{ ...styles.body, marginTop: 4 }}>
+                ·  {item}
+              </Text>
+            ))}
+          </View>
+        </View>
+
+        <Text
+          style={{
+            ...styles.muted,
+            marginTop: 56,
+            textAlign: "center",
+          }}
+        >
+          Generated {generatedDate} · MyTravelPal
+        </Text>
+      </View>
+    </Page>
+  );
+}
+
+function SnapshotPage({
+  data,
+  pageNum,
+  total,
+  generatedDate,
+}: {
+  data: TripFormData;
+  pageNum: number;
+  total: number;
+  generatedDate: string;
+}) {
+  const stats = calculateTripFinances(data);
+  const rating = getAffordabilityRating(data);
+  const insights = getDashboardInsights(data);
+  const remainingBalance = Math.max(0, stats.totalCost - stats.totalPaid);
+  const fundedPct =
+    stats.totalCost > 0
+      ? ((data.amountSaved + stats.totalPaid) / stats.totalCost) * 100
+      : 0;
+
+  const ratingColor =
+    rating.level === "affordable"
+      ? COLORS.green
+      : rating.level === "stretch"
+        ? COLORS.amber
+        : COLORS.red;
+  const ratingBg =
+    rating.level === "affordable"
+      ? COLORS.greenSoft
+      : rating.level === "stretch"
+        ? COLORS.amberSoft
+        : COLORS.redSoft;
+
+  return (
+    <Page size="A4" style={styles.page}>
+      <PageHeader pageNum={pageNum} total={total} />
+
+      <Text style={styles.sectionLabel}>Page 1 · Trip Snapshot</Text>
+      <Text style={styles.h1}>Your trip at a glance</Text>
+      <Text style={{ ...styles.muted, marginBottom: 18 }}>
+        A complete view of your trip's budget, savings, and affordability.
+      </Text>
+
+      {/* Top row: circular progress + key totals */}
+      <View style={{ flexDirection: "row", gap: 14, marginBottom: 14 }}>
+        <View style={{ ...styles.card, flex: 1.2, alignItems: "center", justifyContent: "center", paddingVertical: 20 }}>
+          <CircularProgress
+            pct={fundedPct}
+            value={`${Math.round(fundedPct)}%`}
+            label="Funded"
+            color={fundedPct >= 100 ? COLORS.green : COLORS.primary}
+          />
+        </View>
+        <View style={{ flex: 2, gap: 10 }}>
+          <View style={{ flexDirection: "row", gap: 10 }}>
+            <View style={{ ...styles.card, flex: 1 }}>
+              <Metric label="Total Trip Cost" value={fmt(stats.totalCost)} />
+            </View>
+            <View style={{ ...styles.card, flex: 1, backgroundColor: COLORS.greenSoft, borderColor: COLORS.green }}>
+              <Metric label="Already Paid" value={fmt(stats.totalPaid)} accent={COLORS.green} />
+            </View>
+          </View>
+          <View style={{ flexDirection: "row", gap: 10 }}>
+            <View style={{ ...styles.card, flex: 1 }}>
+              <Metric label="Remaining Balance" value={fmt(remainingBalance)} />
+            </View>
+            <View style={{ ...styles.card, flex: 1 }}>
+              <Metric label="Left to Save" value={fmt(stats.remainingNeeded)} />
+            </View>
+          </View>
+        </View>
+      </View>
+
+      {/* Savings goals row */}
+      <Text style={styles.h3}>Savings goals</Text>
+      <View style={{ flexDirection: "row", gap: 10, marginBottom: 14 }}>
+        <View style={{ ...styles.cardSoft, flex: 1 }}>
+          <Metric label="Monthly" value={`${fmt(stats.monthlySavings)}/mo`} small />
+        </View>
+        <View style={{ ...styles.cardSoft, flex: 1 }}>
+          <Metric label="Weekly" value={`${fmt(stats.weeklySavings)}/wk`} small />
+        </View>
+        <View style={{ ...styles.cardSoft, flex: 1 }}>
+          <Metric label="Daily" value={`${fmt(stats.dailySavings)}/day`} small />
+        </View>
+        <View style={{ ...styles.cardSoft, flex: 1 }}>
+          <Metric
+            label="Emergency Buffer"
+            value={fmt(stats.bufferAmount)}
+            small
+          />
+        </View>
+      </View>
+
+      {/* Affordability card */}
+      <View
+        style={{
+          ...styles.card,
+          backgroundColor: ratingBg,
+          borderColor: ratingColor,
+          marginBottom: 14,
+        }}
+      >
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+          <Text style={{ ...styles.h3, color: ratingColor, marginBottom: 0 }}>
+            Affordability Rating
+          </Text>
+          <Text
+            style={{
+              ...styles.pill,
+              backgroundColor: ratingColor,
+              color: "white",
+            }}
+          >
+            {rating.label}
+          </Text>
+        </View>
+        <Text style={{ ...styles.body, color: ratingColor }}>{rating.blurb}</Text>
+      </View>
+
+      {/* Insights */}
+      <View style={styles.card}>
+        <Text style={styles.h3}>Insights</Text>
+        {insights.map((ins, i) => (
+          <View
+            key={i}
+            style={{
+              flexDirection: "row",
+              gap: 8,
+              alignItems: "flex-start",
+              marginTop: i === 0 ? 0 : 6,
+            }}
+          >
+            <Text style={{ color: COLORS.primary, fontFamily: "Helvetica-Bold" }}>·</Text>
+            <Text style={{ ...styles.body, flex: 1 }}>{ins}</Text>
+          </View>
+        ))}
+      </View>
+
+      <PageFooter generatedDate={generatedDate} />
+    </Page>
+  );
+}
+
+function ExpensePage({
+  data,
+  pageNum,
+  total,
+  generatedDate,
+}: {
+  data: TripFormData;
+  pageNum: number;
+  total: number;
+  generatedDate: string;
+}) {
+  const stats = calculateTripFinances(data);
+  const insights = getExpenseInsights(data);
+  const totalBase = stats.baseCost || 1;
+  const paidByCategory: Record<string, number> = {
+    Flights: data.flightPaid,
+    Lodging: data.lodgingPaid,
+    Food: data.foodPaid,
+    Transportation: data.transportationPaid,
+    Activities: data.activitiesPaid,
+    "Shopping & Misc": data.shoppingPaid,
+  };
+
+  return (
+    <Page size="A4" style={styles.page}>
+      <PageHeader pageNum={pageNum} total={total} />
+
+      <Text style={styles.sectionLabel}>Page 2 · Expense Breakdown</Text>
+      <Text style={styles.h1}>Where every dollar goes</Text>
+      <Text style={{ ...styles.muted, marginBottom: 18 }}>
+        A full breakdown of your trip costs across all categories.
+      </Text>
+
+      {/* Chart + Legend */}
+      <View style={{ flexDirection: "row", gap: 20, marginBottom: 16, alignItems: "center" }}>
+        <View>
+          <DonutChart segments={stats.expenseCategories} size={150} />
+        </View>
+        <View style={{ flex: 1 }}>
+          {stats.expenseCategories.map((cat) => {
+            const pct = (cat.value / totalBase) * 100;
+            return (
+              <View
+                key={cat.name}
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  marginBottom: 6,
+                }}
+              >
+                <View
+                  style={{
+                    width: 10,
+                    height: 10,
+                    borderRadius: 2,
+                    backgroundColor: cat.color,
+                    marginRight: 8,
+                  }}
+                />
+                <Text style={{ ...styles.body, flex: 1 }}>{cat.name}</Text>
+                <Text
+                  style={{
+                    ...styles.body,
+                    fontFamily: "Helvetica-Bold",
+                    marginRight: 6,
+                  }}
+                >
+                  {fmt(cat.value)}
+                </Text>
+                <Text style={{ ...styles.muted, width: 32, textAlign: "right" }}>
+                  {pct.toFixed(0)}%
+                </Text>
+              </View>
+            );
+          })}
+        </View>
+      </View>
+
+      {/* Category table */}
+      <Text style={styles.h3}>Category detail</Text>
+      <View style={{ ...styles.card, padding: 0, overflow: "hidden" }}>
+        {/* Header row */}
+        <View
+          style={{
+            flexDirection: "row",
+            backgroundColor: COLORS.panel,
+            paddingVertical: 8,
+            paddingHorizontal: 12,
+            borderBottomWidth: 1,
+            borderBottomColor: COLORS.borderSoft,
+          }}
+        >
+          <Text style={{ ...styles.muted, flex: 2.2, fontFamily: "Helvetica-Bold" }}>Category</Text>
+          <Text style={{ ...styles.muted, flex: 1.5, textAlign: "right", fontFamily: "Helvetica-Bold" }}>Total</Text>
+          {data.travelers > 1 && (
+            <Text style={{ ...styles.muted, flex: 1.2, textAlign: "right", fontFamily: "Helvetica-Bold" }}>Per person</Text>
+          )}
+          <Text style={{ ...styles.muted, flex: 1.2, textAlign: "right", fontFamily: "Helvetica-Bold" }}>Paid</Text>
+          <Text style={{ ...styles.muted, flex: 0.8, textAlign: "right", fontFamily: "Helvetica-Bold" }}>%</Text>
+        </View>
+        {stats.expenseCategories.map((cat, i) => {
+          const pct = (cat.value / totalBase) * 100;
+          const perPerson = cat.value / Math.max(1, data.travelers);
+          const paid = paidByCategory[cat.name] ?? 0;
+          return (
+            <View
+              key={cat.name}
+              style={{
+                flexDirection: "row",
+                paddingVertical: 9,
+                paddingHorizontal: 12,
+                borderBottomWidth: i === stats.expenseCategories.length - 1 ? 0 : 1,
+                borderBottomColor: COLORS.borderSoft,
+                alignItems: "center",
+              }}
+            >
+              <View style={{ flexDirection: "row", flex: 2.2, alignItems: "center" }}>
+                <View
+                  style={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: 2,
+                    backgroundColor: cat.color,
+                    marginRight: 8,
+                  }}
+                />
+                <Text style={{ ...styles.body }}>{cat.name}</Text>
+              </View>
+              <Text style={{ ...styles.body, flex: 1.5, textAlign: "right", fontFamily: "Helvetica-Bold" }}>
+                {fmt(cat.value)}
+              </Text>
+              {data.travelers > 1 && (
+                <Text style={{ ...styles.body, flex: 1.2, textAlign: "right" }}>
+                  {fmt(perPerson)}
+                </Text>
+              )}
+              <Text
+                style={{
+                  ...styles.body,
+                  flex: 1.2,
+                  textAlign: "right",
+                  color: paid > 0 ? COLORS.green : COLORS.mute,
+                  fontFamily: paid > 0 ? "Helvetica-Bold" : "Helvetica",
+                }}
+              >
+                {paid > 0 ? fmt(paid) : "—"}
+              </Text>
+              <Text style={{ ...styles.body, flex: 0.8, textAlign: "right" }}>{pct.toFixed(0)}%</Text>
+            </View>
+          );
+        })}
+      </View>
+
+      {/* Buffer + Total */}
+      <View style={{ ...styles.cardSoft, marginTop: 12 }}>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 4 }}>
+          <Text style={styles.body}>Base total</Text>
+          <Text style={{ ...styles.body, fontFamily: "Helvetica-Bold" }}>{fmt(stats.baseCost)}</Text>
+        </View>
+        {data.emergencyBuffer > 0 && (
+          <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 4 }}>
+            <Text style={styles.body}>
+              Emergency buffer ({data.emergencyBuffer}%)
+            </Text>
+            <Text style={styles.body}>+{fmt(stats.bufferAmount)}</Text>
+          </View>
+        )}
+        <View style={styles.divider} />
+        <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+          <Text style={{ ...styles.body, fontFamily: "Helvetica-Bold" }}>Total trip cost</Text>
+          <Text style={{ ...styles.body, fontFamily: "Helvetica-Bold", color: COLORS.primary }}>
+            {fmt(stats.totalCost)}
+          </Text>
+        </View>
+      </View>
+
+      {/* Insights */}
+      <View style={{ ...styles.card, marginTop: 14 }}>
+        <Text style={styles.h3}>Insights</Text>
+        {insights.map((ins, i) => (
+          <View
+            key={i}
+            style={{
+              flexDirection: "row",
+              gap: 8,
+              alignItems: "flex-start",
+              marginTop: i === 0 ? 0 : 6,
+            }}
+          >
+            <Text style={{ color: COLORS.primary, fontFamily: "Helvetica-Bold" }}>·</Text>
+            <Text style={{ ...styles.body, flex: 1 }}>{ins}</Text>
+          </View>
+        ))}
+      </View>
+
+      <PageFooter generatedDate={generatedDate} />
+    </Page>
+  );
+}
+
+function TimelinePage({
+  data,
+  pageNum,
+  total,
+  generatedDate,
+}: {
+  data: TripFormData;
+  pageNum: number;
+  total: number;
+  generatedDate: string;
+}) {
+  const steps = getTimelineSteps(data);
+  return (
+    <Page size="A4" style={styles.page}>
+      <PageHeader pageNum={pageNum} total={total} />
+      <Text style={styles.sectionLabel}>Page 3 · Booking & Savings Timeline</Text>
+      <Text style={styles.h1}>Your path to departure</Text>
+      <Text style={{ ...styles.muted, marginBottom: 18 }}>
+        Recommended booking deadlines, savings checkpoints, and payment reminders.
+      </Text>
+
+      <View style={{ paddingLeft: 4 }}>
+        {steps.map((step, i) => {
+          const isLast = i === steps.length - 1;
+          const isDone = step.status === "done";
+          return (
+            <View key={i} style={{ flexDirection: "row", gap: 12 }}>
+              {/* Timeline rail */}
+              <View style={{ width: 16, alignItems: "center" }}>
+                <View
+                  style={{
+                    width: 14,
+                    height: 14,
+                    borderRadius: 7,
+                    backgroundColor: isDone ? COLORS.green : "white",
+                    borderWidth: 2,
+                    borderColor: isDone ? COLORS.green : COLORS.primary,
+                    marginTop: 2,
+                  }}
+                />
+                {!isLast && (
+                  <View
+                    style={{
+                      flex: 1,
+                      width: 2,
+                      backgroundColor: COLORS.borderSoft,
+                      marginTop: 2,
+                    }}
+                  />
+                )}
+              </View>
+
+              {/* Content */}
+              <View
+                style={{
+                  flex: 1,
+                  paddingBottom: isLast ? 0 : 14,
+                  marginTop: -2,
+                }}
+              >
+                <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                  <Text
+                    style={{
+                      fontFamily: "Helvetica-Bold",
+                      fontSize: 11,
+                      color: isDone ? COLORS.green : COLORS.ink,
+                    }}
+                  >
+                    {step.label}
+                    {isDone ? "  (done)" : ""}
+                  </Text>
+                  <Text style={styles.muted}>
+                    {step.date ? format(step.date, "MMM d, yyyy") : ""}
+                  </Text>
+                </View>
+                <Text style={{ ...styles.muted, marginTop: 2 }}>{step.detail}</Text>
+              </View>
+            </View>
+          );
+        })}
+      </View>
+
+      <PageFooter generatedDate={generatedDate} />
+    </Page>
+  );
+}
+
+function ChecklistPage({
+  data,
+  pageNum,
+  total,
+  generatedDate,
+}: {
+  data: TripFormData;
+  pageNum: number;
+  total: number;
+  generatedDate: string;
+}) {
+  const sections = generatePrepChecklist(data);
+  // Split sections into two columns for layout balance
+  const mid = Math.ceil(sections.length / 2);
+  const colA = sections.slice(0, mid);
+  const colB = sections.slice(mid);
+
+  const renderSection = (section: { title: string; items: string[] }) => (
+    <View key={section.title} style={{ ...styles.card, marginBottom: 10 }}>
+      <Text style={styles.h3}>{section.title}</Text>
+      {section.items.map((item, i) => (
+        <View
+          key={i}
+          style={{
+            flexDirection: "row",
+            gap: 8,
+            alignItems: "flex-start",
+            marginTop: i === 0 ? 4 : 5,
+          }}
+        >
+          <View style={{ marginTop: 1 }}>
+            <Checkbox />
+          </View>
+          <Text style={{ ...styles.body, flex: 1, fontSize: 9.5 }}>{item}</Text>
+        </View>
+      ))}
+    </View>
+  );
+
+  return (
+    <Page size="A4" style={styles.page}>
+      <PageHeader pageNum={pageNum} total={total} />
+      <Text style={styles.sectionLabel}>Page 4 · Preparation Checklist</Text>
+      <Text style={styles.h1}>Everything you need to pack & plan</Text>
+      <Text style={{ ...styles.muted, marginBottom: 14 }}>
+        Personalized for a {data.tripLength}-day {data.tripType.toLowerCase()} trip to {data.destination}.
+      </Text>
+
+      <View style={{ flexDirection: "row", gap: 12 }}>
+        <View style={{ flex: 1 }}>{colA.map(renderSection)}</View>
+        <View style={{ flex: 1 }}>{colB.map(renderSection)}</View>
+      </View>
+
+      <PageFooter generatedDate={generatedDate} />
+    </Page>
+  );
+}
+
+function DailyGuidePage({
+  data,
+  pageNum,
+  total,
+  generatedDate,
+}: {
+  data: TripFormData;
+  pageNum: number;
+  total: number;
+  generatedDate: string;
+}) {
+  const guide = getDailySpendingGuide(data);
+  const stats = calculateTripFinances(data);
+
+  const categories = [
+    { name: "Food", value: guide.perDay.food, color: "#C9943A" },
+    { name: "Transportation", value: guide.perDay.transport, color: "#8C6A8C" },
+    { name: "Activities", value: guide.perDay.activities, color: "#4A8070" },
+    { name: "Shopping & Misc", value: guide.perDay.shopping, color: "#A06050" },
+  ].filter((c) => c.value > 0);
+
+  return (
+    <Page size="A4" style={styles.page}>
+      <PageHeader pageNum={pageNum} total={total} />
+      <Text style={styles.sectionLabel}>Page 5 · Daily Spending Guide</Text>
+      <Text style={styles.h1}>How much to spend each day</Text>
+      <Text style={{ ...styles.muted, marginBottom: 18 }}>
+        Daily targets to keep your trip on budget without sacrificing experience.
+      </Text>
+
+      {/* Totals row */}
+      <View style={{ flexDirection: "row", gap: 10, marginBottom: 14 }}>
+        <View style={{ ...styles.card, flex: 1.2, backgroundColor: COLORS.primarySoft, borderColor: COLORS.primary }}>
+          <Text style={{ ...styles.metricLabel, color: COLORS.primaryDark }}>
+            Total per day
+          </Text>
+          <Text style={{ ...styles.metricValue, color: COLORS.primaryDark }}>
+            {fmt(guide.perDay.total)}
+          </Text>
+          <Text style={{ ...styles.muted, marginTop: 2 }}>
+            Across all flexible categories
+          </Text>
+        </View>
+        <View style={{ ...styles.card, flex: 1 }}>
+          <Metric
+            label="Per person/day"
+            value={fmt(stats.dailyAllowancePerPerson)}
+            small
+          />
+          <Text style={{ ...styles.muted, marginTop: 6 }}>
+            For {data.travelers} {data.travelers === 1 ? "traveler" : "travelers"}
+          </Text>
+        </View>
+        <View style={{ ...styles.card, flex: 1 }}>
+          <Metric
+            label="Trip length"
+            value={`${data.tripLength} days`}
+            small
+          />
+          <Text style={{ ...styles.muted, marginTop: 6 }}>
+            Departure {format(data.startDate, "MMM d")}
+          </Text>
+        </View>
+      </View>
+
+      {/* Per-category breakdown */}
+      <Text style={styles.h3}>By category</Text>
+      <View style={{ ...styles.card, marginBottom: 14 }}>
+        {categories.map((cat, i) => {
+          const pct = guide.perDay.total > 0 ? (cat.value / guide.perDay.total) * 100 : 0;
+          return (
+            <View key={cat.name} style={{ marginTop: i === 0 ? 0 : 10 }}>
+              <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 4 }}>
+                <Text style={{ ...styles.body, fontFamily: "Helvetica-Bold" }}>{cat.name}</Text>
+                <Text style={styles.body}>
+                  {fmt(cat.value)}<Text style={styles.muted}>/day</Text>
+                </Text>
+              </View>
+              <ProgressBar pct={pct} color={cat.color} />
+            </View>
+          );
+        })}
+      </View>
+
+      {/* Tips */}
+      <View style={styles.card}>
+        <Text style={styles.h3}>Money-saving tips</Text>
+        {guide.tips.map((tip, i) => (
+          <View
+            key={i}
+            style={{
+              flexDirection: "row",
+              gap: 8,
+              alignItems: "flex-start",
+              marginTop: i === 0 ? 0 : 6,
+            }}
+          >
+            <Text style={{ color: COLORS.primary, fontFamily: "Helvetica-Bold" }}>·</Text>
+            <Text style={{ ...styles.body, flex: 1 }}>{tip}</Text>
+          </View>
+        ))}
+      </View>
+
+      <PageFooter generatedDate={generatedDate} />
+    </Page>
+  );
+}
+
+function FinalPage({
+  data,
+  pageNum,
+  total,
+  generatedDate,
+}: {
+  data: TripFormData;
+  pageNum: number;
+  total: number;
+  generatedDate: string;
+}) {
+  const summary = getFinalSummary(data);
+  const stats = calculateTripFinances(data);
+
+  return (
+    <Page size="A4" style={styles.page}>
+      <PageHeader pageNum={pageNum} total={total} />
+      <Text style={styles.sectionLabel}>Page 6 · Final Summary</Text>
+      <Text style={styles.h1}>You've got this.</Text>
+      <Text style={{ ...styles.muted, marginBottom: 20 }}>
+        Your full Travel Blueprint at a glance.
+      </Text>
+
+      {/* Summary hero */}
+      <View
+        style={{
+          ...styles.card,
+          backgroundColor: COLORS.primarySoft,
+          borderColor: COLORS.primary,
+          padding: 20,
+          marginBottom: 16,
+        }}
+      >
+        <Text style={{ ...styles.body, fontSize: 12, lineHeight: 1.6, color: COLORS.primaryDark }}>
+          {summary}
+        </Text>
+      </View>
+
+      {/* Quick reminders */}
+      <View style={{ flexDirection: "row", gap: 12, marginBottom: 16 }}>
+        <View style={{ ...styles.card, flex: 1 }}>
+          <Text style={styles.h3}>Final checklist reminder</Text>
+          <Text style={styles.muted}>
+            Review your personalized prep checklist one week before departure. Print it and tick items off as you go.
+          </Text>
+        </View>
+        <View style={{ ...styles.card, flex: 1 }}>
+          <Text style={styles.h3}>Emergency fund</Text>
+          <Text style={styles.muted}>
+            Your {data.emergencyBuffer}% buffer of {fmt(stats.bufferAmount)} covers unexpected costs. Keep it untouched until you actually need it.
+          </Text>
+        </View>
+      </View>
+
+      {/* Numbers recap */}
+      <Text style={styles.h3}>Trip numbers</Text>
+      <View style={{ ...styles.card, marginBottom: 16 }}>
+        {[
+          ["Destination", data.destination],
+          ["Departure", format(data.startDate, "MMMM d, yyyy")],
+          ["Length", `${data.tripLength} days`],
+          ["Travelers", `${data.travelers} ${data.travelers === 1 ? "traveler" : "travelers"}`],
+          ["Travel style", data.budgetStyle],
+          ["Total trip cost", fmt(stats.totalCost)],
+          ["Already paid", fmt(stats.totalPaid)],
+          ["Already saved", fmt(data.amountSaved)],
+          ["Left to save", fmt(stats.remainingNeeded)],
+          ["Monthly savings target", `${fmt(stats.monthlySavings)}/mo`],
+        ].map(([label, value], i) => (
+          <View
+            key={label}
+            style={{
+              flexDirection: "row",
+              justifyContent: "space-between",
+              paddingVertical: 5,
+              borderBottomWidth: i === 9 ? 0 : 1,
+              borderBottomColor: COLORS.borderSoft,
+            }}
+          >
+            <Text style={styles.muted}>{label}</Text>
+            <Text style={{ ...styles.body, fontFamily: "Helvetica-Bold" }}>{value}</Text>
+          </View>
+        ))}
+      </View>
+
+      {/* Closing */}
+      <View
+        style={{
+          ...styles.cardSoft,
+          alignItems: "center",
+          paddingVertical: 18,
+        }}
+      >
+        <Text
+          style={{
+            fontFamily: "Helvetica-Bold",
+            fontSize: 14,
+            color: COLORS.primary,
+            marginBottom: 4,
+          }}
+        >
+          Have an incredible trip.
+        </Text>
+        <Text style={{ ...styles.muted, textAlign: "center", maxWidth: 380 }}>
+          You've done the planning work — now go enjoy the experience you've built toward.
+        </Text>
+      </View>
+
+      <PageFooter generatedDate={generatedDate} />
+    </Page>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// DOCUMENT
+// ─────────────────────────────────────────────────────────────────────────────
+
+export function TravelBlueprintPDF({ data }: { data: TripFormData }) {
+  const generatedDate = format(new Date(), "MMMM d, yyyy");
+  // 7 pages total: cover + 6 content
+  const TOTAL = 7;
+  return (
+    <Document
+      title={`MyTravelPal — ${data.destination}`}
+      author="MyTravelPal"
+      subject="Personalized Travel Blueprint"
+    >
+      <CoverPage data={data} generatedDate={generatedDate} />
+      <SnapshotPage data={data} pageNum={2} total={TOTAL} generatedDate={generatedDate} />
+      <ExpensePage data={data} pageNum={3} total={TOTAL} generatedDate={generatedDate} />
+      <TimelinePage data={data} pageNum={4} total={TOTAL} generatedDate={generatedDate} />
+      <ChecklistPage data={data} pageNum={5} total={TOTAL} generatedDate={generatedDate} />
+      <DailyGuidePage data={data} pageNum={6} total={TOTAL} generatedDate={generatedDate} />
+      <FinalPage data={data} pageNum={7} total={TOTAL} generatedDate={generatedDate} />
+    </Document>
+  );
+}

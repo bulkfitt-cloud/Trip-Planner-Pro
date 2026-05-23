@@ -146,13 +146,13 @@ export default function ClerkBridgeProvider({
       localization={{
         signIn: {
           start: {
-            title: "Welcome back",
+            title: "Welcome back to MyTravelPal",
             subtitle: "Sign in to save your travel plans",
           },
         },
         signUp: {
           start: {
-            title: "Create your account",
+            title: "Create your MyTravelPal account",
             subtitle: "Save and plan your dream trips",
           },
         },

@@ -69,7 +69,7 @@ export function PremiumTeaser() {
                 Coming soon
               </p>
               <h2 className="text-xl sm:text-2xl font-serif font-bold text-foreground leading-snug">
-                Want the full Travel Blueprint?
+                Want the full MyTravelPal experience?
               </h2>
               <p className="text-sm text-muted-foreground mt-1">
                 We're building a premium version with everything serious trip planners need.
@@ -151,7 +151,7 @@ export function PremiumTeaser() {
                     Get early access
                   </h3>
                   <p className="text-sm text-muted-foreground mb-5">
-                    Drop your email and we'll let you know the moment Travel Blueprint Pro is ready.
+                    Drop your email and we'll let you know the moment MyTravelPal Premium is ready.
                   </p>
                   <form onSubmit={handleSubmit} className="space-y-3">
                     <input

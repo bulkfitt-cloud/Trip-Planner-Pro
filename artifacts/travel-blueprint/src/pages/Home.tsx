@@ -144,13 +144,13 @@ export default function Home() {
             <PlaneTakeoff className="w-8 h-8" />
           </div>
           <p className="text-primary-foreground/60 text-sm font-medium uppercase tracking-widest">
-            Travel Blueprint
+            MyTravelPal
           </p>
           <h1 className="text-3xl md:text-5xl font-serif font-bold tracking-tight max-w-xl leading-tight">
             Stop guessing how much your dream trip will cost.
           </h1>
           <p className="text-primary-foreground/75 max-w-md text-base md:text-lg leading-relaxed">
-            Travel Blueprint helps you calculate, save, and confidently plan
+            MyTravelPal helps you calculate, save, and confidently plan
             your next trip without overspending.
           </p>
           <a

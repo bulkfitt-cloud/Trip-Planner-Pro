@@ -23,7 +23,7 @@ function buildSummaryText(data: TripFormData): string {
   const travelerLabel = data.travelers === 1 ? "1 traveler" : `${data.travelers} travelers`;
 
   const lines = [
-    `Travel Blueprint — ${data.destination}`,
+    `MyTravelPal — ${data.destination}`,
     ``,
     `Trip Details`,
     `  Departure:      ${tripDate}`,
@@ -49,7 +49,7 @@ function buildSummaryText(data: TripFormData): string {
     `  Book flights by:  ${format(stats.flightDeadline, "MMMM d, yyyy")}`,
     `  Book lodging by:  ${format(stats.hotelDeadline, "MMMM d, yyyy")}`,
     ``,
-    `Built with Travel Blueprint`,
+    `Built with MyTravelPal`,
   ];
 
   return lines.join("\n");
@@ -78,7 +78,7 @@ export function TripSummary({ data }: TripSummaryProps) {
   }
 
   function handleDownload() {
-    const filename = `travel-blueprint-${data.destination
+    const filename = `mytravelpal-${data.destination
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")}.txt`;
     const blob = new Blob([summaryText], { type: "text/plain;charset=utf-8" });

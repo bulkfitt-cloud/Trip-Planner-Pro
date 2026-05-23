@@ -2,6 +2,8 @@ import { TripFormData } from "@/lib/schema";
 import { calculateTripFinances, RealityCheck } from "@/lib/calculations";
 import { TripSummary } from "./TripSummary";
 import { ExportPDFButton } from "./ExportPDFButton";
+import { PremiumLockedFeatures } from "./PremiumLockedFeatures";
+import { useEntitlements } from "@/hooks/useEntitlements";
 import { format, isPast } from "date-fns";
 import { motion } from "framer-motion";
 import {
@@ -104,6 +106,7 @@ const timelineMilestoneIcon: Record<string, typeof Plane> = {
 
 export function Dashboard({ data, onUpdateData }: DashboardProps) {
   const stats = calculateTripFinances(data);
+  const { entitlements } = useEntitlements();
   // Both vendor payments and savings count toward "funded"
   const savingsProgress = Math.min(100, ((data.amountSaved + stats.totalPaid) / stats.totalCost) * 100);
   // Vendor-payment-only progress (for Trip Progress card bars)
@@ -569,6 +572,9 @@ export function Dashboard({ data, onUpdateData }: DashboardProps) {
             </div>
           </div>
         </motion.div>
+
+        {/* Premium locked features preview */}
+        <PremiumLockedFeatures isPremium={entitlements.isPremium} />
 
         {/* Shareable Summary */}
         <TripSummary data={data} />

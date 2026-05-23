@@ -927,15 +927,25 @@ export function getDailySpendingGuide(data: TripFormData) {
 export function getFinalSummary(data: TripFormData): string {
   const stats = calculateTripFinances(data);
   const travelerLabel =
-    data.travelers === 1 ? "1 traveler" : `${data.travelers} travelers`;
+    data.travelers === 1
+      ? "solo"
+      : data.travelers === 2
+        ? "for two"
+        : `for your group of ${data.travelers}`;
+  const monthsLabel =
+    stats.monthsUntil === 0
+      ? "the final stretch"
+      : stats.monthsUntil === 1
+        ? "the month ahead"
+        : `the next ${stats.monthsUntil} months`;
 
   if (stats.remainingNeeded <= 0) {
-    return `You're planning a ${data.tripLength}-day ${data.destination} trip for ${travelerLabel}. With ${fmtMoney(stats.totalCost)} budgeted and ${fmtMoney(data.amountSaved)} already saved, you're fully funded and ready to go. Take a final look at your checklist and start counting down.`;
+    return `You're not guessing your way into this trip anymore — you have a clear financial roadmap built around your real numbers. Your ${data.tripLength}-day ${data.destination} adventure ${travelerLabel} is fully funded at ${fmtMoney(stats.totalCost)}, and every category is accounted for. The hardest part — the saving, the math, the wondering if it would even work — is behind you. What's left is the easy part: showing up.`;
   }
 
   if (stats.monthsUntil <= 0) {
-    return `You're planning a ${data.tripLength}-day ${data.destination} trip for ${travelerLabel}. Your estimated remaining balance is ${fmtMoney(stats.remainingNeeded)}. Departure is coming up fast — review your checklist and confirm every reservation.`;
+    return `You're not guessing your way into this trip anymore — you have a clear financial roadmap built around your real numbers. With departure to ${data.destination} just days away, the focus shifts from planning to execution: confirm every reservation, walk through your checklist, and trust the work you've already done. The runway is short, but the plan is solid.`;
   }
 
-  return `You're planning a ${data.tripLength}-day ${data.destination} trip for ${travelerLabel}. Your estimated remaining balance is ${fmtMoney(stats.remainingNeeded)}. Based on your timeline, saving approximately ${fmtMoney(stats.monthlySavings)}/month will keep your trip financially on track.`;
+  return `You're not guessing your way into this trip anymore — you have a clear financial roadmap built around your real numbers. Your ${data.tripLength}-day ${data.destination} adventure ${travelerLabel} is shaped by your actual income, expenses, and timeline — not someone else's idea of what it should cost. Save ${fmtMoney(stats.monthlySavings)} a month across ${monthsLabel}, and you'll arrive at departure day with the trip funded, the checklist done, and the confidence that you built this yourself.`;
 }

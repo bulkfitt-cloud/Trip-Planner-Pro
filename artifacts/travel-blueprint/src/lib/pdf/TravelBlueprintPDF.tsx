@@ -1953,6 +1953,7 @@ function FinalPage({
           ...styles.cardSoft,
           alignItems: "center",
           paddingVertical: 14,
+          marginBottom: 10,
         }}
       >
         <Text
@@ -1967,6 +1968,116 @@ function FinalPage({
         </Text>
         <Text style={{ ...styles.muted, textAlign: "center", maxWidth: 380 }}>
           You've done the planning work — now go enjoy the experience you've built toward.
+        </Text>
+      </View>
+
+      {/* Subtle premium teaser */}
+      <View
+        wrap={false}
+        style={{
+          borderTopWidth: 1,
+          borderTopColor: COLORS.borderSoft,
+          paddingTop: 10,
+          marginTop: 2,
+        }}
+      >
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            marginBottom: 6,
+          }}
+        >
+          <Text
+            style={{
+              fontFamily: "Helvetica-Bold",
+              fontSize: 11,
+              color: COLORS.ink,
+            }}
+          >
+            Want a smarter version of this plan?
+          </Text>
+          <Text
+            style={{
+              fontFamily: "Helvetica-Bold",
+              fontSize: 7.5,
+              color: COLORS.primary,
+              letterSpacing: 1.4,
+            }}
+          >
+            MYTRAVELPAL · PREMIUM
+          </Text>
+        </View>
+        <Text
+          style={{
+            ...styles.muted,
+            fontSize: 9,
+            lineHeight: 1.5,
+            marginBottom: 8,
+            maxWidth: 460,
+          }}
+        >
+          This blueprint is yours to keep. When you're ready for more — across this trip and every one after — premium turns a single document into a living planning system.
+        </Text>
+
+        {/* Two-column feature list — restrained, no CTAs, no urgency */}
+        <View style={{ flexDirection: "row", gap: 16 }}>
+          {[
+            [
+              "Unlimited blueprint exports",
+              "Live spending tracker",
+              "Editable packing lists",
+              "Itinerary builder",
+            ],
+            [
+              "Saved trips library",
+              "Shared couple & group planning",
+              "Destination-specific recommendations",
+              "",
+            ],
+          ].map((col, ci) => (
+            <View key={ci} style={{ flex: 1 }}>
+              {col
+                .filter((f) => f)
+                .map((f, i) => (
+                  <View
+                    key={f}
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "flex-start",
+                      marginTop: i === 0 ? 0 : 4,
+                    }}
+                  >
+                    <View
+                      style={{
+                        width: 3,
+                        height: 3,
+                        borderRadius: 1.5,
+                        backgroundColor: COLORS.primary,
+                        marginTop: 5,
+                        marginRight: 7,
+                      }}
+                    />
+                    <Text style={{ ...styles.body, fontSize: 9, flex: 1 }}>
+                      {f}
+                    </Text>
+                  </View>
+                ))}
+            </View>
+          ))}
+        </View>
+
+        <Text
+          style={{
+            ...styles.muted,
+            fontSize: 8.5,
+            marginTop: 10,
+            fontStyle: "italic",
+            textAlign: "center",
+          }}
+        >
+          Learn more at mytravelpal.app — no pressure, it'll be there when you're ready.
         </Text>
       </View>
 

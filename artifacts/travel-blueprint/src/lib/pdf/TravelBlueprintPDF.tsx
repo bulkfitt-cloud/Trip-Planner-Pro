@@ -26,6 +26,7 @@ import {
   getDailySpendingGuide,
   getFinalSummary,
   getReadinessScore,
+  getTravelStyleProfile,
 } from "./insights";
 
 const COLORS = {
@@ -823,6 +824,7 @@ function SnapshotPage({
   const rating = getAffordabilityRating(data);
   const insights = getDashboardInsights(data);
   const readiness = getReadinessScore(data);
+  const styleProfile = getTravelStyleProfile(data);
   const remainingBalance = Math.max(0, stats.totalCost - stats.totalPaid);
   const fundedPct =
     stats.totalCost > 0
@@ -1120,6 +1122,193 @@ function SnapshotPage({
           </Text>
         </View>
         <Text style={{ ...styles.body, color: ratingColor }}>{rating.blurb}</Text>
+      </View>
+
+      {/* Your Travel Style — small premium personalized card */}
+      <View
+        wrap={false}
+        style={{
+          marginBottom: 10,
+          borderRadius: 10,
+          borderWidth: 1,
+          borderColor: COLORS.borderSoft,
+          backgroundColor: COLORS.bg,
+          overflow: "hidden",
+        }}
+      >
+        {/* Header band */}
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            paddingHorizontal: 14,
+            paddingVertical: 8,
+            borderBottomWidth: 1,
+            borderBottomColor: COLORS.borderSoft,
+            backgroundColor: COLORS.panel,
+          }}
+        >
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <Text
+              style={{
+                fontFamily: "Helvetica-Bold",
+                fontSize: 9,
+                color: COLORS.primary,
+                letterSpacing: 1.5,
+              }}
+            >
+              YOUR TRAVEL STYLE
+            </Text>
+            <Text
+              style={{
+                ...styles.muted,
+                fontSize: 8.5,
+                marginLeft: 8,
+                letterSpacing: 0.4,
+              }}
+            >
+              · personalized for {data.destination}
+            </Text>
+          </View>
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 6,
+            }}
+          >
+            <Text
+              style={{
+                fontFamily: "Helvetica-Bold",
+                fontSize: 10,
+                color: COLORS.ink,
+              }}
+            >
+              {styleProfile.style}
+            </Text>
+            <Text
+              style={{
+                ...styles.pill,
+                backgroundColor: COLORS.primary,
+                color: "white",
+              }}
+            >
+              {styleProfile.tagline}
+            </Text>
+          </View>
+        </View>
+
+        {/* Body */}
+        <View style={{ padding: 14 }}>
+          <Text
+            style={{
+              ...styles.body,
+              fontSize: 10.5,
+              color: COLORS.ink,
+              lineHeight: 1.5,
+              fontStyle: "italic",
+            }}
+          >
+            "{styleProfile.blurb}"
+          </Text>
+
+          {/* Two-column save / splurge */}
+          <View style={{ flexDirection: "row", gap: 10, marginTop: 10 }}>
+            <View
+              style={{
+                flex: 1,
+                borderLeftWidth: 2,
+                borderLeftColor: COLORS.green,
+                paddingLeft: 8,
+              }}
+            >
+              <Text
+                style={{
+                  fontFamily: "Helvetica-Bold",
+                  fontSize: 8,
+                  color: COLORS.greenDeep ?? COLORS.green,
+                  letterSpacing: 1,
+                }}
+              >
+                SAVE ON
+              </Text>
+              <Text
+                style={{
+                  fontFamily: "Helvetica-Bold",
+                  fontSize: 10,
+                  color: COLORS.ink,
+                  marginTop: 2,
+                }}
+              >
+                {styleProfile.saveOn.label}
+              </Text>
+              <Text style={{ ...styles.body, fontSize: 9, marginTop: 2 }}>
+                {styleProfile.saveOn.note}
+              </Text>
+            </View>
+            <View
+              style={{
+                flex: 1,
+                borderLeftWidth: 2,
+                borderLeftColor: COLORS.primary,
+                paddingLeft: 8,
+              }}
+            >
+              <Text
+                style={{
+                  fontFamily: "Helvetica-Bold",
+                  fontSize: 8,
+                  color: COLORS.primary,
+                  letterSpacing: 1,
+                }}
+              >
+                SPLURGE ON
+              </Text>
+              <Text
+                style={{
+                  fontFamily: "Helvetica-Bold",
+                  fontSize: 10,
+                  color: COLORS.ink,
+                  marginTop: 2,
+                }}
+              >
+                {styleProfile.splurgeOn.label}
+              </Text>
+              <Text style={{ ...styles.body, fontSize: 9, marginTop: 2 }}>
+                {styleProfile.splurgeOn.note}
+              </Text>
+            </View>
+          </View>
+
+          {/* Recommended behavior */}
+          <View
+            style={{
+              marginTop: 10,
+              paddingTop: 8,
+              borderTopWidth: 1,
+              borderTopColor: COLORS.borderSoft,
+              flexDirection: "row",
+              alignItems: "flex-start",
+            }}
+          >
+            <Text
+              style={{
+                fontFamily: "Helvetica-Bold",
+                fontSize: 8,
+                color: COLORS.mute,
+                letterSpacing: 1,
+                width: 88,
+                marginTop: 1,
+              }}
+            >
+              RECOMMENDED
+            </Text>
+            <Text style={{ ...styles.body, flex: 1, fontSize: 9.5 }}>
+              {styleProfile.behavior}
+            </Text>
+          </View>
+        </View>
       </View>
 
       {/* Insights */}

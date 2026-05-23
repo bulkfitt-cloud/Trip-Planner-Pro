@@ -201,6 +201,80 @@ export function getReadinessScore(data: TripFormData): ReadinessScore {
   };
 }
 
+export type TravelStyleProfile = {
+  style: "Budget" | "Balanced" | "Luxury";
+  tagline: string;       // short status line (e.g. "Frugal & Flexible")
+  blurb: string;         // 1–2 sentence personalized summary
+  saveOn: { label: string; note: string };
+  splurgeOn: { label: string; note: string };
+  behavior: string;      // AI-assistant-style spending recommendation
+};
+
+export function getTravelStyleProfile(data: TripFormData): TravelStyleProfile {
+  const stats = calculateTripFinances(data);
+  const sorted = [...stats.expenseCategories].sort((a, b) => b.value - a.value);
+  const top = sorted[0]?.name ?? "your largest category";
+  const flexible = sorted.filter((c) =>
+    ["Food", "Transportation", "Activities", "Shopping & Misc"].includes(c.name),
+  );
+  const topFlexible = flexible[0]?.name ?? "Activities";
+  const travelerLabel =
+    data.travelers === 1 ? "as a solo traveler" : `for ${data.travelers} travelers`;
+
+  if (data.budgetStyle === "Budget") {
+    return {
+      style: "Budget",
+      tagline: "Frugal & Flexible",
+      blurb: `You're prioritizing affordability for your ${data.destination} trip — flexible lodging, local food, and low-cost activities ${travelerLabel}.`,
+      saveOn: {
+        label: "Lodging",
+        note: "Hostels, guesthouses, or shared rentals can cut your single largest variable. Mid-week stays and outskirts neighborhoods stretch each dollar further.",
+      },
+      splurgeOn: {
+        label: "One signature experience",
+        note: `Set aside a modest splurge in ${topFlexible.toLowerCase()} for a single unforgettable moment — the story you'll retell long after the receipts are gone.`,
+      },
+      behavior:
+        "Track daily spending in a simple notes app, lean on street food and public transit, and pre-book free or low-cost activities to keep the trip light and spontaneous.",
+    };
+  }
+
+  if (data.budgetStyle === "Luxury") {
+    return {
+      style: "Luxury",
+      tagline: "Curated & Comfortable",
+      blurb: `You're prioritizing premium stays, convenience, and curated experiences in ${data.destination} ${travelerLabel} — quality over quantity is the operating principle.`,
+      saveOn: {
+        label: "Shopping & Misc",
+        note: "Trim discretionary shopping and impulse extras — the experience is the souvenir. Bundling tours and pre-paid transfers also keeps surprise fees off the bill.",
+      },
+      splurgeOn: {
+        label: top,
+        note: `Your highest spend (${top.toLowerCase()}) is exactly where the upgrades pay off — private guides, premium seating, and signature dining will define the trip.`,
+      },
+      behavior:
+        "Pre-book everything that matters, use a premium travel card for protections and points, and reserve a daily concierge buffer for spontaneous upgrades.",
+    };
+  }
+
+  // Balanced (default)
+  return {
+    style: "Balanced",
+    tagline: "Comfort with Intent",
+    blurb: `You're balancing comfort with smart spending on your ${data.destination} trip ${travelerLabel} — leaving room for memorable experiences without overextending.`,
+    saveOn: {
+      label: topFlexible,
+      note: `${topFlexible} is your largest flexible category — mixing a few self-catered meals or transit passes here frees budget for the moments that count.`,
+    },
+    splurgeOn: {
+      label: "Activities",
+      note: "Pick one or two standout experiences — a guided tour, a signature dinner, or a day trip — and protect that budget line from compromise.",
+    },
+    behavior:
+      "Review spending every few days, mix premium and local options, and keep a small reserve for the unplanned discovery that makes a trip memorable.",
+  };
+}
+
 export function getDashboardInsights(data: TripFormData): string[] {
   const stats = calculateTripFinances(data);
   const insights: string[] = [];

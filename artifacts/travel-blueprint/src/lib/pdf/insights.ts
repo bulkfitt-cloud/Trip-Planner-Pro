@@ -19,13 +19,25 @@ export function getAffordabilityRating(
   data: TripFormData,
 ): AffordabilityRating {
   const stats = calculateTripFinances(data);
-  if (stats.realityCheck === "funded" || stats.realityCheck === "affordable") {
+  const incomeContext =
+    stats.incomePercent !== null
+      ? ` That's ${stats.incomePercent.toFixed(1)}% of your reported monthly income.`
+      : "";
+
+  if (stats.realityCheck === "funded") {
+    return {
+      level: "affordable",
+      label: "Fully Funded",
+      icon: "OK",
+      blurb: `You've already saved enough for your ${data.destination} trip. Just stay on top of bookings and you're set.`,
+    };
+  }
+  if (stats.realityCheck === "affordable") {
     return {
       level: "affordable",
       label: "Affordable",
       icon: "OK",
-      blurb:
-        "Your trip appears financially manageable if savings stay consistent.",
+      blurb: `Saving ${fmtMoney(stats.monthlySavings)}/mo to fund your ${data.destination} trip looks comfortable.${incomeContext}`,
     };
   }
   if (stats.realityCheck === "stretch") {
@@ -33,48 +45,76 @@ export function getAffordabilityRating(
       level: "stretch",
       label: "Stretch Budget",
       icon: "!",
-      blurb:
-        "This trip is within reach but will require disciplined saving and a few trade-offs.",
+      blurb: `Saving ${fmtMoney(stats.monthlySavings)}/mo is achievable but will take discipline — you may want to trim a category or push the date.${incomeContext}`,
     };
   }
   return {
     level: "high_risk",
-    label: "High Risk",
+    label: "High Pressure",
     icon: "!!",
-    blurb:
-      "This trip is ambitious for your timeline. Consider extending the date or trimming costs.",
+    blurb: `Saving ${fmtMoney(stats.monthlySavings)}/mo is a significant lift for your timeline. Consider extending your trip date or cutting costs.${incomeContext}`,
   };
 }
 
 export function getDashboardInsights(data: TripFormData): string[] {
   const stats = calculateTripFinances(data);
   const insights: string[] = [];
+  const travelerLabel =
+    data.travelers === 1 ? "1 traveler" : `${data.travelers} travelers`;
 
-  // Largest expense
+  // Largest expense — destination-aware
   const sorted = [...stats.expenseCategories].sort((a, b) => b.value - a.value);
   if (sorted[0]) {
-    insights.push(`${sorted[0].name} is your highest expense category.`);
+    const pct = Math.round((sorted[0].value / (stats.baseCost || 1)) * 100);
+    insights.push(
+      `${sorted[0].name} is your largest expense for this ${data.destination} trip at ${fmtMoney(sorted[0].value)} (${pct}% of base cost).`,
+    );
+  }
+
+  // Already-paid progress
+  if (stats.totalPaid > 0) {
+    const paidPct = Math.round((stats.totalPaid / stats.totalCost) * 100);
+    insights.push(
+      `You've already paid ${fmtMoney(stats.totalPaid)} (${paidPct}%) to vendors — that's locked in and off your savings goal.`,
+    );
   }
 
   // Buffer health
   if (data.emergencyBuffer >= 10) {
-    insights.push("Your emergency buffer is healthy for this trip.");
-  } else if (data.emergencyBuffer > 0) {
     insights.push(
-      `A ${data.emergencyBuffer}% buffer is lean — consider 10–15% for unexpected costs.`,
+      `Your ${data.emergencyBuffer}% emergency buffer adds ${fmtMoney(stats.bufferAmount)} — healthy padding for this trip.`,
+    );
+  } else if (data.emergencyBuffer > 0) {
+    const suggested = Math.round(stats.baseCost * 0.1);
+    insights.push(
+      `Your ${data.emergencyBuffer}% buffer (${fmtMoney(stats.bufferAmount)}) is lean — a 10% buffer on your ${data.destination} trip would be ${fmtMoney(suggested)}.`,
     );
   } else {
+    const suggested = Math.round(stats.baseCost * 0.1);
     insights.push(
-      "Consider adding an emergency buffer of 10–15% for unexpected costs.",
+      `No emergency buffer set — adding 10% to your ${data.destination} trip would be ${fmtMoney(suggested)}.`,
     );
   }
 
-  // Funded status
+  // Funded status / pace
   if (stats.remainingNeeded <= 0) {
-    insights.push("You've already saved enough to cover this trip — well done.");
+    insights.push(
+      `You've already saved enough to cover this trip for ${travelerLabel}. You're ready to book.`,
+    );
   } else if (stats.monthsUntil > 0) {
     insights.push(
-      `Stay on pace by setting aside ${fmtMoney(stats.monthlySavings)} each month.`,
+      `With ${stats.monthsUntil} ${stats.monthsUntil === 1 ? "month" : "months"} until departure, setting aside ${fmtMoney(stats.monthlySavings)} each month keeps you on pace.`,
+    );
+  } else {
+    insights.push(
+      `Departure is within the month — focus the final ${fmtMoney(stats.remainingNeeded)} on top-priority bookings first.`,
+    );
+  }
+
+  // Income context when available
+  if (stats.incomePercent !== null && data.monthlyIncome) {
+    insights.push(
+      `Your monthly savings goal is ${stats.incomePercent.toFixed(1)}% of your reported ${fmtMoney(data.monthlyIncome)}/mo income.`,
     );
   }
 
@@ -146,8 +186,8 @@ export function getTimelineSteps(data: TripFormData): TimelineStep[] {
     date: stats.flightDeadline,
     label: flightsPaid ? "Flights booked" : "Book flights",
     detail: flightsPaid
-      ? "Flights are paid. Nothing left to do here."
-      : "Prices are typically lowest 2–4 months out.",
+      ? `Flights are paid (${fmtMoney(data.flightPaid)}). Nothing left to do here.`
+      : `Estimated flight cost: ${fmtMoney(stats.costs.flights)}. Set fare alerts and book when you see a good price.`,
     status: flightsPaid ? "done" : "upcoming",
   });
 
@@ -157,8 +197,8 @@ export function getTimelineSteps(data: TripFormData): TimelineStep[] {
     date: stats.hotelDeadline,
     label: lodgingPaid ? "Lodging booked" : "Reserve lodging",
     detail: lodgingPaid
-      ? "Lodging is paid. Nothing left to do here."
-      : "Lock in your hotels, rentals, or hostels.",
+      ? `Lodging is paid (${fmtMoney(data.lodgingPaid)}). Nothing left to do here.`
+      : `Estimated lodging: ${fmtMoney(stats.costs.lodging)} across ${data.tripLength} nights. Lock in hotels, rentals, or hostels.`,
     status: lodgingPaid ? "done" : "upcoming",
   });
 
@@ -332,7 +372,7 @@ export function getDailySpendingGuide(data: TripFormData) {
   }
   if (activities > 0) {
     tips.push(
-      `Pre-book major activities online — often 10–20% cheaper than walk-up pricing.`,
+      `Pre-book major activities online — your ${fmtMoney(activities)}/day activity budget goes further with advance pricing.`,
     );
   }
   tips.push("Track spending daily so a single splurge doesn't blow the budget.");

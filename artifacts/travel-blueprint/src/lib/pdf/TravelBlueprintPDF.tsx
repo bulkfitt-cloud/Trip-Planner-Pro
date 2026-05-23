@@ -390,6 +390,23 @@ function Checkbox({ checked }: { checked?: boolean }) {
   );
 }
 
+function CheckIcon({ color, size = 10 }: { color: string; size?: number }) {
+  // Inline SVG checkmark — works without relying on font glyph support.
+  const s = size;
+  return (
+    <Svg width={s} height={s}>
+      <Path
+        d={`M ${s * 0.18} ${s * 0.55} L ${s * 0.42} ${s * 0.78} L ${s * 0.85} ${s * 0.25}`}
+        stroke={color}
+        strokeWidth={1.6}
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // PAGES
 // ─────────────────────────────────────────────────────────────────────────────
@@ -560,9 +577,11 @@ function SnapshotPage({
       <PageHeader pageNum={pageNum} total={total} />
 
       <Text style={styles.sectionLabel}>Page 1 · Trip Snapshot</Text>
-      <Text style={styles.h1}>Your trip at a glance</Text>
+      <Text style={styles.h1}>{data.destination} at a glance</Text>
       <Text style={{ ...styles.muted, marginBottom: 18 }}>
-        A complete view of your trip's budget, savings, and affordability.
+        {data.tripLength} days · {data.travelers}{" "}
+        {data.travelers === 1 ? "traveler" : "travelers"} ({data.tripType}) ·{" "}
+        {data.budgetStyle} style · departs {format(data.startDate, "MMM d, yyyy")}
       </Text>
 
       {/* Top row: circular progress + key totals */}
@@ -696,7 +715,9 @@ function ExpensePage({
       <Text style={styles.sectionLabel}>Page 2 · Expense Breakdown</Text>
       <Text style={styles.h1}>Where every dollar goes</Text>
       <Text style={{ ...styles.muted, marginBottom: 18 }}>
-        A full breakdown of your trip costs across all categories.
+        Calculated from your inputs for {data.travelers}{" "}
+        {data.travelers === 1 ? "traveler" : "travelers"} across{" "}
+        {data.tripLength} days in {data.destination}.
       </Text>
 
       {/* Chart + Legend */}
@@ -770,50 +791,87 @@ function ExpensePage({
           const pct = (cat.value / totalBase) * 100;
           const perPerson = cat.value / Math.max(1, data.travelers);
           const paid = paidByCategory[cat.name] ?? 0;
+          const fullyPaid = cat.value > 0 && paid >= cat.value;
           return (
             <View
               key={cat.name}
               style={{
-                flexDirection: "row",
                 paddingVertical: 9,
                 paddingHorizontal: 12,
                 borderBottomWidth: i === stats.expenseCategories.length - 1 ? 0 : 1,
                 borderBottomColor: COLORS.borderSoft,
-                alignItems: "center",
               }}
             >
-              <View style={{ flexDirection: "row", flex: 2.2, alignItems: "center" }}>
-                <View
-                  style={{
-                    width: 8,
-                    height: 8,
-                    borderRadius: 2,
-                    backgroundColor: cat.color,
-                    marginRight: 8,
-                  }}
-                />
-                <Text style={{ ...styles.body }}>{cat.name}</Text>
-              </View>
-              <Text style={{ ...styles.body, flex: 1.5, textAlign: "right", fontFamily: "Helvetica-Bold" }}>
-                {fmt(cat.value)}
-              </Text>
-              {data.travelers > 1 && (
-                <Text style={{ ...styles.body, flex: 1.2, textAlign: "right" }}>
-                  {fmt(perPerson)}
+              <View style={{ flexDirection: "row", alignItems: "center" }}>
+                <View style={{ flexDirection: "row", flex: 2.2, alignItems: "center" }}>
+                  <View
+                    style={{
+                      width: 8,
+                      height: 8,
+                      borderRadius: 2,
+                      backgroundColor: cat.color,
+                      marginRight: 8,
+                    }}
+                  />
+                  <Text style={{ ...styles.body }}>{cat.name}</Text>
+                  {fullyPaid && (
+                    <View
+                      style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        marginLeft: 6,
+                        backgroundColor: COLORS.greenSoft,
+                        paddingHorizontal: 5,
+                        paddingVertical: 1,
+                        borderRadius: 4,
+                      }}
+                    >
+                      <CheckIcon color={COLORS.green} size={8} />
+                      <Text
+                        style={{
+                          fontSize: 7,
+                          fontFamily: "Helvetica-Bold",
+                          color: COLORS.green,
+                          marginLeft: 3,
+                        }}
+                      >
+                        BOOKED
+                      </Text>
+                    </View>
+                  )}
+                </View>
+                <Text style={{ ...styles.body, flex: 1.5, textAlign: "right", fontFamily: "Helvetica-Bold" }}>
+                  {fmt(cat.value)}
                 </Text>
-              )}
+                {data.travelers > 1 && (
+                  <Text style={{ ...styles.body, flex: 1.2, textAlign: "right" }}>
+                    {fmt(perPerson)}
+                  </Text>
+                )}
+                <Text
+                  style={{
+                    ...styles.body,
+                    flex: 1.2,
+                    textAlign: "right",
+                    color: paid > 0 ? COLORS.green : COLORS.mute,
+                    fontFamily: paid > 0 ? "Helvetica-Bold" : "Helvetica",
+                  }}
+                >
+                  {paid > 0 ? fmt(paid) : "—"}
+                </Text>
+                <Text style={{ ...styles.body, flex: 0.8, textAlign: "right" }}>{pct.toFixed(0)}%</Text>
+              </View>
+              {/* Formula row — shows the exact user inputs that produced this number */}
               <Text
                 style={{
-                  ...styles.body,
-                  flex: 1.2,
-                  textAlign: "right",
-                  color: paid > 0 ? COLORS.green : COLORS.mute,
-                  fontFamily: paid > 0 ? "Helvetica-Bold" : "Helvetica",
+                  fontSize: 8,
+                  color: COLORS.mute,
+                  marginTop: 3,
+                  marginLeft: 16,
                 }}
               >
-                {paid > 0 ? fmt(paid) : "—"}
+                {cat.formula}
               </Text>
-              <Text style={{ ...styles.body, flex: 0.8, textAlign: "right" }}>{pct.toFixed(0)}%</Text>
             </View>
           );
         })}
@@ -882,9 +940,10 @@ function TimelinePage({
     <Page size="A4" style={styles.page}>
       <PageHeader pageNum={pageNum} total={total} />
       <Text style={styles.sectionLabel}>Page 3 · Booking & Savings Timeline</Text>
-      <Text style={styles.h1}>Your path to departure</Text>
+      <Text style={styles.h1}>Your path to {data.destination}</Text>
       <Text style={{ ...styles.muted, marginBottom: 18 }}>
-        Recommended booking deadlines, savings checkpoints, and payment reminders.
+        Personalized deadlines and savings checkpoints based on your{" "}
+        {format(data.startDate, "MMM d, yyyy")} departure.
       </Text>
 
       <View style={{ paddingLeft: 4 }}>
@@ -927,16 +986,42 @@ function TimelinePage({
                 }}
               >
                 <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-                  <Text
-                    style={{
-                      fontFamily: "Helvetica-Bold",
-                      fontSize: 11,
-                      color: isDone ? COLORS.green : COLORS.ink,
-                    }}
-                  >
-                    {step.label}
-                    {isDone ? "  (done)" : ""}
-                  </Text>
+                  <View style={{ flexDirection: "row", alignItems: "center", flex: 1 }}>
+                    <Text
+                      style={{
+                        fontFamily: "Helvetica-Bold",
+                        fontSize: 11,
+                        color: isDone ? COLORS.green : COLORS.ink,
+                      }}
+                    >
+                      {step.label}
+                    </Text>
+                    {isDone && (
+                      <View
+                        style={{
+                          flexDirection: "row",
+                          alignItems: "center",
+                          marginLeft: 6,
+                          backgroundColor: COLORS.greenSoft,
+                          paddingHorizontal: 5,
+                          paddingVertical: 1,
+                          borderRadius: 4,
+                        }}
+                      >
+                        <CheckIcon color={COLORS.green} size={8} />
+                        <Text
+                          style={{
+                            fontSize: 7,
+                            fontFamily: "Helvetica-Bold",
+                            color: COLORS.green,
+                            marginLeft: 3,
+                          }}
+                        >
+                          BOOKED
+                        </Text>
+                      </View>
+                    )}
+                  </View>
                   <Text style={styles.muted}>
                     {step.date ? format(step.date, "MMM d, yyyy") : ""}
                   </Text>
@@ -998,7 +1083,10 @@ function ChecklistPage({
       <Text style={styles.sectionLabel}>Page 4 · Preparation Checklist</Text>
       <Text style={styles.h1}>Everything you need to pack & plan</Text>
       <Text style={{ ...styles.muted, marginBottom: 14 }}>
-        Personalized for a {data.tripLength}-day {data.tripType.toLowerCase()} trip to {data.destination}.
+        Tailored for {data.travelers}{" "}
+        {data.travelers === 1 ? "traveler" : "travelers"} on a{" "}
+        {data.tripLength}-day {data.tripType.toLowerCase()} trip to{" "}
+        {data.destination} departing {format(data.startDate, "MMM d, yyyy")}.
       </Text>
 
       <View style={{ flexDirection: "row", gap: 12 }}>
@@ -1036,9 +1124,11 @@ function DailyGuidePage({
     <Page size="A4" style={styles.page}>
       <PageHeader pageNum={pageNum} total={total} />
       <Text style={styles.sectionLabel}>Page 5 · Daily Spending Guide</Text>
-      <Text style={styles.h1}>How much to spend each day</Text>
+      <Text style={styles.h1}>How much to spend each day in {data.destination}</Text>
       <Text style={{ ...styles.muted, marginBottom: 18 }}>
-        Daily targets to keep your trip on budget without sacrificing experience.
+        Daily targets for {data.travelers}{" "}
+        {data.travelers === 1 ? "traveler" : "travelers"} across your{" "}
+        {data.tripLength}-day trip, derived from your category budgets.
       </Text>
 
       {/* Totals row */}

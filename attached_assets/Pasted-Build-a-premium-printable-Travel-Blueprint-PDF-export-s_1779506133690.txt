@@ -1,0 +1,221 @@
+Build a premium printable “Travel Blueprint PDF” export system with a clean modern travel-planner aesthetic.
+
+DESIGN STYLE:
+The PDF should feel like a premium travel planner mixed with a modern budgeting dashboard.
+Use:
+
+* clean white background
+* soft accent colors based on destination/trip type
+* modern rounded cards/sections
+* bold headers
+* clean spacing
+* minimal but visually polished design
+* mobile-friendly PDF layout
+* elegant icons for categories (food, flights, lodging, transportation, etc.)
+* subtle travel-themed visuals
+* charts/graphs where appropriate
+* readable typography
+* exportable and printable format
+
+The PDF should NOT feel like a spreadsheet or tax document.
+It should feel exciting, organized, and premium.
+
+PDF STRUCTURE:
+
+PAGE 1 — COVER PAGE
+Include:
+
+* App logo/name
+* “Personalized Travel Blueprint”
+* Destination name
+* Trip dates
+* Number of travelers
+* Trip type (solo, couple, friends, family)
+* Generated date
+* Optional destination icon/illustration
+* Subtitle:
+  “Your personalized travel budgeting and preparation plan.”
+
+Footer:
+“Generated with TravelPal”
+
+---
+
+PAGE 2 — TRIP SNAPSHOT DASHBOARD
+
+Display these inside clean summary cards:
+
+* Total Trip Cost
+* Already Paid
+* Remaining Balance
+* Left to Save
+* Monthly Savings Goal
+* Weekly Savings Goal
+* Daily Savings Goal
+* Affordability Rating
+* Emergency Buffer
+
+Include:
+
+* circular progress visualization
+* affordability indicator:
+
+  * Affordable ✅
+  * Stretch Budget ⚠️
+  * High Risk 🚨
+
+Add short intelligent insight text:
+Examples:
+
+* “Your trip appears financially manageable if savings stay consistent.”
+* “Lodging is your highest expense category.”
+* “Your emergency buffer is healthy for this trip.”
+
+---
+
+PAGE 3 — EXPENSE BREAKDOWN
+
+Create:
+
+* pie chart or clean visual graph
+* categorized expense table
+
+Categories:
+
+* Flights
+* Lodging
+* Food & Dining
+* Transportation
+* Activities
+* Shopping/Misc
+* Emergency Buffer
+
+Also show:
+
+* percentage of total trip cost
+* per-person totals if applicable
+* already-paid indicators
+
+Add intelligent insights like:
+
+* “Food spending is moderate for a 10-day Italy trip.”
+* “Transportation costs are higher than average.”
+
+---
+
+PAGE 4 — BOOKING & SAVINGS TIMELINE
+
+Create a clean vertical timeline showing:
+
+* recommended booking deadlines
+* savings checkpoints
+* payment reminders
+
+Examples:
+
+* Flights booked ✅
+* Reserve lodging by July 10
+* Save first $1,000 by June 15
+* Purchase attraction tickets by August 1
+
+Only show future tasks for unpaid categories.
+If something is already paid:
+show completed status with green checkmark.
+
+---
+
+PAGE 5 — PERSONALIZED PREPARATION CHECKLIST
+
+Generate checklist dynamically based on:
+
+* destination
+* trip type
+* trip length
+* season
+
+Example sections:
+
+* Documents
+* Packing Essentials
+* Transportation Prep
+* Financial Prep
+* Health & Safety
+* Technology
+* Reservations
+
+Examples:
+
+* Passport
+* Portable charger
+* International phone plan
+* Walking shoes
+* Train tickets
+* Emergency contacts
+* Medication
+* Adapters/converters
+
+Use clean checkbox styling.
+
+---
+
+PAGE 6 — DAILY SPENDING GUIDE
+
+Generate suggested daily targets:
+
+* Food/day
+* Transportation/day
+* Activities/day
+* Shopping/day
+
+Also include:
+
+* estimated total daily spending
+* money-saving recommendations
+* local budgeting tips
+
+Example:
+“To stay within budget, try keeping food spending under $60/day.”
+
+---
+
+PAGE 7 — FINAL TRIP SUMMARY
+
+Generate a polished summary section that feels motivational and actionable.
+
+Example:
+“You are planning a 10-day Italy trip for 2 travelers. Your estimated remaining balance is $4,290. Based on your timeline, saving approximately $1,430/month will keep your trip financially on track.”
+
+Include:
+
+* final checklist reminder
+* emergency fund reminder
+* motivational closing statement
+
+Footer:
+“Generated with TravelPal”
+
+---
+
+FREE VS PREMIUM LOGIC
+
+FREE USERS:
+
+* can generate/export ONE free Travel Blueprint PDF
+
+After first export:
+
+* lock additional exports
+* show premium upgrade screen
+
+PREMIUM USERS:
+
+* unlimited exports
+* unlimited trips
+* saved travel history
+* future premium features
+
+After free export is used, display:
+“You’ve already used your free Travel Blueprint. Upgrade to Premium for unlimited trip planning and exports.”
+
+IMPORTANT:
+The exported PDF should feel premium enough that users would WANT to print it, save it, share it, or use it again for future trips.

@@ -25,6 +25,7 @@ import {
   generatePrepChecklist,
   getDailySpendingGuide,
   getFinalSummary,
+  getReadinessScore,
 } from "./insights";
 
 const COLORS = {
@@ -821,11 +822,37 @@ function SnapshotPage({
   const stats = calculateTripFinances(data);
   const rating = getAffordabilityRating(data);
   const insights = getDashboardInsights(data);
+  const readiness = getReadinessScore(data);
   const remainingBalance = Math.max(0, stats.totalCost - stats.totalPaid);
   const fundedPct =
     stats.totalCost > 0
       ? ((data.amountSaved + stats.totalPaid) / stats.totalCost) * 100
       : 0;
+
+  const readinessColor =
+    readiness.level === "on_track"
+      ? COLORS.green
+      : readiness.level === "getting_there"
+        ? COLORS.teal
+        : readiness.level === "tight"
+          ? COLORS.amber
+          : COLORS.red;
+  const readinessDeep =
+    readiness.level === "on_track"
+      ? COLORS.greenDeep
+      : readiness.level === "getting_there"
+        ? COLORS.teal
+        : readiness.level === "tight"
+          ? COLORS.amberDeep
+          : COLORS.redDeep;
+  const readinessSoft =
+    readiness.level === "on_track"
+      ? COLORS.greenSoft
+      : readiness.level === "getting_there"
+        ? "#E3EEEE"
+        : readiness.level === "tight"
+          ? COLORS.amberSoft
+          : COLORS.redSoft;
 
   const ratingColor =
     rating.level === "affordable"
@@ -900,6 +927,171 @@ function SnapshotPage({
             value={fmt(stats.bufferAmount)}
             small
           />
+        </View>
+      </View>
+
+      {/* Trip Readiness Score — premium dashboard card */}
+      <View
+        wrap={false}
+        style={{
+          marginBottom: 10,
+          borderRadius: 10,
+          borderWidth: 1,
+          borderColor: readinessColor,
+          backgroundColor: COLORS.bg,
+          overflow: "hidden",
+        }}
+      >
+        {/* Accent band */}
+        <View
+          style={{
+            backgroundColor: readinessSoft,
+            paddingHorizontal: 14,
+            paddingVertical: 8,
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            borderBottomWidth: 1,
+            borderBottomColor: readinessColor,
+          }}
+        >
+          <Text
+            style={{
+              fontFamily: "Helvetica-Bold",
+              fontSize: 9,
+              color: readinessDeep,
+              letterSpacing: 1.5,
+            }}
+          >
+            TRIP READINESS SCORE
+          </Text>
+          <View
+            style={{
+              backgroundColor: readinessColor,
+              paddingHorizontal: 8,
+              paddingVertical: 3,
+              borderRadius: 999,
+            }}
+          >
+            <Text
+              style={{
+                fontFamily: "Helvetica-Bold",
+                fontSize: 8,
+                color: "white",
+                letterSpacing: 0.8,
+              }}
+            >
+              {readiness.label.toUpperCase()}
+            </Text>
+          </View>
+        </View>
+
+        {/* Body — split: big score left, content right */}
+        <View style={{ flexDirection: "row", padding: 14 }}>
+          {/* Left: score + ring */}
+          <View
+            style={{
+              width: 110,
+              alignItems: "center",
+              justifyContent: "center",
+              paddingRight: 14,
+              borderRightWidth: 1,
+              borderRightColor: COLORS.borderSoft,
+            }}
+          >
+            <CircularProgress
+              pct={readiness.score}
+              value={`${readiness.score}%`}
+              label="Readiness"
+              color={readinessColor}
+              size={92}
+            />
+          </View>
+
+          {/* Right: blurb + bullets */}
+          <View style={{ flex: 1, paddingLeft: 14 }}>
+            <Text
+              style={{
+                ...styles.body,
+                fontSize: 10.5,
+                color: COLORS.ink,
+                lineHeight: 1.5,
+              }}
+            >
+              {readiness.blurb}
+            </Text>
+            <View style={{ marginTop: 8 }}>
+              {readiness.bullets.map((b, i) => (
+                <View
+                  key={i}
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "flex-start",
+                    marginTop: i === 0 ? 0 : 4,
+                  }}
+                >
+                  <View
+                    style={{
+                      width: 4,
+                      height: 4,
+                      borderRadius: 2,
+                      backgroundColor: readinessColor,
+                      marginTop: 5,
+                      marginRight: 7,
+                    }}
+                  />
+                  <Text style={{ ...styles.body, flex: 1, fontSize: 9.5 }}>{b}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        </View>
+
+        {/* Score breakdown footer */}
+        <View
+          style={{
+            flexDirection: "row",
+            backgroundColor: COLORS.panel,
+            borderTopWidth: 1,
+            borderTopColor: COLORS.borderSoft,
+            paddingHorizontal: 14,
+            paddingVertical: 6,
+            justifyContent: "space-between",
+          }}
+        >
+          {[
+            { l: "Savings", v: readiness.breakdown.savings, max: 35 },
+            { l: "Paid", v: readiness.breakdown.paid, max: 10 },
+            { l: "Buffer", v: readiness.breakdown.buffer, max: 15 },
+            { l: "Afford.", v: readiness.breakdown.affordability, max: 20 },
+            { l: "Timeline", v: readiness.breakdown.timeline, max: 20 },
+          ].map((seg) => (
+            <View key={seg.l} style={{ alignItems: "center" }}>
+              <Text
+                style={{
+                  fontFamily: "Helvetica-Bold",
+                  fontSize: 7.5,
+                  color: COLORS.mute,
+                  letterSpacing: 0.6,
+                }}
+              >
+                {seg.l.toUpperCase()}
+              </Text>
+              <Text
+                style={{
+                  fontFamily: "Helvetica-Bold",
+                  fontSize: 9,
+                  color: COLORS.ink,
+                  marginTop: 1,
+                }}
+              >
+                {Math.round(seg.v)}
+                <Text style={{ color: COLORS.mute, fontFamily: "Helvetica" }}>
+                  /{seg.max}
+                </Text>
+              </Text>
+            </View>
+          ))}
         </View>
       </View>
 

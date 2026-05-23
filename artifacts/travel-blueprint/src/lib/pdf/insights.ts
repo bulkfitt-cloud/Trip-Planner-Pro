@@ -56,6 +56,151 @@ export function getAffordabilityRating(
   };
 }
 
+export type ReadinessLevel = "on_track" | "getting_there" | "tight" | "high_pressure";
+
+export type ReadinessScore = {
+  score: number; // 0–100
+  level: ReadinessLevel;
+  label: string; // "On Track" | "Getting There" | "Tight Timeline" | "High Pressure"
+  blurb: string;
+  bullets: string[];
+  breakdown: {
+    savings: number;   // out of 35
+    paid: number;      // out of 10
+    buffer: number;    // out of 15
+    affordability: number; // out of 20
+    timeline: number;  // out of 20
+  };
+};
+
+export function getReadinessScore(data: TripFormData): ReadinessScore {
+  const stats = calculateTripFinances(data);
+  const rating = getAffordabilityRating(data);
+
+  // --- Component scores (sum to 100) ---
+  // 1. Savings progress (35) — funded percentage from saved + paid
+  const fundedPct =
+    stats.totalCost > 0
+      ? ((data.amountSaved + stats.totalPaid) / stats.totalCost) * 100
+      : 100;
+  const savings = Math.round(Math.min(100, fundedPct) * 0.35 * 10) / 10;
+
+  // 2. Already-paid (10) — vendor-locked money is high confidence
+  const paidPct =
+    stats.totalCost > 0 ? (stats.totalPaid / stats.totalCost) * 100 : 0;
+  const paid = Math.round(Math.min(100, paidPct) * 0.10 * 10) / 10;
+
+  // 3. Emergency buffer (15) — 10%+ is healthy, scales linearly below
+  const buffer = Math.min(15, Math.max(0, (data.emergencyBuffer / 10) * 15));
+
+  // 4. Affordability rating (20)
+  const affordability =
+    rating.level === "affordable" ? 20 : rating.level === "stretch" ? 12 : 4;
+
+  // 5. Timeline pressure (20) — months runway vs what's left to save
+  let timeline = 20;
+  if (stats.remainingNeeded > 0) {
+    if (stats.monthsUntil === 0) {
+      timeline = 0;
+    } else if (stats.incomePercent !== null) {
+      // Lower is better: <=10% of income = full, 30%+ = 0
+      const p = stats.incomePercent;
+      timeline = Math.max(0, Math.min(20, 20 - ((p - 10) / 20) * 20));
+    } else {
+      // Fall back to raw runway
+      if (stats.monthsUntil >= 12) timeline = 20;
+      else if (stats.monthsUntil >= 6) timeline = 15;
+      else if (stats.monthsUntil >= 3) timeline = 10;
+      else if (stats.monthsUntil >= 1) timeline = 5;
+      else timeline = 0;
+    }
+  }
+
+  const score = Math.round(savings + paid + buffer + affordability + timeline);
+
+  let level: ReadinessLevel;
+  let label: string;
+  if (score >= 80) {
+    level = "on_track";
+    label = "On Track";
+  } else if (score >= 60) {
+    level = "getting_there";
+    label = "Getting There";
+  } else if (score >= 40) {
+    level = "tight";
+    label = "Tight Timeline";
+  } else {
+    level = "high_pressure";
+    label = "High Pressure";
+  }
+
+  // --- Personalized blurb ---
+  const monthsLabel =
+    stats.monthsUntil === 0
+      ? "less than a month"
+      : `${stats.monthsUntil} ${stats.monthsUntil === 1 ? "month" : "months"}`;
+  let blurb: string;
+  if (level === "on_track") {
+    blurb =
+      stats.remainingNeeded <= 0
+        ? `Your ${data.destination} trip is fully funded with ${monthsLabel} to go — a confident, stress-free position.`
+        : `You're in a strong position for ${data.destination}: savings, buffer, and runway all line up with ${monthsLabel} until departure.`;
+  } else if (level === "getting_there") {
+    blurb = `You're close on your ${data.destination} trip — small adjustments to buffer or pace will push you into On Track territory before departure.`;
+  } else if (level === "tight") {
+    blurb = `Your ${data.destination} timeline is workable but tight. Locking in bookings early and trimming one category will give you breathing room.`;
+  } else {
+    blurb = `Your ${data.destination} plan is under real pressure. Consider extending the date, cutting a category, or raising the savings target before booking.`;
+  }
+
+  // --- 2–3 personalized insight bullets ---
+  const bullets: string[] = [];
+  const sorted = [...stats.expenseCategories].sort((a, b) => b.value - a.value);
+  if (sorted[0]) {
+    const pct = Math.round((sorted[0].value / (stats.baseCost || 1)) * 100);
+    bullets.push(
+      `${sorted[0].name} is your largest expense category at ${fmtMoney(sorted[0].value)} (${pct}% of base cost).`,
+    );
+  }
+
+  if (data.emergencyBuffer >= 10) {
+    bullets.push(
+      `Your ${data.emergencyBuffer}% emergency buffer is healthy for this trip — ${fmtMoney(stats.bufferAmount)} of padding.`,
+    );
+  } else if (data.emergencyBuffer > 0) {
+    bullets.push(
+      `Your ${data.emergencyBuffer}% emergency buffer is lean — bumping to 10% would add ${fmtMoney(Math.round(stats.baseCost * 0.1) - stats.bufferAmount)} of padding.`,
+    );
+  } else {
+    bullets.push(
+      `No emergency buffer set — a 10% cushion would add ${fmtMoney(Math.round(stats.baseCost * 0.1))} of safety.`,
+    );
+  }
+
+  if (stats.remainingNeeded <= 0) {
+    bullets.push(
+      `You've already saved enough — your remaining work is logistics, not money.`,
+    );
+  } else if (stats.monthsUntil > 0) {
+    bullets.push(
+      `Saving ${fmtMoney(stats.monthlySavings)}/month keeps you on pace through ${monthsLabel}.`,
+    );
+  } else {
+    bullets.push(
+      `Departure is within the month — prioritize the final ${fmtMoney(stats.remainingNeeded)} on must-book items first.`,
+    );
+  }
+
+  return {
+    score,
+    level,
+    label,
+    blurb,
+    bullets: bullets.slice(0, 3),
+    breakdown: { savings, paid, buffer, affordability, timeline },
+  };
+}
+
 export function getDashboardInsights(data: TripFormData): string[] {
   const stats = calculateTripFinances(data);
   const insights: string[] = [];

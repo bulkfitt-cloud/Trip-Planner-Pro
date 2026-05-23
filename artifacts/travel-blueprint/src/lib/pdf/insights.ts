@@ -406,6 +406,298 @@ export type ChecklistSection = {
   items: string[];
 };
 
+// --- Destination-aware add-ons ---
+//
+// Inspects the free-text destination and returns extra checklist items grouped
+// by section. Multiple region tags can match (e.g. "Bali, Indonesia" matches
+// both tropical and southeast_asia). Items are deduped at merge time.
+type RegionAddon = {
+  documents?: string[];
+  packing?: string[];
+  transportation?: string[];
+  financial?: string[];
+  healthSafety?: string[];
+  tech?: string[];
+  reservations?: string[];
+  cultural?: string[]; // becomes a new "Local Culture & Etiquette" section
+};
+
+const REGION_RULES: Array<{
+  match: RegExp;
+  label: string;
+  addon: RegionAddon;
+}> = [
+  {
+    label: "Japan",
+    match: /\b(japan|tokyo|kyoto|osaka|hokkaido|okinawa|kyushu|nara|hiroshima|fukuoka|sapporo|nagoya|takayama)\b/i,
+    addon: {
+      tech: [
+        "Set up eSIM or rent a pocket WiFi for reliable data",
+        "Download offline translation tools (Google Translate Japanese pack, DeepL)",
+      ],
+      financial: [
+        "Bring some local cash — many shops and shrines are cash-only",
+        "Load an IC transit card (Suica / Pasmo / ICOCA) on Apple/Google Wallet",
+      ],
+      reservations: [
+        "Reserve Shinkansen seats and JR Pass before arrival if eligible",
+      ],
+      cultural: [
+        "Review temple and shrine etiquette (bow, cleanse hands, no flash photos)",
+        "Carry a small bag for trash — public bins are rare",
+        "Learn basic phrases: arigatou, sumimasen, eki",
+        "Tipping is not customary — exceptional service is the norm",
+      ],
+    },
+  },
+  {
+    label: "South Korea",
+    match: /\b(korea|seoul|busan|jeju|incheon|gyeongju)\b/i,
+    addon: {
+      tech: [
+        "Set up eSIM or rent a pocket WiFi at Incheon",
+        "Install Naver Maps / KakaoMap — Google Maps is limited",
+      ],
+      financial: [
+        "Load a T-money transit card for subway and buses",
+      ],
+      cultural: [
+        "Use two hands when giving or receiving items",
+        "Remove shoes before entering homes and traditional restaurants",
+      ],
+    },
+  },
+  {
+    label: "China",
+    match: /\b(china|beijing|shanghai|chengdu|xi'?an|guangzhou|shenzhen|hong\s*kong)\b/i,
+    addon: {
+      tech: [
+        "Set up a reliable VPN before arrival (most Western apps are blocked)",
+        "Install WeChat and Alipay — they replace most payment and messaging apps",
+      ],
+      documents: [
+        "Confirm China visa requirements well in advance",
+      ],
+      cultural: [
+        "Carry your passport — it's required to buy train tickets and check in",
+      ],
+    },
+  },
+  {
+    label: "Europe",
+    match: /\b(europe|france|paris|nice|lyon|italy|rome|venice|florence|milan|naples|spain|barcelona|madrid|seville|valencia|germany|berlin|munich|hamburg|frankfurt|netherlands|amsterdam|rotterdam|belgium|brussels|austria|vienna|salzburg|switzerland|zurich|geneva|prague|czech|portugal|lisbon|porto|greece|athens|santorini|hungary|budapest|poland|warsaw|krakow|ireland|dublin|scotland|edinburgh|london|england|uk|united\s*kingdom|britain|wales|cardiff|croatia|zagreb|dubrovnik|slovenia|ljubljana|estonia|latvia|lithuania|malta|monaco|luxembourg|bratislava|bucharest|sofia|tallinn|riga|vilnius|brugge|bruges|sevilla)\b/i,
+    addon: {
+      documents: [
+        "Verify Schengen / ETIAS / UK ETA requirements for your nationality",
+      ],
+      transportation: [
+        "Compare rail pass options (Eurail, Interrail, country-specific passes)",
+        "Pre-book high-speed trains (TGV, AVE, Frecciarossa) for better fares",
+      ],
+      financial: [
+        "Notify your bank about international purchases",
+        "Carry a small euro/local cash stash for cafes and markets",
+        "Learn local tipping expectations (rounding up is often enough)",
+      ],
+      tech: [
+        "Confirm Type C/F (or G in UK) plug adapters",
+      ],
+      cultural: [
+        "Many shops close midday on Sundays — plan grocery runs ahead",
+      ],
+    },
+  },
+  {
+    label: "Italy",
+    match: /\b(italy|rome|venice|florence|milan|naples|sicily|amalfi|tuscany|cinque\s*terre)\b/i,
+    addon: {
+      cultural: [
+        "Validate regional train tickets at the platform machine before boarding",
+        "Many restaurants add a coperto (cover charge) — tipping is optional",
+      ],
+    },
+  },
+  {
+    label: "UK & Ireland",
+    match: /\b(london|england|britain|uk|united\s*kingdom|scotland|edinburgh|wales|cardiff|ireland|dublin|belfast)\b/i,
+    addon: {
+      tech: [
+        "UK uses Type G plugs — pack the right adapter",
+      ],
+      transportation: [
+        "Tap a contactless card on the London Underground (no separate Oyster card needed)",
+      ],
+    },
+  },
+  {
+    label: "Tropical / Beach",
+    match: /\b(hawaii|maui|oahu|kauai|honolulu|bali|denpasar|ubud|thailand|phuket|krabi|koh\s*samui|koh\s*tao|maldives|fiji|tahiti|bora\s*bora|caribbean|jamaica|bahamas|barbados|st\.?\s*lucia|aruba|cancun|cozumel|tulum|playa\s*del\s*carmen|riviera\s*maya|costa\s*rica|tamarindo|nosara|seychelles|mauritius|zanzibar|punta\s*cana|dominican|puerto\s*rico|cuba|cayman|turks|grenada|antigua|saint\s*martin|sint\s*maarten|belize|roatan)\b/i,
+    addon: {
+      packing: [
+        "Reef-safe sunscreen (zinc-based, oxybenzone-free)",
+        "Quick-dry swim and beach attire",
+        "Light rain jacket — tropical showers are common",
+      ],
+      healthSafety: [
+        "Mosquito protection (DEET or picaridin) and after-bite care",
+        "Aloe vera or after-sun lotion",
+      ],
+      cultural: [
+        "Plan around humidity — schedule heavier activities for the morning",
+      ],
+    },
+  },
+  {
+    label: "Southeast Asia",
+    match: /\b(thailand|bangkok|chiang\s*mai|vietnam|hanoi|ho\s*chi\s*minh|saigon|cambodia|siem\s*reap|angkor|laos|luang\s*prabang|indonesia|bali|jakarta|yogyakarta|philippines|manila|cebu|palawan|malaysia|kuala\s*lumpur|penang|singapore)\b/i,
+    addon: {
+      financial: [
+        "Bring crisp USD for visa-on-arrival and small exchanges",
+      ],
+      healthSafety: [
+        "Check vaccination guidance (Hep A, typhoid, Japanese encephalitis where relevant)",
+        "Pack oral rehydration salts and basic stomach meds",
+      ],
+      cultural: [
+        "Dress modestly when visiting temples — cover shoulders and knees",
+      ],
+    },
+  },
+  {
+    label: "Mexico & Central America",
+    match: /\b(mexico|mexico\s*city|cdmx|cancun|tulum|playa\s*del\s*carmen|oaxaca|guadalajara|merida|cozumel|riviera\s*maya|guatemala|belize|honduras|nicaragua|costa\s*rica|panama)\b/i,
+    addon: {
+      healthSafety: [
+        "Stick to bottled or filtered water; avoid raw produce washed in tap water",
+      ],
+      financial: [
+        "Carry small peso bills for taxis, tips, and markets",
+      ],
+    },
+  },
+  {
+    label: "Middle East",
+    match: /\b(dubai|uae|united\s*arab\s*emirates|abu\s*dhabi|qatar|doha|israel|tel\s*aviv|jerusalem|jordan|amman|petra|egypt|cairo|luxor|oman|muscat|saudi|riyadh|jeddah|bahrain|kuwait)\b/i,
+    addon: {
+      packing: [
+        "Modest clothing covering shoulders and knees for religious sites",
+      ],
+      cultural: [
+        "Respect Friday prayer hours — many businesses close",
+        "Public displays of affection are discouraged in most areas",
+      ],
+    },
+  },
+  {
+    label: "Africa & Safari",
+    match: /\b(kenya|nairobi|maasai|tanzania|serengeti|kilimanjaro|zanzibar|south\s*africa|cape\s*town|johannesburg|kruger|botswana|namibia|zimbabwe|victoria\s*falls|morocco|marrakech|casablanca|fez|chefchaouen|rwanda|uganda|ethiopia|safari|madagascar)\b/i,
+    addon: {
+      packing: [
+        "Neutral-color clothing for game drives (avoid bright colors and white)",
+        "Wide-brim hat, binoculars, and a headlamp",
+      ],
+      healthSafety: [
+        "Anti-malarial medication where required — consult a travel clinic",
+        "Yellow fever vaccination certificate if entry requires it",
+      ],
+    },
+  },
+  {
+    label: "South America",
+    match: /\b(peru|cusco|cuzco|machu\s*picchu|lima|sacred\s*valley|bolivia|la\s*paz|uyuni|brazil|rio|sao\s*paulo|argentina|buenos\s*aires|patagonia|chile|santiago|atacama|colombia|bogota|medellin|cartagena|ecuador|quito|galapagos|uruguay|montevideo)\b/i,
+    addon: {
+      healthSafety: [
+        "Yellow fever vaccination for Amazon basin regions",
+      ],
+      cultural: [
+        "Carry small bills — change for large notes is often scarce",
+      ],
+    },
+  },
+  {
+    label: "High Altitude",
+    match: /\b(cusco|cuzco|machu\s*picchu|sacred\s*valley|la\s*paz|uyuni|lhasa|tibet|nepal|kathmandu|annapurna|everest|leh|ladakh|quito|bogota|aspen|denver|santa\s*fe)\b/i,
+    addon: {
+      healthSafety: [
+        "Plan 1–2 acclimatization days before high-altitude hiking",
+        "Consider acetazolamide (Diamox) after consulting your doctor",
+      ],
+      packing: [
+        "Sun protection is critical at altitude — SPF 50+ and lip balm",
+      ],
+    },
+  },
+  {
+    label: "Australia & New Zealand",
+    match: /\b(australia|sydney|melbourne|brisbane|perth|cairns|gold\s*coast|tasmania|uluru|great\s*barrier|new\s*zealand|auckland|wellington|christchurch|queenstown)\b/i,
+    addon: {
+      documents: [
+        "Apply for ETA / NZeTA online before departure",
+      ],
+      packing: [
+        "Reef-safe sunscreen and a wide-brim hat — UV is intense year-round",
+      ],
+      tech: [
+        "Australia/NZ use Type I plugs — pack the right adapter",
+      ],
+    },
+  },
+  {
+    label: "Iceland & Nordic",
+    match: /\b(iceland|reykjavik|greenland|faroe|svalbard|tromso|norway|bergen|lofoten|finland|helsinki|rovaniemi|lapland|sweden|stockholm|kiruna)\b/i,
+    addon: {
+      packing: [
+        "Waterproof shell and insulated layers — weather changes in minutes",
+        "Sturdy waterproof hiking boots",
+      ],
+      transportation: [
+        "Check daylight hours — plan driving around limited winter light",
+      ],
+    },
+  },
+];
+
+function getDestinationAddons(data: TripFormData, season: string): {
+  perSection: Required<Omit<RegionAddon, "cultural">>;
+  cultural: string[];
+  matchedLabels: string[];
+} {
+  const dest = data.destination ?? "";
+  const matched = REGION_RULES.filter((r) => r.match.test(dest));
+
+  const merge = (key: keyof Omit<RegionAddon, "cultural">) => {
+    const all = matched.flatMap((r) => r.addon[key] ?? []);
+    return Array.from(new Set(all));
+  };
+
+  const cultural = Array.from(
+    new Set(matched.flatMap((r) => r.addon.cultural ?? [])),
+  );
+
+  // Climate-aware add-ons that work alongside region matches
+  const isTropical = matched.some((r) =>
+    /Tropical|Southeast Asia/.test(r.label),
+  );
+  const packingExtras: string[] = [];
+  if (isTropical && (season === "Summer" || season === "Spring")) {
+    packingExtras.push("Lightweight, breathable fabrics for high humidity");
+  }
+
+  return {
+    perSection: {
+      documents: merge("documents"),
+      packing: [...merge("packing"), ...packingExtras],
+      transportation: merge("transportation"),
+      financial: merge("financial"),
+      healthSafety: merge("healthSafety"),
+      tech: merge("tech"),
+      reservations: merge("reservations"),
+    },
+    cultural,
+    matchedLabels: matched.map((r) => r.label),
+  };
+}
+
 export function generatePrepChecklist(data: TripFormData): ChecklistSection[] {
   const season = getSeason(data.startDate);
   const longTrip = data.tripLength >= 10;
@@ -483,7 +775,26 @@ export function generatePrepChecklist(data: TripFormData): ChecklistSection[] {
   if (family) reservations.push("Book family-friendly tour times");
   if (friends) reservations.push("Coordinate group activities and reservations");
 
-  return [
+  // --- Destination-aware additions ---
+  const addons = getDestinationAddons(data, season);
+  const append = (base: string[], extra: string[]) => {
+    const seen = new Set(base.map((s) => s.toLowerCase()));
+    for (const item of extra) {
+      if (!seen.has(item.toLowerCase())) {
+        base.push(item);
+        seen.add(item.toLowerCase());
+      }
+    }
+  };
+  append(documents, addons.perSection.documents);
+  append(packing, addons.perSection.packing);
+  append(transportation, addons.perSection.transportation);
+  append(financial, addons.perSection.financial);
+  append(healthSafety, addons.perSection.healthSafety);
+  append(tech, addons.perSection.tech);
+  append(reservations, addons.perSection.reservations);
+
+  const sections: ChecklistSection[] = [
     { title: "Documents", items: documents },
     { title: "Packing Essentials", items: packing },
     { title: "Transportation Prep", items: transportation },
@@ -492,6 +803,17 @@ export function generatePrepChecklist(data: TripFormData): ChecklistSection[] {
     { title: "Technology", items: tech },
     { title: "Reservations", items: reservations },
   ];
+
+  // Append a new section only when destination-specific cultural items exist
+  if (addons.cultural.length > 0) {
+    const title =
+      addons.matchedLabels.length === 1
+        ? `Local Culture & Etiquette · ${addons.matchedLabels[0]}`
+        : "Local Culture & Etiquette";
+    sections.push({ title, items: addons.cultural });
+  }
+
+  return sections;
 }
 
 export function getDailySpendingGuide(data: TripFormData) {

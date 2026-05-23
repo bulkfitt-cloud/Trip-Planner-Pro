@@ -53,6 +53,42 @@ export type CheckoutResult =
   | { url: string }
   | { unavailable: true; reason: string };
 
+export type AdminUser = {
+  id: string;
+  email: string | null;
+  name: string | null;
+  isPremium: boolean;
+  freeExportUsedAt: string | null;
+  stripeCustomerId: string | null;
+  premiumGrantedAt: string | null;
+  createdAt: string;
+  lastSeenAt: string | null;
+};
+
+export type AdminUsersResponse = {
+  users: AdminUser[];
+  totals: { total: number; premium: number; freeExportUsed: number };
+  limit: number;
+  offset: number;
+};
+
+export async function fetchIsAdmin(): Promise<{
+  isAdmin: boolean;
+  configured: boolean;
+}> {
+  return apiFetch("/api/me/is-admin");
+}
+
+export async function fetchAdminUsers(
+  opts: { limit?: number; offset?: number } = {},
+): Promise<AdminUsersResponse> {
+  const params = new URLSearchParams();
+  if (opts.limit != null) params.set("limit", String(opts.limit));
+  if (opts.offset != null) params.set("offset", String(opts.offset));
+  const qs = params.toString();
+  return apiFetch(`/api/admin/users${qs ? `?${qs}` : ""}`);
+}
+
 export async function startCheckout(): Promise<CheckoutResult> {
   try {
     const res = await fetch("/api/checkout", {

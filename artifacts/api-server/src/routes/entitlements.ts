@@ -3,6 +3,7 @@ import { getAuth, clerkClient } from "@clerk/express";
 import pool from "../lib/db";
 import { logger } from "../lib/logger";
 import { getUncachableStripeClient } from "../lib/stripeClient";
+import { syncUserFromClerk } from "../lib/userSync";
 
 const PRICE_LOOKUP_KEY = "mytravelpal_premium_lifetime";
 
@@ -34,6 +35,8 @@ async function ensureUser(userId: string) {
     `INSERT INTO users (id) VALUES ($1) ON CONFLICT (id) DO NOTHING`,
     [userId],
   );
+  // Fire-and-forget Clerk sync so we capture email/name + bump last_seen_at.
+  void syncUserFromClerk(userId);
 }
 
 export type Entitlements = {

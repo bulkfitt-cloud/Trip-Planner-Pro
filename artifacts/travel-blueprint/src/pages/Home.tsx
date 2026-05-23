@@ -5,7 +5,9 @@ import { TripFormData, tripFormSchema, defaultTripData } from "@/lib/schema";
 import { TripForm } from "@/components/TripForm";
 import { PremiumTeaser } from "@/components/PremiumTeaser";
 import { motion } from "framer-motion";
-import { PlaneTakeoff, Map, Loader2, CheckCircle2, LogIn } from "lucide-react";
+import { PlaneTakeoff, Map, Loader2, CheckCircle2, LogIn, ShieldCheck } from "lucide-react";
+import { Link } from "wouter";
+import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuthState } from "@/lib/auth";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -42,6 +44,7 @@ export default function Home() {
   const [saveStatus, setSaveStatus] = useState<"saving" | "saved" | "error" | null>(null);
 
   const { isSignedIn, isLoaded, user, signOut } = useAuthState();
+  const isAdmin = useIsAdmin();
   const { toast } = useToast();
   const { refresh: refreshEntitlements } = useEntitlements();
 
@@ -172,6 +175,15 @@ export default function Home() {
               )}
               {saveStatus === "error" && (
                 <span className="text-xs text-red-200 hidden sm:inline">Save failed</span>
+              )}
+              {isAdmin && (
+                <Link
+                  href="/admin"
+                  className="text-xs text-primary-foreground/75 hover:text-primary-foreground border border-primary-foreground/20 hover:border-primary-foreground/50 px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1"
+                >
+                  <ShieldCheck className="w-3 h-3" />
+                  <span className="hidden sm:inline">Admin</span>
+                </Link>
               )}
               <button
                 onClick={() => signOut({ redirectUrl: basePath || "/" })}

@@ -123,11 +123,7 @@ function TrackerInner({
   startDate: Date;
   largestCategoryName: string | null;
 }) {
-  const { mode: costMode } = useCostView();
-  const showShare = costMode === "individual" && travelers > 1;
-  const per = (n: number) => perTraveler(n, travelers, costMode);
   const qc = useQueryClient();
-  const { toast } = useToast();
   const queryKey = ["trip-savings", tripId];
 
   const { data, isLoading, error } = useQuery<SavingsState>({
@@ -147,6 +143,60 @@ function TrackerInner({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data?.targetAmount]);
+
+  if (isLoading) {
+    return (
+      <SectionShell>
+        <div className="flex items-center justify-center py-8 text-muted-foreground gap-2 text-sm">
+          <Loader2 className="w-4 h-4 animate-spin" />
+          Loading savings…
+        </div>
+      </SectionShell>
+    );
+  }
+  if (error || !data) {
+    return (
+      <SectionShell>
+        <p className="text-sm text-destructive">
+          Couldn't load your savings tracker. Refresh to try again.
+        </p>
+      </SectionShell>
+    );
+  }
+
+  return (
+    <TrackerBody
+      data={data}
+      tripId={tripId}
+      totalCost={totalCost}
+      travelers={travelers}
+      startDate={startDate}
+      largestCategoryName={largestCategoryName}
+    />
+  );
+}
+
+function TrackerBody({
+  data,
+  tripId,
+  totalCost,
+  travelers,
+  startDate,
+  largestCategoryName,
+}: {
+  data: SavingsState;
+  tripId: string;
+  totalCost: number;
+  travelers: number;
+  startDate: Date;
+  largestCategoryName: string | null;
+}) {
+  const { mode: costMode } = useCostView();
+  const showShare = costMode === "individual" && travelers > 1;
+  const per = (n: number) => perTraveler(n, travelers, costMode);
+  const qc = useQueryClient();
+  const { toast } = useToast();
+  const queryKey = ["trip-savings", tripId];
 
   const updateMut = useMutation({
     mutationFn: (patch: Parameters<typeof updateTripSavingsPlan>[1]) =>
@@ -172,25 +222,10 @@ function TrackerInner({
       }),
   });
 
-  if (isLoading) {
-    return (
-      <SectionShell>
-        <div className="flex items-center justify-center py-8 text-muted-foreground gap-2 text-sm">
-          <Loader2 className="w-4 h-4 animate-spin" />
-          Loading savings…
-        </div>
-      </SectionShell>
-    );
-  }
-  if (error || !data) {
-    return (
-      <SectionShell>
-        <p className="text-sm text-destructive">
-          Couldn't load your savings tracker. Refresh to try again.
-        </p>
-      </SectionShell>
-    );
-  }
+  // Note: totalCost is intentionally unused here — `data.targetAmount` is the
+  // locked plan target and falls back to totalCost only at first snapshot
+  // (handled in the parent TrackerInner).
+  void totalCost;
 
   // Use locked target if present (so changing trip cost doesn't shift the
   // user's plan retroactively); otherwise fall back to current totalCost.

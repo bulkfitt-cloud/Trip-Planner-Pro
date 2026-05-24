@@ -9,6 +9,8 @@ import { SplitPlanner } from "./SplitPlanner";
 import { useEntitlements } from "@/hooks/useEntitlements";
 import { useCostView, perTraveler } from "@/lib/costView";
 import { CostViewToggle } from "./CostViewToggle";
+import { Section } from "./Section";
+import { SectionNav } from "./SectionNav";
 import { format, isPast } from "date-fns";
 import { motion } from "framer-motion";
 import {
@@ -186,13 +188,12 @@ export function Dashboard({ data, onUpdateData, savedTripId = null }: DashboardP
         </div>
       </motion.div>
 
+      <SectionNav />
+
       <motion.div variants={container} initial="hidden" animate="show" className="space-y-3">
 
         {/* Budget Overview */}
-        <motion.div variants={cardVariants} className="bg-card rounded-2xl p-4 sm:p-5 shadow-sm border border-border">
-          <h3 className="text-sm font-semibold flex items-center gap-2 mb-3 text-foreground">
-            <Target className="w-4 h-4 text-primary" /> Budget Overview
-          </h3>
+        <Section id="budget" title="Budget Overview" icon={Target} defaultOpen>
           <div className="flex justify-between items-end mb-3">
             <div>
               <p className="text-xs text-muted-foreground mb-0.5">
@@ -254,13 +255,10 @@ export function Dashboard({ data, onUpdateData, savedTripId = null }: DashboardP
               )}
             </div>
           </div>
-        </motion.div>
+        </Section>
 
         {/* Trip Progress */}
-        <motion.div variants={cardVariants} className="bg-card rounded-2xl p-4 sm:p-5 shadow-sm border border-border">
-          <h3 className="text-sm font-semibold flex items-center gap-2 mb-3 text-foreground">
-            <TrendingUp className="w-4 h-4 text-primary" /> Trip Progress
-          </h3>
+        <Section id="progress" title="Trip Progress" icon={TrendingUp} defaultOpen>
 
           {/* 4-stat grid */}
           <div className="grid grid-cols-2 gap-2 mb-3">
@@ -362,7 +360,7 @@ export function Dashboard({ data, onUpdateData, savedTripId = null }: DashboardP
                 : 'Open the form and expand "Payments Made" to track what you\'ve already paid.'}
             </p>
           )}
-        </motion.div>
+        </Section>
 
         {/* Already Paid tracker (premium) */}
         <PaidExpensesTracker
@@ -542,10 +540,7 @@ export function Dashboard({ data, onUpdateData, savedTripId = null }: DashboardP
         </motion.div>
 
         {/* Cost Breakdown */}
-        <motion.div variants={cardVariants} className="bg-card rounded-2xl p-4 sm:p-5 shadow-sm border border-border">
-          <h3 className="text-sm font-semibold flex items-center gap-2 mb-3 text-foreground">
-            <Wallet className="w-4 h-4 text-primary" /> Cost Breakdown
-          </h3>
+        <Section id="cost-breakdown" title="Cost Breakdown" icon={Wallet}>
           {/* Donut chart */}
           <div className="w-full h-44 sm:h-48">
             <ResponsiveContainer width="100%" height="100%">
@@ -660,13 +655,10 @@ export function Dashboard({ data, onUpdateData, savedTripId = null }: DashboardP
               </div>
             )}
           </div>
-        </motion.div>
+        </Section>
 
         {/* Booking Timeline */}
-        <motion.div variants={cardVariants} className="bg-card rounded-2xl p-4 sm:p-5 shadow-sm border border-border">
-          <h3 className="text-sm font-semibold flex items-center gap-2 mb-3 text-foreground">
-            <CalendarDays className="w-4 h-4 text-primary" /> Booking Timeline
-          </h3>
+        <Section id="timeline" title="Booking Timeline" icon={CalendarDays}>
           <div className="relative">
             <div className="absolute left-4 top-2 bottom-2 w-px bg-border" />
             <div className="space-y-3">
@@ -718,7 +710,7 @@ export function Dashboard({ data, onUpdateData, savedTripId = null }: DashboardP
               })}
             </div>
           </div>
-        </motion.div>
+        </Section>
 
         {/* Premium locked features preview */}
         <PremiumLockedFeatures isPremium={entitlements.isPremium} />

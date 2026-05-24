@@ -22,6 +22,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { useEntitlements } from "@/hooks/useEntitlements";
 import { useUpgradeModal } from "@/lib/upgradeModal";
+import { SectionPrintMode } from "@/lib/sections";
 
 const Dashboard = lazy(() =>
   import("@/components/Dashboard").then((m) => ({ default: m.Dashboard })),
@@ -446,11 +447,13 @@ export default function Home() {
 
             <div className="hidden print:block space-y-8">
               <Suspense fallback={<ResultsFallback />}>
-                <Dashboard
-                  data={calculatedData}
-                  onUpdateData={handleUpdateData}
-                  savedTripId={activeSavedTripId}
-                />
+                <SectionPrintMode>
+                  <Dashboard
+                    data={calculatedData}
+                    onUpdateData={handleUpdateData}
+                    savedTripId={activeSavedTripId}
+                  />
+                </SectionPrintMode>
                 <div className="print-page-break"></div>
                 <Checklists key={calculatedData.tripType} tripType={calculatedData.tripType} />
               </Suspense>

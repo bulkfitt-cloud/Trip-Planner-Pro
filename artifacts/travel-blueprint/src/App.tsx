@@ -10,6 +10,7 @@ import Home from "@/pages/Home";
 import { DeferredAuthProvider, RequireClerk } from "@/lib/auth";
 import { UpgradeModalProvider } from "@/lib/upgradeModal";
 import { CostViewProvider } from "@/lib/costView";
+import { SectionsProvider } from "@/lib/sections";
 
 const SignInPage = lazy(() => import("@/pages/SignInPage"));
 const SignUpPage = lazy(() => import("@/pages/SignUpPage"));
@@ -52,6 +53,7 @@ function App() {
           <DeferredAuthProvider>
             <UpgradeModalProvider>
               <CostViewProvider>
+              <SectionsProvider>
               <Suspense fallback={<AuthPageFallback />}>
                 <Switch>
                   <Route path="/" component={Home} />
@@ -65,6 +67,7 @@ function App() {
                 </Switch>
               </Suspense>
               <Toaster />
+              </SectionsProvider>
               </CostViewProvider>
             </UpgradeModalProvider>
           </DeferredAuthProvider>

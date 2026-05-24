@@ -4,9 +4,9 @@ import { calculateTripFinances } from "@/lib/calculations";
 import { useCostView, perTraveler } from "@/lib/costView";
 import { CostViewToggle } from "./CostViewToggle";
 import { format } from "date-fns";
-import { Copy, Download, Printer, Check } from "lucide-react";
+import { Copy, Download, Printer, Check, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { motion } from "framer-motion";
+import { Section } from "./Section";
 
 interface TripSummaryProps {
   data: TripFormData;
@@ -104,20 +104,17 @@ export function TripSummary({ data }: TripSummaryProps) {
   const tripDate = format(data.startDate, "MMMM d, yyyy");
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4 }}
-      className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden print:shadow-none"
+    <Section
+      id="summary"
+      title="Trip Summary"
+      icon={Share2}
+      bodyClassName="border-t border-border/60"
     >
-      {/* Header */}
-      <div className="bg-primary/8 border-b border-border px-5 py-4 flex items-center justify-between gap-3 flex-wrap">
-        <div>
-          <h3 className="text-sm font-semibold text-foreground">Trip Summary</h3>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Ready to share with your travel partner
-          </p>
-        </div>
+      {/* Action bar — was the header on the old card */}
+      <div className="bg-primary/8 border-b border-border px-5 py-3 flex items-center justify-between gap-3 flex-wrap">
+        <p className="text-xs text-muted-foreground">
+          Ready to share with your travel partner
+        </p>
         <div className="flex items-center gap-2 print:hidden flex-wrap">
           <CostViewToggle travelers={data.travelers} size="sm" />
           <Button
@@ -258,6 +255,6 @@ export function TripSummary({ data }: TripSummaryProps) {
           </pre>
         </details>
       </div>
-    </motion.div>
+    </Section>
   );
 }

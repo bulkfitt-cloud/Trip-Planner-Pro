@@ -22,6 +22,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Section } from "./Section";
 import { useUpgradeModal } from "@/lib/upgradeModal";
 import { useCostView, perTraveler } from "@/lib/costView";
 import { getEffectiveCosts } from "@/lib/calculations";
@@ -231,14 +232,15 @@ export function PaidExpensesTracker({
 
 function SectionShell({ children }: { children: React.ReactNode }) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="bg-card rounded-2xl p-4 sm:p-5 shadow-sm border border-border print:hidden"
-      data-testid="card-paid-expenses-tracker"
+    <Section
+      id="paid"
+      title="Already Paid Tracker"
+      icon={Receipt}
+      defaultOpen
+      className="print:hidden"
     >
-      {children}
-    </motion.div>
+      <div data-testid="card-paid-expenses-tracker">{children}</div>
+    </Section>
   );
 }
 

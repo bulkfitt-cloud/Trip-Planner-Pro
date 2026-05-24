@@ -16,7 +16,9 @@ import {
   Lock,
   Save,
   History,
+  PiggyBank,
 } from "lucide-react";
+import { Section } from "./Section";
 import {
   differenceInCalendarDays,
   differenceInCalendarMonths,
@@ -363,14 +365,14 @@ function TrackerInner({
 
 function SectionShell({ children }: { children: React.ReactNode }) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="bg-card rounded-2xl p-4 sm:p-5 shadow-sm border border-border print:hidden"
-      data-testid="card-savings-tracker"
+    <Section
+      id="savings-tracker"
+      title="Live Savings Tracker"
+      icon={PiggyBank}
+      className="print:hidden"
     >
-      {children}
-    </motion.div>
+      <div data-testid="card-savings-tracker">{children}</div>
+    </Section>
   );
 }
 

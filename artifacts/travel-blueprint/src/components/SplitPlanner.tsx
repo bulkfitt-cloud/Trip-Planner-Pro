@@ -31,6 +31,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { Section } from "./Section";
 import { useUpgradeModal } from "@/lib/upgradeModal";
 import {
   fetchTripSplit,
@@ -195,14 +196,14 @@ function PlannerInner({ tripId }: { tripId: string }) {
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="bg-card rounded-2xl p-4 sm:p-5 shadow-sm border border-border print:hidden"
-      data-testid="card-split-planner"
+    <Section
+      id="splitter"
+      title="Group Expense Splitter"
+      icon={Users}
+      className="print:hidden"
     >
-      {children}
-    </motion.div>
+      <div data-testid="card-split-planner">{children}</div>
+    </Section>
   );
 }
 

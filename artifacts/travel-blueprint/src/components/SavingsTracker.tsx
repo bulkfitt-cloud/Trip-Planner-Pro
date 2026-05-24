@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import {
@@ -17,8 +17,19 @@ import {
   Save,
   History,
   PiggyBank,
+  Flame,
+  Check,
+  Trophy,
 } from "lucide-react";
 import { Section } from "./Section";
+import { ConfettiBurst } from "./ConfettiBurst";
+import {
+  MILESTONES,
+  buildAchievements,
+  computeWeeklyStreak,
+  type Achievement,
+  type MilestoneId,
+} from "@/lib/savingsAchievements";
 import {
   differenceInCalendarDays,
   differenceInCalendarMonths,
@@ -232,23 +243,117 @@ function TrackerInner({
     fullyFunded: saved >= target,
   });
 
+  // --- Motivational layer: streak + achievements + celebrations ---
+  const streak = useMemo(
+    () => computeWeeklyStreak(data.entries),
+    [data.entries],
+  );
+  const achievements = useMemo(
+    () => buildAchievements({ pctFunded, pace, entries: data.entries, streak }),
+    [pctFunded, pace, data.entries, streak],
+  );
+  const animatedPct = useAnimatedNumber(pctFunded);
+
+  // Glow on positive balance change.
+  const prevAmountRef = useRef(data.currentAmount);
+  const [glow, setGlow] = useState(false);
+  useEffect(() => {
+    if (data.currentAmount > prevAmountRef.current) {
+      setGlow(true);
+      const t = window.setTimeout(() => setGlow(false), 1400);
+      prevAmountRef.current = data.currentAmount;
+      return () => window.clearTimeout(t);
+    }
+    prevAmountRef.current = data.currentAmount;
+  }, [data.currentAmount]);
+
+  // Milestone celebrations — fire only on first-time crossings within this
+  // device's history for the trip. Hydrated once from localStorage so a
+  // reload at 60% doesn't re-celebrate 25/50%.
+  const milestoneRef = useRef<Set<MilestoneId> | null>(null);
+  const [burst, setBurst] = useState<number | null>(null);
+  const [celebratedLabel, setCelebratedLabel] = useState<string | null>(null);
+  const storageKey = `mtp.savingsMilestones.${tripId}`;
+  useEffect(() => {
+    if (milestoneRef.current === null) {
+      // First hydration — seed with already-passed milestones so we never
+      // celebrate retroactively on the first render.
+      let initial: MilestoneId[] = [];
+      try {
+        const raw = window.localStorage.getItem(storageKey);
+        if (raw) initial = JSON.parse(raw) as MilestoneId[];
+      } catch {
+        // ignore
+      }
+      const seeded = new Set<MilestoneId>(initial);
+      for (const m of MILESTONES) {
+        if (pctFunded >= m.pct) seeded.add(m.id);
+      }
+      milestoneRef.current = seeded;
+      try {
+        window.localStorage.setItem(storageKey, JSON.stringify([...seeded]));
+      } catch {
+        // ignore
+      }
+      return;
+    }
+    // Subsequent renders — detect new crossings.
+    const newly: typeof MILESTONES[number][] = [];
+    for (const m of MILESTONES) {
+      if (pctFunded >= m.pct && !milestoneRef.current.has(m.id)) {
+        milestoneRef.current.add(m.id);
+        newly.push(m);
+      }
+    }
+    if (newly.length === 0) return;
+    try {
+      window.localStorage.setItem(
+        storageKey,
+        JSON.stringify([...milestoneRef.current]),
+      );
+    } catch {
+      // ignore
+    }
+    const top = newly[newly.length - 1];
+    setBurst(Date.now());
+    setCelebratedLabel(top.label);
+    toast({
+      title: `${top.label}.`,
+      description: top.subtitle,
+    });
+    const clear = window.setTimeout(() => {
+      setBurst(null);
+      setCelebratedLabel(null);
+    }, 1600);
+    return () => window.clearTimeout(clear);
+  }, [pctFunded, storageKey, toast]);
+
   return (
     <SectionShell>
       {/* Headline */}
       <div className="flex items-end justify-between gap-3 mb-3">
-        <div>
+        <div className="min-w-0">
           <p className="text-[11px] uppercase tracking-widest font-semibold text-muted-foreground mb-1 flex items-center gap-1.5">
             <Sparkles className="w-3 h-3 text-primary" />
             Live Savings Tracker
           </p>
           <div className="flex items-baseline gap-2">
             <span
-              className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground"
+              className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground tabular-nums"
               data-testid="text-savings-percent"
             >
-              {pctFunded.toFixed(0)}%
+              {animatedPct.toFixed(0)}%
             </span>
             <span className="text-xs text-muted-foreground">funded</span>
+            {streak >= 2 && (
+              <span
+                className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 ml-1"
+                data-testid="badge-streak"
+                title="Consecutive weeks with at least one deposit"
+              >
+                <Flame className="w-3 h-3" /> {streak}-wk streak
+              </span>
+            )}
           </div>
           <p className="text-xs text-muted-foreground mt-0.5 tabular-nums">
             <span className="font-medium text-foreground">{fmt(per(saved))}</span>{" "}
@@ -263,32 +368,66 @@ function TrackerInner({
         <PacePill pace={pace} />
       </div>
 
-      {/* Progress bar */}
-      <div className="relative h-2.5 rounded-full bg-muted overflow-hidden mb-1.5">
-        <motion.div
-          className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-primary to-primary/70"
-          initial={{ width: 0 }}
-          animate={{ width: `${Math.min(100, pctFunded)}%` }}
-          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-        />
-        {/* Expected-by-now marker */}
-        {target > 0 &&
-          totalDays > 0 &&
-          elapsedDays > 0 &&
-          elapsedDays < totalDays && (
-            <div
-              className="absolute top-0 bottom-0 w-px bg-foreground/30"
-              style={{
-                left: `${Math.min(100, (expectedByNow / target) * 100)}%`,
-              }}
-              title="Where you should be today"
+      {/* Progress bar with celebratory overlay */}
+      <div className="relative">
+        <div
+          className={`relative h-2.5 rounded-full bg-muted overflow-hidden mb-1.5 transition-shadow duration-500 ${
+            glow
+              ? "shadow-[0_0_14px_2px_rgba(217,119,6,0.45)]"
+              : "shadow-none"
+          }`}
+        >
+          <motion.div
+            className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-primary to-primary/70"
+            initial={{ width: 0 }}
+            animate={{ width: `${Math.min(100, pctFunded)}%` }}
+            transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+          />
+          {/* Shimmer sweep when balance increases */}
+          {glow && (
+            <motion.div
+              className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/55 to-transparent pointer-events-none"
+              initial={{ x: "-60%" }}
+              animate={{ x: "260%" }}
+              transition={{ duration: 0.95, ease: "easeOut" }}
             />
           )}
+          {/* Expected-by-now marker */}
+          {target > 0 &&
+            totalDays > 0 &&
+            elapsedDays > 0 &&
+            elapsedDays < totalDays && (
+              <div
+                className="absolute top-0 bottom-0 w-px bg-foreground/30"
+                style={{
+                  left: `${Math.min(100, (expectedByNow / target) * 100)}%`,
+                }}
+                title="Where you should be today"
+              />
+            )}
+        </div>
+        <ConfettiBurst burstKey={burst} />
+        {celebratedLabel && (
+          <motion.div
+            className="absolute -top-1 left-1/2 -translate-x-1/2 z-30 px-2.5 py-1 rounded-full bg-foreground text-background text-[11px] font-semibold shadow-md inline-flex items-center gap-1.5 whitespace-nowrap"
+            initial={{ opacity: 0, y: -4, scale: 0.9 }}
+            animate={{ opacity: 1, y: -22, scale: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <Trophy className="w-3 h-3 text-amber-300" />
+            {celebratedLabel}
+          </motion.div>
+        )}
       </div>
-      <div className="flex justify-between text-[10px] text-muted-foreground mb-4">
+      <div className="flex justify-between text-[10px] text-muted-foreground mb-3">
         <span>Started {formatDistanceToNow(startedAt, { addSuffix: true })}</span>
         <span>{format(startDate, "MMM d, yyyy")}</span>
       </div>
+
+      {/* Achievement badges */}
+      <AchievementsRow achievements={achievements} />
+
 
       {/* KPI grid */}
       <div className="grid grid-cols-3 gap-2 mb-4">

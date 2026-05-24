@@ -151,6 +151,10 @@ function PlannerInner({ tripId }: { tripId: string }) {
         </p>
       </div>
 
+      {/* Empty-state preview — shows when there's nothing yet, so users
+          can see what the feature does before adding their group. */}
+      {travelers.length === 0 && <SplitEmptyPreview />}
+
       {/* Travelers */}
       <TravelersSection
         travelers={travelers}
@@ -193,6 +197,139 @@ function PlannerInner({ tripId }: { tripId: string }) {
 }
 
 /* ---------------- Subsections ---------------- */
+
+function SplitEmptyPreview() {
+  const sample = {
+    travelers: [
+      { id: "a", name: "Alex", color: "bg-emerald-100 text-emerald-800" },
+      { id: "j", name: "Jordan", color: "bg-sky-100 text-sky-800" },
+      { id: "s", name: "Sam", color: "bg-amber-100 text-amber-800" },
+    ],
+    // Math: total $1,800 / 3 travelers = $600 share each.
+    // Balances: Alex +600, Jordan -320, Sam -280.
+    expenses: [
+      { who: "Alex", what: "Flights", amount: 1200 },
+      { who: "Jordan", what: "Airbnb", amount: 280 },
+      { who: "Sam", what: "Rental car", amount: 320 },
+    ],
+    settlements: [
+      { from: "Jordan", to: "Alex", amount: 320 },
+      { from: "Sam", to: "Alex", amount: 280 },
+    ],
+  };
+
+  const initials = (name: string) =>
+    name
+      .split(/\s+/)
+      .map((p) => p[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase();
+
+  return (
+    <section
+      className="relative rounded-2xl border border-dashed border-border bg-muted/20 p-3 mb-4"
+      data-testid="empty-split-preview"
+      aria-labelledby="split-preview-label"
+    >
+      <div className="flex items-center justify-between mb-2">
+        <p
+          id="split-preview-label"
+          className="text-[10px] uppercase tracking-widest font-semibold text-muted-foreground"
+        >
+          Preview
+        </p>
+        <p className="text-[10px] text-muted-foreground/80 italic">
+          Sample data
+        </p>
+      </div>
+
+      <p className="text-xs text-foreground/85 leading-relaxed mb-3">
+        Track who paid for what and we'll calculate the simplest way to
+        settle up.{" "}
+        <span className="text-muted-foreground">
+          Perfect for couples, friends, and group trips.
+        </span>
+      </p>
+
+      {/* Traveler chips */}
+      <div className="flex flex-wrap gap-1.5 mb-3">
+        {sample.travelers.map((t) => (
+          <span
+            key={t.id}
+            className="inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full bg-background border border-border text-xs font-medium text-foreground"
+          >
+            <span
+              className={`w-5 h-5 rounded-full inline-flex items-center justify-center text-[10px] font-bold ${t.color}`}
+            >
+              {initials(t.name)}
+            </span>
+            {t.name}
+          </span>
+        ))}
+      </div>
+
+      {/* Mock expenses */}
+      <div className="rounded-xl bg-background border border-border overflow-hidden mb-2.5">
+        <div className="px-3 py-1.5 border-b border-border bg-muted/40 flex items-center gap-1.5">
+          <Receipt className="w-3 h-3 text-muted-foreground" />
+          <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">
+            Expenses
+          </p>
+        </div>
+        <ul className="divide-y divide-border">
+          {sample.expenses.map((e, i) => (
+            <li
+              key={i}
+              className="flex items-center justify-between px-3 py-1.5 text-xs"
+            >
+              <span className="text-foreground/90">
+                <span className="font-semibold">{e.who}</span>{" "}
+                <span className="text-muted-foreground">paid</span>{" "}
+                {e.what}
+              </span>
+              <span className="tabular-nums font-semibold text-foreground">
+                {fmt(e.amount)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {/* Mock settle-up */}
+      <div className="rounded-xl bg-background border border-border overflow-hidden">
+        <div className="px-3 py-1.5 border-b border-border bg-muted/40 flex items-center gap-1.5">
+          <Scale className="w-3 h-3 text-muted-foreground" />
+          <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">
+            Settle up
+          </p>
+        </div>
+        <ul className="divide-y divide-border">
+          {sample.settlements.map((s, i) => (
+            <li
+              key={i}
+              className="flex items-center justify-between px-3 py-1.5 text-xs"
+            >
+              <span className="inline-flex items-center gap-1.5 text-foreground/90">
+                <span className="font-semibold">{s.from}</span>
+                <ArrowRight className="w-3 h-3 text-muted-foreground" />
+                <span className="font-semibold">{s.to}</span>
+              </span>
+              <span className="tabular-nums font-semibold text-emerald-700">
+                {fmt(s.amount)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <p className="text-[11px] text-muted-foreground mt-3 inline-flex items-center gap-1.5">
+        <UserPlus className="w-3 h-3" />
+        Add your first traveler below to get started.
+      </p>
+    </section>
+  );
+}
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (

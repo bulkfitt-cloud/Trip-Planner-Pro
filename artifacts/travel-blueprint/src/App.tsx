@@ -12,6 +12,7 @@ import { DeferredAuthProvider, RequireClerk } from "@/lib/auth";
 const SignInPage = lazy(() => import("@/pages/SignInPage"));
 const SignUpPage = lazy(() => import("@/pages/SignUpPage"));
 const AdminPage = lazy(() => import("@/pages/AdminPage"));
+const MyTripsPage = lazy(() => import("@/pages/MyTripsPage"));
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -51,6 +52,7 @@ function App() {
                 <Route path="/sign-in/*?" component={GuardedSignInPage} />
                 <Route path="/sign-up/*?" component={GuardedSignUpPage} />
                 <Route path="/admin" component={AdminPage} />
+                <Route path="/my-trips" component={MyTripsPage} />
                 <Route component={NotFound} />
               </Switch>
             </Suspense>

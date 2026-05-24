@@ -5,13 +5,19 @@ import { TripFormData, tripFormSchema, defaultTripData } from "@/lib/schema";
 import { TripForm } from "@/components/TripForm";
 import { PremiumTeaser } from "@/components/PremiumTeaser";
 import { motion } from "framer-motion";
-import { PlaneTakeoff, Map, Loader2, CheckCircle2, LogIn, ShieldCheck } from "lucide-react";
+import { PlaneTakeoff, Map, Loader2, CheckCircle2, LogIn, ShieldCheck, Bookmark, BookmarkCheck, FolderHeart } from "lucide-react";
 import { Link } from "wouter";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuthState } from "@/lib/auth";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { fetchCurrentTrip, saveCurrentTrip } from "@/lib/api";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  fetchCurrentTrip,
+  saveCurrentTrip,
+  getSavedTrip,
+  createSavedTrip,
+  updateSavedTrip,
+} from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 import { useEntitlements } from "@/hooks/useEntitlements";
 
@@ -42,11 +48,14 @@ function deserializeTripData(data: Record<string, unknown>): TripFormData {
 export default function Home() {
   const [calculatedData, setCalculatedData] = useState<TripFormData | null>(null);
   const [saveStatus, setSaveStatus] = useState<"saving" | "saved" | "error" | null>(null);
+  const [activeSavedTripId, setActiveSavedTripId] = useState<string | null>(null);
+  const [activeSavedTitle, setActiveSavedTitle] = useState<string | null>(null);
 
   const { isSignedIn, isLoaded, user, signOut } = useAuthState();
   const isAdmin = useIsAdmin();
   const { toast } = useToast();
   const { refresh: refreshEntitlements } = useEntitlements();
+  const queryClient = useQueryClient();
 
   // Handle Stripe Checkout return: ?premium=success or ?premium=cancelled.
   useEffect(() => {
@@ -102,15 +111,84 @@ export default function Home() {
     defaultValues: defaultTripData,
   });
 
+  // Detect ?trip=ID — when present, load that saved trip instead of the working draft
+  const tripIdParam =
+    typeof window !== "undefined"
+      ? new URLSearchParams(window.location.search).get("trip")
+      : null;
+
+  const { data: requestedSavedTrip, isLoading: isLoadingSaved, error: savedTripError } = useQuery({
+    queryKey: ["saved-trip", tripIdParam],
+    queryFn: () => getSavedTrip(tripIdParam as string),
+    enabled: isLoaded && !!isSignedIn && !!tripIdParam,
+    retry: false,
+  });
+
+  // If ?trip=ID can't be loaded (deleted, not yours, or server error), inform the user and
+  // clean the URL so the planner falls back to the working draft.
+  useEffect(() => {
+    if (!tripIdParam || !savedTripError) return;
+    const err = savedTripError as Error & { status?: number };
+    const notFound = err.status === 404 || err.status === 403;
+    toast({
+      title: notFound ? "Trip not found" : "Could not load trip",
+      description: notFound
+        ? "That saved trip is no longer available."
+        : err.message,
+      variant: "destructive",
+    });
+    const params = new URLSearchParams(window.location.search);
+    params.delete("trip");
+    const qs = params.toString();
+    window.history.replaceState(
+      {},
+      "",
+      window.location.pathname + (qs ? `?${qs}` : ""),
+    );
+    setActiveSavedTripId(null);
+    setActiveSavedTitle(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [savedTripError, tripIdParam]);
+
+  // Clear active-saved tracking whenever we leave saved-trip mode (no ?trip= param).
+  // Prevents the Save button from accidentally overwriting a previously opened saved trip.
+  useEffect(() => {
+    if (!tripIdParam) {
+      setActiveSavedTripId(null);
+      setActiveSavedTitle(null);
+    }
+  }, [tripIdParam]);
+
   const { data: savedTrip, isLoading: isLoadingTrip } = useQuery({
     queryKey: ["current-trip"],
     queryFn: fetchCurrentTrip,
-    enabled: isLoaded && !!isSignedIn,
+    enabled: isLoaded && !!isSignedIn && !tripIdParam,
     retry: 1,
   });
 
   useEffect(() => {
-    if (savedTrip) {
+    if (requestedSavedTrip) {
+      try {
+        const deserialized = deserializeTripData(
+          requestedSavedTrip.data as Record<string, unknown>,
+        );
+        form.reset(deserialized);
+        setCalculatedData(deserialized);
+        setActiveSavedTripId(requestedSavedTrip.id);
+        setActiveSavedTitle(requestedSavedTrip.title);
+      } catch {
+        toast({
+          title: "Could not open trip",
+          description: "Trip data appears to be invalid.",
+          variant: "destructive",
+        });
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requestedSavedTrip]);
+
+  useEffect(() => {
+    if (savedTrip && !tripIdParam) {
       try {
         const deserialized = deserializeTripData(savedTrip as Record<string, unknown>);
         form.reset(deserialized);
@@ -119,7 +197,7 @@ export default function Home() {
         // Deserialization failed — show the empty form so the user can start fresh
       }
     }
-  }, [savedTrip]);
+  }, [savedTrip, tripIdParam]);
 
   const saveMutation = useMutation({
     mutationFn: (data: TripFormData) => saveCurrentTrip(data),
@@ -131,6 +209,37 @@ export default function Home() {
     onError: () => {
       setSaveStatus("error");
       setTimeout(() => setSaveStatus(null), 3000);
+    },
+  });
+
+  const saveTripMutation = useMutation({
+    mutationFn: async (data: TripFormData) => {
+      if (activeSavedTripId) {
+        await updateSavedTrip(activeSavedTripId, data, activeSavedTitle ?? undefined);
+        return { id: activeSavedTripId, created: false };
+      }
+      const r = await createSavedTrip(data);
+      return { id: r.id, created: true };
+    },
+    onSuccess: (r) => {
+      setActiveSavedTripId(r.id);
+      void queryClient.invalidateQueries({ queryKey: ["saved-trips"] });
+      toast({
+        title: r.created ? "Trip saved to My Trips" : "Trip updated",
+        description: r.created
+          ? "You can view and edit it anytime from My Trips."
+          : "Your changes were saved.",
+      });
+    },
+    onError: (err: Error & { status?: number }) => {
+      const limited = err.status === 403;
+      toast({
+        title: limited ? "Trip limit reached" : "Could not save trip",
+        description: limited
+          ? "Free plan supports 1 saved trip. Upgrade to Premium for unlimited."
+          : err.message,
+        variant: "destructive",
+      });
     },
   });
 
@@ -149,7 +258,11 @@ export default function Home() {
     }
   }
 
-  const showTripLoader = isLoaded && isSignedIn && isLoadingTrip;
+  const showTripLoader =
+    isLoaded &&
+    isSignedIn &&
+    ((tripIdParam && isLoadingSaved && !calculatedData) ||
+      (!tripIdParam && isLoadingTrip));
 
   return (
     <div className="min-h-screen bg-background pb-12 print:bg-white print:pb-0">
@@ -176,6 +289,13 @@ export default function Home() {
               {saveStatus === "error" && (
                 <span className="text-xs text-red-200 hidden sm:inline">Save failed</span>
               )}
+              <Link
+                href="/my-trips"
+                className="text-xs text-primary-foreground/75 hover:text-primary-foreground border border-primary-foreground/20 hover:border-primary-foreground/50 px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1"
+              >
+                <FolderHeart className="w-3 h-3" />
+                <span className="hidden sm:inline">My Trips</span>
+              </Link>
               {isAdmin && (
                 <Link
                   href="/admin"
@@ -272,12 +392,37 @@ export default function Home() {
             className="space-y-5"
           >
             <div className="print:hidden">
-              <button
-                onClick={() => setCalculatedData(null)}
-                className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors flex items-center gap-1 mb-4"
-              >
-                ← Edit trip details
-              </button>
+              <div className="flex items-center justify-between mb-4 gap-3 flex-wrap">
+                <button
+                  onClick={() => setCalculatedData(null)}
+                  className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors flex items-center gap-1"
+                >
+                  ← Edit trip details
+                </button>
+                {isLoaded && isSignedIn && (
+                  <div className="flex items-center gap-2">
+                    {activeSavedTripId && (
+                      <span className="text-xs text-muted-foreground hidden sm:inline">
+                        Editing saved trip
+                      </span>
+                    )}
+                    <button
+                      onClick={() => saveTripMutation.mutate(calculatedData)}
+                      disabled={saveTripMutation.isPending}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary bg-primary/10 hover:bg-primary/15 px-3 py-1.5 rounded-lg transition-colors disabled:opacity-60"
+                    >
+                      {saveTripMutation.isPending ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : activeSavedTripId ? (
+                        <BookmarkCheck className="w-3.5 h-3.5" />
+                      ) : (
+                        <Bookmark className="w-3.5 h-3.5" />
+                      )}
+                      {activeSavedTripId ? "Update saved trip" : "Save to My Trips"}
+                    </button>
+                  </div>
+                )}
+              </div>
 
               <Tabs defaultValue="dashboard" className="w-full">
                 <TabsList className="grid w-full grid-cols-2 max-w-md mx-auto mb-8 bg-muted/50 p-1">

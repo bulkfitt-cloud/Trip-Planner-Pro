@@ -26,4 +26,22 @@ export async function initDb(): Promise<void> {
     `CREATE INDEX IF NOT EXISTS users_created_at_idx ON users (created_at DESC);`,
   );
   logger.info("initDb: users table ready");
+
+  // --- Saved trips (My Trips dashboard) ---
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS saved_trips (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      title TEXT NOT NULL,
+      destination TEXT NOT NULL,
+      start_date TIMESTAMPTZ,
+      data JSONB NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+  await pool.query(
+    `CREATE INDEX IF NOT EXISTS saved_trips_user_idx ON saved_trips (user_id, updated_at DESC);`,
+  );
+  logger.info("initDb: saved_trips table ready");
 }

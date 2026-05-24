@@ -34,6 +34,70 @@ export async function saveCurrentTrip(data: TripFormData): Promise<void> {
   });
 }
 
+// --- Saved Trips (My Trips dashboard) ---
+
+export type SavedTripRecord = {
+  id: string;
+  title: string;
+  destination: string;
+  start_date: string | null;
+  data: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+};
+
+export type SavedTripsResponse = {
+  trips: SavedTripRecord[];
+  isPremium: boolean;
+  count: number;
+  limit: number | null;
+};
+
+export async function listSavedTrips(): Promise<SavedTripsResponse> {
+  return apiFetch<SavedTripsResponse>("/api/saved-trips");
+}
+
+export async function getSavedTrip(id: string): Promise<SavedTripRecord> {
+  const r = await apiFetch<{ trip: SavedTripRecord }>(
+    `/api/saved-trips/${encodeURIComponent(id)}`,
+  );
+  return r.trip;
+}
+
+export async function createSavedTrip(
+  data: TripFormData,
+  title?: string,
+): Promise<{ id: string }> {
+  return apiFetch<{ id: string; success: true }>("/api/saved-trips", {
+    method: "POST",
+    body: JSON.stringify({ data, title }),
+  });
+}
+
+export async function updateSavedTrip(
+  id: string,
+  data: TripFormData,
+  title?: string,
+): Promise<void> {
+  await apiFetch(`/api/saved-trips/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    body: JSON.stringify({ data, title }),
+  });
+}
+
+export async function duplicateSavedTrip(id: string): Promise<{ id: string }> {
+  return apiFetch<{ id: string; success: true }>(
+    `/api/saved-trips/${encodeURIComponent(id)}/duplicate`,
+    { method: "POST" },
+  );
+}
+
+export async function deleteSavedTrip(id: string): Promise<void> {
+  await apiFetch(`/api/saved-trips/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+}
+
 export type Entitlements = {
   isPremium: boolean;
   freeExportUsed: boolean;

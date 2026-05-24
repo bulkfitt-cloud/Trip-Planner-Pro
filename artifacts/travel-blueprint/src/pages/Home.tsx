@@ -317,15 +317,29 @@ export default function Home() {
           )}
         </div>
 
-        <div className="max-w-4xl mx-auto flex flex-col items-center gap-4">
-          <div className="bg-white/10 p-3.5 rounded-2xl inline-block backdrop-blur-sm text-primary-foreground">
-            <BrandIcon size={44} pinColor="#F6F1EB" pinDotColor="#C96B43" />
+        <div className="max-w-4xl mx-auto flex flex-col items-center gap-3">
+          <div
+            className="text-primary-foreground drop-shadow-[0_2px_8px_rgba(0,0,0,0.18)]"
+            data-testid="brand-hero-icon"
+          >
+            <BrandIcon
+              size={72}
+              className="sm:hidden"
+              pinColor="#F6F1EB"
+              pinDotColor="#C96B43"
+            />
+            <BrandIcon
+              size={88}
+              className="hidden sm:block"
+              pinColor="#F6F1EB"
+              pinDotColor="#C96B43"
+            />
           </div>
-          <div className="flex flex-col items-center gap-1.5">
-            <p className="text-primary-foreground text-lg sm:text-xl font-serif font-bold tracking-tight">
+          <div className="flex flex-col items-center gap-1.5 mt-1">
+            <p className="text-primary-foreground text-xl sm:text-2xl font-serif font-bold tracking-tight">
               MyTravelPal
             </p>
-            <p className="text-primary-foreground/85 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.22em]">
+            <p className="text-primary-foreground/90 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.22em]">
               {BRAND_TAGLINE}
             </p>
           </div>

@@ -539,34 +539,34 @@ function CoverPage({ data, generatedDate }: { data: TripFormData; generatedDate:
         >
           {/* Logo lockup — globe + pin */}
           <View style={{ flexDirection: "row", alignItems: "center" }}>
-            <Svg width="22" height="22" viewBox="0 0 48 48">
+            <Svg width="28" height="28" viewBox="0 0 48 48">
               <Circle
                 cx="20"
                 cy="28"
                 r="14"
                 stroke="#FFFFFF"
-                strokeWidth={2}
+                strokeWidth={2.25}
                 fill="none"
               />
               <Path
                 d="M6 28 H34"
                 stroke="#FFFFFF"
-                strokeWidth={1.25}
-                opacity={0.45}
+                strokeWidth={1.5}
+                opacity={0.5}
               />
               <Path
-                d="M10 22c1-1 3-1 4 1 1 2-1 3 0 4s-2 3-4 2-2-5 0-7z"
+                d="M10.5 22.5c1.5-1.5 4-1 4.5 1.2.4 1.8-.7 3-2.3 3.3-2 .3-3.7-2.5-2.2-4.5z"
                 fill="#FFFFFF"
               />
               <Path
-                d="M22 22c2-1 5 0 5 2s-1 3 1 5-1 5-3 5-4-1-4-3 0-3-1-4-1-4 2-5z"
+                d="M22.5 22c2-1 5 0 5.5 2.2.3 1.6-1 2.5-.4 4 .7 1.8-.4 4-2.5 4.4-2.6.5-4.8-2-4.2-4.4.4-1.5-.4-2.6 0-3.9.2-.9.7-1.8 1.6-2.3z"
                 fill="#FFFFFF"
               />
               <Path
-                d="M34 4c-3.31 0-6 2.69-6 6 0 4.5 6 11 6 11s6-6.5 6-11c0-3.31-2.69-6-6-6z"
+                d="M34 3.5c-3.59 0-6.5 2.91-6.5 6.5 0 4.75 6.5 11.5 6.5 11.5s6.5-6.75 6.5-11.5c0-3.59-2.91-6.5-6.5-6.5z"
                 fill="#F6F1EB"
               />
-              <Circle cx="34" cy="10" r="2.25" fill="#C96B43" />
+              <Circle cx="34" cy="10" r="2.4" fill="#C96B43" />
             </Svg>
             <View style={{ marginLeft: 8 }}>
               <Text

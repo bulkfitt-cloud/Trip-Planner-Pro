@@ -37,45 +37,41 @@ export function BrandIcon({
         cy="28"
         r="14"
         stroke="currentColor"
-        strokeWidth="2"
+        strokeWidth="2.25"
       />
       {/* Equator */}
       <path
         d="M6 28 H34"
         stroke="currentColor"
-        strokeWidth="1.25"
-        opacity="0.45"
+        strokeWidth="1.5"
+        opacity="0.5"
+        strokeLinecap="round"
       />
       {/* Meridian */}
       <ellipse
         cx="20"
         cy="28"
-        rx="5"
+        rx="5.5"
         ry="14"
         stroke="currentColor"
-        strokeWidth="1.25"
-        opacity="0.5"
+        strokeWidth="1.5"
+        opacity="0.55"
       />
-      {/* Continent shapes */}
+      {/* Continent shapes — cleaner, fewer, bolder */}
       <path
-        d="M10 22c1-1 3-1 4 1 1 2-1 3 0 4s-2 3-4 2-2-5 0-7z"
+        d="M10.5 22.5c1.5-1.5 4-1 4.5 1.2.4 1.8-.7 3-2.3 3.3-2 .3-3.7-2.5-2.2-4.5z"
         fill="currentColor"
       />
       <path
-        d="M22 22c2-1 5 0 5 2s-1 3 1 5-1 5-3 5-4-1-4-3 0-3-1-4-1-4 2-5z"
+        d="M22.5 22c2-1 5 0 5.5 2.2.3 1.6-1 2.5-.4 4 .7 1.8-.4 4-2.5 4.4-2.6.5-4.8-2-4.2-4.4.4-1.5-.4-2.6 0-3.9.2-.9.7-1.8 1.6-2.3z"
         fill="currentColor"
       />
+      {/* Location pin — bolder body */}
       <path
-        d="M16 36c1-1 3 0 3 2s-3 2-4 1 0-2 1-3z"
-        fill="currentColor"
-        opacity="0.85"
-      />
-      {/* Location pin */}
-      <path
-        d="M34 4c-3.31 0-6 2.69-6 6 0 4.5 6 11 6 11s6-6.5 6-11c0-3.31-2.69-6-6-6z"
+        d="M34 3.5c-3.59 0-6.5 2.91-6.5 6.5 0 4.75 6.5 11.5 6.5 11.5s6.5-6.75 6.5-11.5c0-3.59-2.91-6.5-6.5-6.5z"
         fill={pinColor}
       />
-      <circle cx="34" cy="10" r="2.25" fill={pinDotColor} />
+      <circle cx="34" cy="10" r="2.4" fill={pinDotColor} />
     </svg>
   );
 }

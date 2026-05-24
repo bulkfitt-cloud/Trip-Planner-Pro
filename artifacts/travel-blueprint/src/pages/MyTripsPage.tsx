@@ -323,8 +323,8 @@ export default function MyTripsPage() {
           <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
             <div>
               <div className="inline-flex items-center gap-2 mb-2 text-primary-foreground">
-                <BrandIcon size={22} pinColor="#F6F1EB" pinDotColor="#C96B43" />
-                <p className="text-xs font-semibold tracking-tight uppercase tracking-[0.18em]">
+                <BrandIcon size={28} pinColor="#F6F1EB" pinDotColor="#C96B43" />
+                <p className="text-sm font-serif font-bold tracking-tight">
                   MyTravelPal
                 </p>
               </div>

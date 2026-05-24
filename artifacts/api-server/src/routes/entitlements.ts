@@ -1,18 +1,23 @@
 import { Router } from "express";
 import { getAuth, clerkClient } from "@clerk/express";
+import type Stripe from "stripe";
 import pool from "../lib/db";
 import { logger } from "../lib/logger";
 import { getUncachableStripeClient } from "../lib/stripeClient";
 import { syncUserFromClerk } from "../lib/userSync";
 
-const PRICE_LOOKUP_KEY = "mytravelpal_premium_lifetime";
+const LIFETIME_LOOKUP_KEY = "mytravelpal_premium_lifetime";
+const MONTHLY_LOOKUP_KEY = "mytravelpal_premium_monthly";
+const LIFETIME_AMOUNT_CENTS = 1900; // $19 one-time
+const MONTHLY_AMOUNT_CENTS = 499; // $4.99 / month
+const PRODUCT_NAME = "MyTravelPal Premium";
+
+type BillingPlan = "monthly" | "lifetime";
 
 function appBaseUrl(req: any): string {
-  // Prefer the Replit external domain so Stripe can redirect back through HTTPS.
   const domains = process.env.REPLIT_DOMAINS?.split(",").filter(Boolean) ?? [];
   if (domains[0]) return `https://${domains[0]}`;
   if (process.env.REPLIT_DEV_DOMAIN) return `https://${process.env.REPLIT_DEV_DOMAIN}`;
-  // Last-resort fallback (e.g. local dev): build from request headers.
   const proto = (req.headers["x-forwarded-proto"] as string) ?? req.protocol ?? "https";
   const host = (req.headers["x-forwarded-host"] as string) ?? req.headers.host;
   return `${proto}://${host}`;
@@ -35,7 +40,6 @@ async function ensureUser(userId: string) {
     `INSERT INTO users (id) VALUES ($1) ON CONFLICT (id) DO NOTHING`,
     [userId],
   );
-  // Fire-and-forget Clerk sync so we capture email/name + bump last_seen_at.
   void syncUserFromClerk(userId);
 }
 
@@ -44,6 +48,12 @@ export type Entitlements = {
   freeExportUsed: boolean;
   freeExportUsedAt: string | null;
   exportsAllowed: boolean;
+  plan: BillingPlan | null;
+  premiumStatus: string | null;
+  currentPeriodEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+  premiumGrantedAt: string | null;
+  hasStripeCustomer: boolean;
 };
 
 async function loadEntitlements(userId: string): Promise<Entitlements> {
@@ -51,14 +61,28 @@ async function loadEntitlements(userId: string): Promise<Entitlements> {
   const { rows } = await pool.query<{
     is_premium: boolean;
     free_export_used_at: Date | null;
+    premium_plan: string | null;
+    premium_status: string | null;
+    current_period_end: Date | null;
+    cancel_at_period_end: boolean | null;
+    premium_granted_at: Date | null;
+    stripe_customer_id: string | null;
   }>(
-    `SELECT is_premium, free_export_used_at FROM users WHERE id = $1`,
+    `SELECT is_premium, free_export_used_at, premium_plan, premium_status,
+            current_period_end, cancel_at_period_end, premium_granted_at,
+            stripe_customer_id
+       FROM users
+      WHERE id = $1`,
     [userId],
   );
   const row = rows[0];
   const isPremium = !!row?.is_premium;
   const freeExportUsedAt = row?.free_export_used_at ?? null;
   const freeExportUsed = freeExportUsedAt !== null;
+  const plan =
+    row?.premium_plan === "monthly" || row?.premium_plan === "lifetime"
+      ? (row.premium_plan as BillingPlan)
+      : null;
   return {
     isPremium,
     freeExportUsed,
@@ -66,6 +90,16 @@ async function loadEntitlements(userId: string): Promise<Entitlements> {
       ? new Date(freeExportUsedAt).toISOString()
       : null,
     exportsAllowed: isPremium || !freeExportUsed,
+    plan,
+    premiumStatus: row?.premium_status ?? null,
+    currentPeriodEnd: row?.current_period_end
+      ? new Date(row.current_period_end).toISOString()
+      : null,
+    cancelAtPeriodEnd: !!row?.cancel_at_period_end,
+    premiumGrantedAt: row?.premium_granted_at
+      ? new Date(row.premium_granted_at).toISOString()
+      : null,
+    hasStripeCustomer: !!row?.stripe_customer_id,
   };
 }
 
@@ -79,20 +113,10 @@ router.get("/me/entitlements", requireAuth, async (req: any, res) => {
   }
 });
 
-/**
- * Records that the user has consumed their one free PDF export.
- * - Premium users: no-op, returns current entitlements.
- * - Free users who haven't used their export: marks used (atomic).
- * - Free users who already used: returns 403 with current entitlements.
- *
- * The client only calls this AFTER a successful PDF generation so failed
- * exports don't burn the free quota.
- */
 router.post("/me/record-export", requireAuth, async (req: any, res) => {
   try {
     await ensureUser(req.userId);
 
-    // Premium users: no-op, no quota consumed.
     const { rows: pre } = await pool.query<{ is_premium: boolean }>(
       `SELECT is_premium FROM users WHERE id = $1`,
       [req.userId],
@@ -102,8 +126,6 @@ router.post("/me/record-export", requireAuth, async (req: any, res) => {
       return;
     }
 
-    // Atomic single-statement claim: only the first concurrent request wins.
-    // Loser gets 0 rows back → 403.
     const claim = await pool.query(
       `UPDATE users
           SET free_export_used_at = NOW(), updated_at = NOW()
@@ -128,47 +150,115 @@ router.post("/me/record-export", requireAuth, async (req: any, res) => {
 });
 
 /**
- * Creates a Stripe Checkout Session for the "MyTravelPal Premium" $19
- * one-time purchase. Returns 503 with `stripe_not_configured` if Stripe
- * isn't reachable or the seeded price is missing — the frontend treats
- * this as "coming soon" and shows the waitlist UI.
+ * Resolves the Stripe price for the given plan via lookup_key.
+ * If missing, creates a Product + Price with the lookup_key set so it
+ * sticks for next time. This keeps the Stripe account self-bootstrapping.
+ */
+async function getOrCreatePrice(
+  stripe: Stripe,
+  plan: BillingPlan,
+): Promise<Stripe.Price> {
+  const lookupKey =
+    plan === "lifetime" ? LIFETIME_LOOKUP_KEY : MONTHLY_LOOKUP_KEY;
+
+  const existing = await stripe.prices.list({
+    lookup_keys: [lookupKey],
+    active: true,
+    limit: 1,
+    expand: ["data.product"],
+  });
+  if (existing.data[0]) return existing.data[0];
+
+  // Reuse product if any active one matches our name, otherwise create it.
+  let productId: string | undefined;
+  const products = await stripe.products.search({
+    query: `active:'true' AND name:'${PRODUCT_NAME}'`,
+    limit: 1,
+  });
+  productId = products.data[0]?.id;
+  if (!productId) {
+    const product = await stripe.products.create({
+      name: PRODUCT_NAME,
+      description:
+        "Unlimited Travel Blueprints, saved trips, live savings tracking, and couple/group planning.",
+    });
+    productId = product.id;
+  }
+
+  const created = await stripe.prices.create({
+    product: productId,
+    currency: "usd",
+    unit_amount:
+      plan === "lifetime" ? LIFETIME_AMOUNT_CENTS : MONTHLY_AMOUNT_CENTS,
+    lookup_key: lookupKey,
+    nickname:
+      plan === "lifetime" ? "Lifetime Founding" : "Monthly Founding",
+    ...(plan === "monthly"
+      ? { recurring: { interval: "month" as const } }
+      : {}),
+  });
+  logger.info(
+    { plan, priceId: created.id, lookupKey },
+    "Created Stripe price",
+  );
+  return created;
+}
+
+async function getUserBillingRow(userId: string) {
+  const { rows } = await pool.query<{
+    is_premium: boolean;
+    stripe_customer_id: string | null;
+  }>(`SELECT is_premium, stripe_customer_id FROM users WHERE id = $1`, [
+    userId,
+  ]);
+  return rows[0] ?? null;
+}
+
+/**
+ * Creates a Stripe Checkout Session. Body: { plan: "monthly" | "lifetime" }.
+ * Lifetime users are blocked (already premium). Monthly subscribers who are
+ * already active are also blocked — sent to billing portal instead.
  */
 router.post("/checkout", requireAuth, async (req: any, res) => {
   try {
     await ensureUser(req.userId);
 
-    // Already premium → bounce them straight to dashboard.
-    const { rows: existing } = await pool.query<{ is_premium: boolean }>(
-      `SELECT is_premium FROM users WHERE id = $1`,
-      [req.userId],
-    );
-    if (existing[0]?.is_premium) {
-      res.status(409).json({ error: "Already premium" });
-      return;
+    const planRaw = (req.body?.plan ?? "lifetime") as string;
+    const plan: BillingPlan =
+      planRaw === "monthly" ? "monthly" : "lifetime";
+
+    const userRow = await getUserBillingRow(req.userId);
+
+    // Lifetime is terminal — block any further checkout once granted.
+    // Monthly subscribers can still upgrade *to* lifetime (their subscription
+    // is cancelled by the webhook on lifetime grant) but can't start a second
+    // monthly subscription.
+    if (userRow?.is_premium) {
+      const { rows } = await pool.query<{ premium_plan: string | null }>(
+        `SELECT premium_plan FROM users WHERE id = $1`,
+        [req.userId],
+      );
+      const currentPlan = rows[0]?.premium_plan;
+      if (currentPlan === "lifetime") {
+        res
+          .status(409)
+          .json({ error: "Already premium (lifetime)", reason: "already_lifetime" });
+        return;
+      }
+      if (currentPlan === "monthly" && plan === "monthly") {
+        res.status(409).json({
+          error: "Already subscribed",
+          reason: "already_subscribed",
+        });
+        return;
+      }
+      // monthly user buying lifetime — allowed; falls through to checkout.
     }
 
     const stripe = await getUncachableStripeClient();
+    const price = await getOrCreatePrice(stripe, plan);
 
-    // Resolve the lifetime-access price via lookup_key (set by seed script).
-    const prices = await stripe.prices.list({
-      lookup_keys: [PRICE_LOOKUP_KEY],
-      active: true,
-      limit: 1,
-    });
-    const price = prices.data[0];
-    if (!price) {
-      logger.error(
-        { lookupKey: PRICE_LOOKUP_KEY },
-        "Stripe price not found — run seed-products",
-      );
-      res.status(503).json({
-        error: "Checkout not yet available",
-        reason: "stripe_not_configured",
-      });
-      return;
-    }
-
-    // Pull user's email/name from Clerk for the receipt + customer record.
+    // Email/name from Clerk for receipt + new-customer fallback.
     let customerEmail: string | undefined;
     try {
       const user = await clerkClient.users.getUser(req.userId);
@@ -180,19 +270,49 @@ router.post("/checkout", requireAuth, async (req: any, res) => {
     }
 
     const baseUrl = appBaseUrl(req);
-    const session = await stripe.checkout.sessions.create({
-      mode: "payment",
-      line_items: [{ price: price.id, quantity: 1 }],
-      customer_email: customerEmail,
-      client_reference_id: req.userId,
-      metadata: { userId: req.userId },
-      payment_intent_data: {
-        metadata: { userId: req.userId },
-      },
-      success_url: `${baseUrl}/?premium=success&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${baseUrl}/?premium=cancelled`,
-      allow_promotion_codes: true,
-    });
+    const successUrl = `${baseUrl}/upgrade-success?session_id={CHECKOUT_SESSION_ID}`;
+    const cancelUrl = `${baseUrl}/?premium=cancelled`;
+
+    // Reuse our stored Stripe customer if we have one (so portal access works
+    // across sessions). Otherwise let Stripe create one from customer_email.
+    const customerParams: Partial<Stripe.Checkout.SessionCreateParams> =
+      userRow?.stripe_customer_id
+        ? { customer: userRow.stripe_customer_id }
+        : { customer_email: customerEmail };
+
+    let session: Stripe.Checkout.Session;
+    if (plan === "monthly") {
+      session = await stripe.checkout.sessions.create({
+        mode: "subscription",
+        line_items: [{ price: price.id, quantity: 1 }],
+        client_reference_id: req.userId,
+        metadata: { userId: req.userId, plan },
+        subscription_data: { metadata: { userId: req.userId, plan } },
+        success_url: successUrl,
+        cancel_url: cancelUrl,
+        allow_promotion_codes: true,
+        ...customerParams,
+      });
+    } else {
+      session = await stripe.checkout.sessions.create({
+        mode: "payment",
+        line_items: [{ price: price.id, quantity: 1 }],
+        client_reference_id: req.userId,
+        metadata: { userId: req.userId, plan },
+        payment_intent_data: { metadata: { userId: req.userId, plan } },
+        // Ensure a customer record exists so the billing portal works later
+        // (Stripe doesn't create one for payment-mode by default).
+        ...(userRow?.stripe_customer_id
+          ? { customer: userRow.stripe_customer_id }
+          : {
+              customer_email: customerEmail,
+              customer_creation: "always",
+            }),
+        success_url: successUrl,
+        cancel_url: cancelUrl,
+        allow_promotion_codes: true,
+      });
+    }
 
     if (!session.url) {
       res.status(500).json({ error: "Stripe did not return a checkout URL" });
@@ -200,7 +320,6 @@ router.post("/checkout", requireAuth, async (req: any, res) => {
     }
     res.json({ url: session.url });
   } catch (err: any) {
-    // Connector unreachable / missing → treat as not-configured.
     const msg = String(err?.message ?? "");
     if (msg.includes("connection not found") || msg.includes("X-Replit-Token")) {
       logger.warn({ err }, "Stripe not configured");
@@ -212,6 +331,58 @@ router.post("/checkout", requireAuth, async (req: any, res) => {
     }
     logger.error({ err }, "Failed to create checkout session");
     res.status(500).json({ error: "Failed to start checkout" });
+  }
+});
+
+/**
+ * Creates a Stripe Customer Portal session for self-service billing
+ * management (update card, cancel subscription, view invoices).
+ */
+router.post("/billing/portal", requireAuth, async (req: any, res) => {
+  try {
+    await ensureUser(req.userId);
+    const userRow = await getUserBillingRow(req.userId);
+
+    if (!userRow?.stripe_customer_id) {
+      res.status(404).json({
+        error: "No billing account on file",
+        reason: "no_customer",
+      });
+      return;
+    }
+
+    const stripe = await getUncachableStripeClient();
+    const baseUrl = appBaseUrl(req);
+    const session = await stripe.billingPortal.sessions.create({
+      customer: userRow.stripe_customer_id,
+      return_url: `${baseUrl}/billing`,
+    });
+
+    if (!session.url) {
+      res.status(500).json({ error: "Stripe did not return a portal URL" });
+      return;
+    }
+    res.json({ url: session.url });
+  } catch (err: any) {
+    const msg = String(err?.message ?? "");
+    if (msg.includes("connection not found") || msg.includes("X-Replit-Token")) {
+      res.status(503).json({
+        error: "Billing portal not available",
+        reason: "stripe_not_configured",
+      });
+      return;
+    }
+    // Stripe portal isn't configured in the dashboard yet.
+    if (msg.includes("No configuration provided") || msg.includes("billing portal")) {
+      logger.warn({ err }, "Stripe billing portal not configured in dashboard");
+      res.status(503).json({
+        error: "Billing portal not configured",
+        reason: "portal_not_configured",
+      });
+      return;
+    }
+    logger.error({ err }, "Failed to create billing portal session");
+    res.status(500).json({ error: "Failed to open billing portal" });
   }
 });
 

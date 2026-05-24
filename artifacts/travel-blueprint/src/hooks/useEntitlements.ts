@@ -11,6 +11,12 @@ const DEFAULT_ENTITLEMENTS: Entitlements = {
   freeExportUsed: false,
   freeExportUsedAt: null,
   exportsAllowed: true,
+  plan: null,
+  premiumStatus: null,
+  currentPeriodEnd: null,
+  cancelAtPeriodEnd: false,
+  premiumGrantedAt: null,
+  hasStripeCustomer: false,
 };
 
 export function useEntitlements() {

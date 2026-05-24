@@ -98,11 +98,19 @@ export async function deleteSavedTrip(id: string): Promise<void> {
   });
 }
 
+export type BillingPlan = "monthly" | "lifetime";
+
 export type Entitlements = {
   isPremium: boolean;
   freeExportUsed: boolean;
   freeExportUsedAt: string | null;
   exportsAllowed: boolean;
+  plan: BillingPlan | null;
+  premiumStatus: string | null;
+  currentPeriodEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+  premiumGrantedAt: string | null;
+  hasStripeCustomer: boolean;
 };
 
 export async function fetchEntitlements(): Promise<Entitlements> {
@@ -114,6 +122,10 @@ export async function recordPdfExport(): Promise<Entitlements> {
 }
 
 export type CheckoutResult =
+  | { url: string }
+  | { unavailable: true; reason: string };
+
+export type BillingPortalResult =
   | { url: string }
   | { unavailable: true; reason: string };
 
@@ -153,18 +165,48 @@ export async function fetchAdminUsers(
   return apiFetch(`/api/admin/users${qs ? `?${qs}` : ""}`);
 }
 
-export async function startCheckout(): Promise<CheckoutResult> {
+export async function startCheckout(
+  plan: BillingPlan = "lifetime",
+): Promise<CheckoutResult> {
   try {
     const res = await fetch("/api/checkout", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ plan }),
     });
     if (res.status === 503) {
       const body = (await res.json().catch(() => ({}))) as { reason?: string };
       return { unavailable: true, reason: body.reason ?? "unavailable" };
     }
+    if (res.status === 409) {
+      const body = (await res.json().catch(() => ({}))) as { reason?: string };
+      return {
+        unavailable: true,
+        reason: body.reason ?? "already_subscribed",
+      };
+    }
     if (!res.ok) {
       throw new Error(`Checkout failed: ${res.status}`);
+    }
+    const data = (await res.json()) as { url: string };
+    return { url: data.url };
+  } catch (err) {
+    return { unavailable: true, reason: "network_error" };
+  }
+}
+
+export async function openBillingPortal(): Promise<BillingPortalResult> {
+  try {
+    const res = await fetch("/api/billing/portal", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+    });
+    if (res.status === 503 || res.status === 404) {
+      const body = (await res.json().catch(() => ({}))) as { reason?: string };
+      return { unavailable: true, reason: body.reason ?? "unavailable" };
+    }
+    if (!res.ok) {
+      throw new Error(`Billing portal failed: ${res.status}`);
     }
     const data = (await res.json()) as { url: string };
     return { url: data.url };

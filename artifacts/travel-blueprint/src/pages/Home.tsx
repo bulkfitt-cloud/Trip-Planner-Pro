@@ -5,7 +5,8 @@ import { TripFormData, tripFormSchema, defaultTripData } from "@/lib/schema";
 import { TripForm } from "@/components/TripForm";
 import { PremiumTeaser } from "@/components/PremiumTeaser";
 import { motion } from "framer-motion";
-import { PlaneTakeoff, Map, Loader2, CheckCircle2, LogIn, ShieldCheck, Bookmark, BookmarkCheck, FolderHeart } from "lucide-react";
+import { PlaneTakeoff, Map, Loader2, CheckCircle2, LogIn, ShieldCheck, Bookmark, BookmarkCheck, FolderHeart, CreditCard } from "lucide-react";
+import { PremiumBadge } from "@/components/PremiumBadge";
 import { Link } from "wouter";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -55,56 +56,28 @@ export default function Home() {
   const { isSignedIn, isLoaded, user, signOut } = useAuthState();
   const isAdmin = useIsAdmin();
   const { toast } = useToast();
-  const { refresh: refreshEntitlements } = useEntitlements();
+  const { entitlements } = useEntitlements();
   const { open: openUpgrade } = useUpgradeModal();
   const queryClient = useQueryClient();
 
-  // Handle Stripe Checkout return: ?premium=success or ?premium=cancelled.
+  // Stripe redirects success → /upgrade-success. Here we only handle the
+  // cancelled return.
   useEffect(() => {
-    if (typeof window === "undefined") return undefined;
+    if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
     const status = params.get("premium");
-    if (!status) return undefined;
-
-    if (status === "success") {
-      toast({
-        title: "Welcome to Premium!",
-        description:
-          "Your MyTravelPal Premium lifetime access is active. Enjoy unlimited Travel Blueprints.",
-      });
-      // Webhook may take a moment — poll briefly to pick up the new status.
-      void refreshEntitlements();
-      const t1 = setTimeout(() => void refreshEntitlements(), 1500);
-      const t2 = setTimeout(() => void refreshEntitlements(), 4000);
-      // Clean the URL without reloading.
-      params.delete("premium");
-      params.delete("session_id");
-      const qs = params.toString();
-      window.history.replaceState(
-        {},
-        "",
-        window.location.pathname + (qs ? `?${qs}` : ""),
-      );
-      return () => {
-        clearTimeout(t1);
-        clearTimeout(t2);
-      };
-    }
-
-    if (status === "cancelled") {
-      toast({
-        title: "Checkout cancelled",
-        description: "No charge was made. You can upgrade any time.",
-      });
-      params.delete("premium");
-      const qs = params.toString();
-      window.history.replaceState(
-        {},
-        "",
-        window.location.pathname + (qs ? `?${qs}` : ""),
-      );
-    }
-    return undefined;
+    if (status !== "cancelled") return;
+    toast({
+      title: "Checkout cancelled",
+      description: "No charge was made. You can upgrade any time.",
+    });
+    params.delete("premium");
+    const qs = params.toString();
+    window.history.replaceState(
+      {},
+      "",
+      window.location.pathname + (qs ? `?${qs}` : ""),
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -292,12 +265,24 @@ export default function Home() {
               {saveStatus === "error" && (
                 <span className="text-xs text-red-200 hidden sm:inline">Save failed</span>
               )}
+              {entitlements.isPremium && (
+                <PremiumBadge plan={entitlements.plan} />
+              )}
               <Link
                 href="/my-trips"
                 className="text-xs text-primary-foreground/75 hover:text-primary-foreground border border-primary-foreground/20 hover:border-primary-foreground/50 px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1"
               >
                 <FolderHeart className="w-3 h-3" />
                 <span className="hidden sm:inline">My Trips</span>
+              </Link>
+              <Link
+                href="/billing"
+                className="text-xs text-primary-foreground/75 hover:text-primary-foreground border border-primary-foreground/20 hover:border-primary-foreground/50 px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1"
+              >
+                <CreditCard className="w-3 h-3" />
+                <span className="hidden sm:inline">
+                  {entitlements.isPremium ? "Billing" : "Upgrade"}
+                </span>
               </Link>
               {isAdmin && (
                 <Link

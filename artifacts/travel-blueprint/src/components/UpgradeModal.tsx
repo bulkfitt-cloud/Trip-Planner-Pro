@@ -13,7 +13,7 @@ import {
   BookmarkPlus,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { startCheckout } from "@/lib/api";
+import { startCheckout, type BillingPlan } from "@/lib/api";
 
 export type UpgradeTrigger =
   | "post_first_export"
@@ -26,7 +26,6 @@ type Copy = {
   eyebrow: string;
   title: string;
   subtitle: string;
-  primaryCta: string;
   dismissCta: string;
 };
 
@@ -38,7 +37,6 @@ function getCopy(trigger: UpgradeTrigger): Copy {
         title: "Loved that? There's more inside Premium.",
         subtitle:
           "That was your one free export. Premium unlocks unlimited blueprints plus the tools you need to actually fund the trip.",
-        primaryCta: "Upgrade to Premium",
         dismissCta: "Continue Free",
       };
     case "export_limit":
@@ -46,8 +44,7 @@ function getCopy(trigger: UpgradeTrigger): Copy {
         eyebrow: "Free export used",
         title: "Unlock unlimited Travel Blueprints",
         subtitle:
-          "You've used your free PDF. Upgrade once to export as many trip plans as you like — for this trip and every future one.",
-        primaryCta: "Upgrade to Premium",
+          "You've used your free PDF. Upgrade to export as many trip plans as you like — for this trip and every future one.",
         dismissCta: "Continue Free",
       };
     case "save_limit":
@@ -56,7 +53,6 @@ function getCopy(trigger: UpgradeTrigger): Copy {
         title: "Save unlimited trips with Premium",
         subtitle:
           "Free includes 1 saved trip. Upgrade to keep every adventure you plan — past, present, and dreamed-up.",
-        primaryCta: "Upgrade to Premium",
         dismissCta: "Continue Free",
       };
     case "duplicate_limit":
@@ -65,7 +61,6 @@ function getCopy(trigger: UpgradeTrigger): Copy {
         title: "Duplicate trips with Premium",
         subtitle:
           "Free includes 1 saved trip. Upgrade to clone and remix any trip into new plans instantly.",
-        primaryCta: "Upgrade to Premium",
         dismissCta: "Continue Free",
       };
     default:
@@ -74,7 +69,6 @@ function getCopy(trigger: UpgradeTrigger): Copy {
         title: "Unlock the full planner",
         subtitle:
           "Take the guesswork out of every trip — unlimited blueprints, saved trips, and live tracking.",
-        primaryCta: "Upgrade to Premium",
         dismissCta: "Continue Free",
       };
   }
@@ -96,12 +90,12 @@ export function UpgradeModal({
   onClose: () => void;
 }) {
   const [busy, setBusy] = useState(false);
-  const [unavailable, setUnavailable] = useState(false);
+  const [unavailable, setUnavailable] = useState<string | null>(null);
+  const [plan, setPlan] = useState<BillingPlan>("monthly");
   const copy = getCopy(trigger);
   const primaryBtnRef = useRef<HTMLButtonElement | null>(null);
   const previouslyFocused = useRef<HTMLElement | null>(null);
 
-  // Escape closes; lock body scroll while open; restore focus on close.
   useEffect(() => {
     previouslyFocused.current = document.activeElement as HTMLElement | null;
     const prevOverflow = document.body.style.overflow;
@@ -111,8 +105,6 @@ export function UpgradeModal({
       if (e.key === "Escape") onClose();
     }
     document.addEventListener("keydown", onKey);
-
-    // Move initial focus to the primary CTA for keyboard users.
     const t = setTimeout(() => primaryBtnRef.current?.focus(), 50);
 
     return () => {
@@ -125,14 +117,14 @@ export function UpgradeModal({
 
   async function handleUpgrade() {
     setBusy(true);
-    setUnavailable(false);
+    setUnavailable(null);
     try {
-      const result = await startCheckout();
+      const result = await startCheckout(plan);
       if ("url" in result) {
         window.location.href = result.url;
         return;
       }
-      setUnavailable(true);
+      setUnavailable(result.reason);
     } finally {
       setBusy(false);
     }
@@ -151,13 +143,12 @@ export function UpgradeModal({
       role="dialog"
     >
       <motion.div
-        className="relative w-full max-w-md bg-card rounded-t-3xl sm:rounded-3xl shadow-2xl border border-border overflow-hidden"
+        className="relative w-full max-w-md bg-card rounded-t-3xl sm:rounded-3xl shadow-2xl border border-border overflow-hidden max-h-[95dvh] overflow-y-auto"
         initial={{ opacity: 0, y: 24, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: 24, scale: 0.98 }}
         transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
       >
-        {/* Close (X) */}
         <button
           onClick={onClose}
           className="absolute top-4 right-4 z-10 w-8 h-8 rounded-full bg-background/80 hover:bg-background border border-border flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
@@ -166,7 +157,6 @@ export function UpgradeModal({
           <X className="w-4 h-4" />
         </button>
 
-        {/* Hero — minimal Notion/Airbnb-style icon header (no heavy gradient banner) */}
         <div className="px-6 pt-8 pb-2">
           <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
             <Sparkles className="w-6 h-6 text-primary" />
@@ -182,7 +172,6 @@ export function UpgradeModal({
           </p>
         </div>
 
-        {/* Feature list — clean, single-column with icon chips */}
         <div className="px-6 pt-5 pb-1">
           <ul className="space-y-2.5">
             {FEATURES.map(({ icon: Icon, label }) => (
@@ -199,49 +188,49 @@ export function UpgradeModal({
           </ul>
         </div>
 
-        {/* Pricing — lifetime is the active offer; monthly shown as upcoming. */}
-        <div className="mx-6 mt-5 rounded-2xl border border-border bg-background/60 overflow-hidden">
-          <div className="px-4 py-3.5 flex items-baseline justify-between">
-            <div>
-              <p className="text-foreground">
-                <span className="text-2xl font-bold">$19</span>
-                <span className="text-sm font-normal text-muted-foreground ml-1.5">
-                  one-time · lifetime
-                </span>
-              </p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">
-                Pay once, planner is yours forever
-              </p>
-            </div>
-            <span className="text-[10px] uppercase tracking-wider font-bold bg-primary/10 text-primary px-2 py-1 rounded">
-              Founding price
-            </span>
-          </div>
-          <div className="border-t border-border bg-muted/30 px-4 py-2 flex items-center justify-between">
-            <p className="text-[11px] text-muted-foreground">
-              Monthly <span className="font-semibold">$4.99 / mo</span>
-            </p>
-            <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">
-              Coming soon
-            </span>
+        {/* Plan picker — two minimal cards */}
+        <div className="px-6 pt-5">
+          <div className="grid grid-cols-2 gap-2">
+            <PlanCard
+              selected={plan === "monthly"}
+              onClick={() => setPlan("monthly")}
+              label="Monthly"
+              price="$4.99"
+              unit="/mo"
+              foot="Cancel anytime"
+              testId="plan-monthly"
+            />
+            <PlanCard
+              selected={plan === "lifetime"}
+              onClick={() => setPlan("lifetime")}
+              label="Lifetime"
+              price="$19"
+              unit="once"
+              foot="Pay once · yours forever"
+              badge="Best value"
+              testId="plan-lifetime"
+            />
           </div>
         </div>
 
         {unavailable && (
           <div className="mx-6 mt-3 bg-amber-50 border border-amber-200 rounded-xl p-3">
             <p className="text-xs text-amber-900 leading-relaxed">
-              <span className="font-semibold">Almost ready!</span> Payments
-              aren't live yet — check back soon.
+              <span className="font-semibold">Almost ready!</span>{" "}
+              {unavailable === "stripe_not_configured"
+                ? "Payments aren't fully connected yet — check back soon."
+                : unavailable === "already_subscribed"
+                  ? "You're already subscribed. Manage your plan from Billing."
+                  : "Couldn't reach checkout. Please try again."}
             </p>
           </div>
         )}
 
-        {/* Actions */}
         <div className="px-6 pt-5 pb-6 flex flex-col gap-2">
           <Button
             ref={primaryBtnRef}
             onClick={handleUpgrade}
-            disabled={busy || unavailable}
+            disabled={busy}
             className="w-full h-11 text-sm bg-primary hover:bg-primary/90 gap-1.5 rounded-xl font-semibold"
             data-testid="button-upgrade-modal-primary"
           >
@@ -250,7 +239,9 @@ export function UpgradeModal({
             ) : (
               <Sparkles className="w-4 h-4" />
             )}
-            {copy.primaryCta}
+            {plan === "monthly"
+              ? "Subscribe — $4.99 / month"
+              : "Get Lifetime Access — $19"}
           </Button>
           <button
             onClick={onClose}
@@ -269,5 +260,64 @@ export function UpgradeModal({
         </div>
       </motion.div>
     </motion.div>
+  );
+}
+
+function PlanCard({
+  selected,
+  onClick,
+  label,
+  price,
+  unit,
+  foot,
+  badge,
+  testId,
+}: {
+  selected: boolean;
+  onClick: () => void;
+  label: string;
+  price: string;
+  unit: string;
+  foot: string;
+  badge?: string;
+  testId: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      data-testid={testId}
+      className={`relative text-left rounded-2xl border p-3.5 transition-all ${
+        selected
+          ? "border-primary bg-primary/5 ring-2 ring-primary/20"
+          : "border-border bg-background hover:border-foreground/20"
+      }`}
+      aria-pressed={selected}
+    >
+      {badge && (
+        <span className="absolute -top-2 right-3 text-[9px] uppercase tracking-wider font-bold bg-primary text-primary-foreground px-1.5 py-0.5 rounded">
+          {badge}
+        </span>
+      )}
+      <div className="flex items-center justify-between mb-1.5">
+        <p className="text-xs font-semibold text-foreground uppercase tracking-wide">
+          {label}
+        </p>
+        <div
+          className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
+            selected ? "border-primary bg-primary" : "border-border"
+          }`}
+        >
+          {selected && <Check className="w-2.5 h-2.5 text-primary-foreground" />}
+        </div>
+      </div>
+      <p className="text-foreground">
+        <span className="text-xl font-bold">{price}</span>
+        <span className="text-[11px] font-normal text-muted-foreground ml-1">
+          {unit}
+        </span>
+      </p>
+      <p className="text-[10px] text-muted-foreground mt-0.5">{foot}</p>
+    </button>
   );
 }

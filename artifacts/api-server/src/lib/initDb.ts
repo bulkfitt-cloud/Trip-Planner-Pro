@@ -14,13 +14,32 @@ export async function initDb(): Promise<void> {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
   `);
-  // Additive columns for the admin/users view. Idempotent.
+  // Additive columns. All idempotent.
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS name TEXT;`);
   await pool.query(
     `ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen_at TIMESTAMPTZ;`,
   );
+  // Subscription / billing columns.
+  await pool.query(
+    `ALTER TABLE users ADD COLUMN IF NOT EXISTS premium_plan TEXT;`, // 'monthly' | 'lifetime' | NULL
+  );
+  await pool.query(
+    `ALTER TABLE users ADD COLUMN IF NOT EXISTS premium_status TEXT;`, // 'active'|'past_due'|'canceled'|'incomplete'|...
+  );
+  await pool.query(
+    `ALTER TABLE users ADD COLUMN IF NOT EXISTS stripe_subscription_id TEXT;`,
+  );
+  await pool.query(
+    `ALTER TABLE users ADD COLUMN IF NOT EXISTS current_period_end TIMESTAMPTZ;`,
+  );
+  await pool.query(
+    `ALTER TABLE users ADD COLUMN IF NOT EXISTS cancel_at_period_end BOOLEAN NOT NULL DEFAULT FALSE;`,
+  );
   await pool.query(
     `CREATE INDEX IF NOT EXISTS users_stripe_customer_id_idx ON users (stripe_customer_id);`,
+  );
+  await pool.query(
+    `CREATE INDEX IF NOT EXISTS users_stripe_subscription_id_idx ON users (stripe_subscription_id);`,
   );
   await pool.query(
     `CREATE INDEX IF NOT EXISTS users_created_at_idx ON users (created_at DESC);`,

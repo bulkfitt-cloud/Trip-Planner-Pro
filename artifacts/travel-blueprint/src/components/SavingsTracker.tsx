@@ -265,16 +265,24 @@ function TrackerInner({
       return () => window.clearTimeout(t);
     }
     prevAmountRef.current = data.currentAmount;
+    return undefined;
   }, [data.currentAmount]);
 
   // Milestone celebrations — fire only on first-time crossings within this
   // device's history for the trip. Hydrated once from localStorage so a
   // reload at 60% doesn't re-celebrate 25/50%.
   const milestoneRef = useRef<Set<MilestoneId> | null>(null);
+  const hydratedTripRef = useRef<string | null>(null);
   const [burst, setBurst] = useState<number | null>(null);
   const [celebratedLabel, setCelebratedLabel] = useState<string | null>(null);
   const storageKey = `mtp.savingsMilestones.${tripId}`;
   useEffect(() => {
+    // Reset hydration when the trip changes so we don't leak the previous
+    // trip's celebrated milestones onto a new one.
+    if (hydratedTripRef.current !== tripId) {
+      milestoneRef.current = null;
+      hydratedTripRef.current = tripId;
+    }
     if (milestoneRef.current === null) {
       // First hydration — seed with already-passed milestones so we never
       // celebrate retroactively on the first render.
@@ -501,6 +509,96 @@ function TrackerInner({
 }
 
 /* ------------------ Subcomponents ------------------ */
+
+/**
+ * Animates a number from its previous value to the new value over `duration`
+ * ms with an ease-out cubic. Used for the % funded counter so it ticks up
+ * smoothly after a deposit.
+ */
+function useAnimatedNumber(value: number, duration = 700): number {
+  const [display, setDisplay] = useState(value);
+  // Tracks the most recently rendered value so an interrupted animation
+  // can resume from where it actually is on screen instead of snapping
+  // back to the previous target's start.
+  const displayRef = useRef(value);
+  const targetRef = useRef(value);
+  useEffect(() => {
+    if (targetRef.current === value) return;
+    targetRef.current = value;
+    const from = displayRef.current;
+    const to = value;
+    const start = performance.now();
+    let raf = 0;
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const current = from + (to - from) * eased;
+      displayRef.current = current;
+      setDisplay(current);
+      if (t < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value, duration]);
+  return display;
+}
+
+function AchievementsRow({
+  achievements,
+}: {
+  achievements: ReadonlyArray<Achievement>;
+}) {
+  const earnedCount = achievements.filter((a) => a.earned).length;
+  return (
+    <div className="mb-4" data-testid="row-achievements">
+      <div className="flex items-center justify-between mb-1.5">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground inline-flex items-center gap-1.5">
+          <Trophy className="w-3 h-3" />
+          Achievements
+        </p>
+        <span className="text-[10px] tabular-nums text-muted-foreground">
+          {earnedCount}/{achievements.length}
+        </span>
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {achievements.map((a) => (
+          <AchievementChip key={a.id} ach={a} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function AchievementChip({ ach }: { ach: Achievement }) {
+  const base =
+    "inline-flex items-center gap-1 px-2 py-1 rounded-full border text-[10px] font-semibold uppercase tracking-wider transition-colors";
+  const cls = ach.earned
+    ? "bg-primary/10 border-primary/30 text-foreground"
+    : "bg-muted/40 border-border text-muted-foreground/70";
+  return (
+    <span
+      className={`${base} ${cls}`}
+      title={ach.description}
+      data-testid={`chip-achievement-${ach.id}`}
+      data-earned={ach.earned ? "true" : "false"}
+    >
+      {ach.earned ? (
+        <motion.span
+          className="inline-flex"
+          initial={{ scale: 0.6, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+          key="earned"
+        >
+          <Check className="w-3 h-3 text-primary" strokeWidth={3} />
+        </motion.span>
+      ) : (
+        <span className="w-2 h-2 rounded-full border border-border" />
+      )}
+      {ach.label}
+    </span>
+  );
+}
 
 function SectionShell({ children }: { children: React.ReactNode }) {
   return (

@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useUpgradeModal } from "@/lib/upgradeModal";
+import { useCostView, perTraveler } from "@/lib/costView";
 import { getEffectiveCosts } from "@/lib/calculations";
 import type { TripFormData } from "@/lib/schema";
 
@@ -185,6 +186,7 @@ export function PaidExpensesTracker({
           totalCost={0}
           remaining={0}
           pctPaid={0}
+          travelers={data.travelers}
         />
         <p className="text-xs text-muted-foreground text-center py-6">
           Add expense estimates above to start tracking payments.
@@ -202,6 +204,7 @@ export function PaidExpensesTracker({
         totalCost={totalCost}
         remaining={remaining}
         pctPaid={pctPaid}
+        travelers={data.travelers}
       />
 
       <ul className="space-y-2">
@@ -215,6 +218,7 @@ export function PaidExpensesTracker({
               paid={paid}
               status={status}
               onChange={(v) => setPaid(cat.field, v, cat.total)}
+              travelers={data.travelers}
             />
           );
         })}
@@ -245,6 +249,7 @@ function Header({
   totalCost,
   remaining,
   pctPaid,
+  travelers,
 }: {
   paidCount: number;
   totalCount: number;
@@ -252,7 +257,11 @@ function Header({
   totalCost: number;
   remaining: number;
   pctPaid: number;
+  travelers: number;
 }) {
+  const { mode: costMode } = useCostView();
+  const showShare = costMode === "individual" && travelers > 1;
+  const per = (n: number) => perTraveler(n, travelers, costMode);
   return (
     <>
       <div className="flex items-end justify-between gap-3 mb-3">
@@ -277,8 +286,16 @@ function Header({
 
       {/* KPI grid */}
       <div className="grid grid-cols-3 gap-2 mb-3">
-        <Kpi label="Paid" value={fmt(totalPaid)} tone="positive" />
-        <Kpi label="Remaining" value={fmt(remaining)} tone="neutral" />
+        <Kpi
+          label={showShare ? "Your paid" : "Paid"}
+          value={fmt(per(totalPaid))}
+          tone="positive"
+        />
+        <Kpi
+          label={showShare ? "Your remaining" : "Remaining"}
+          value={fmt(per(remaining))}
+          tone="neutral"
+        />
         <Kpi
           label="% Paid"
           value={`${pctPaid.toFixed(0)}%`}
@@ -295,9 +312,16 @@ function Header({
           transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
         />
       </div>
-      <div className="flex justify-between text-[10px] text-muted-foreground mb-4">
-        <span>{fmt(totalPaid)} paid</span>
-        <span>of {fmt(totalCost)}</span>
+      <div className="flex justify-between text-[10px] text-muted-foreground mb-4 tabular-nums">
+        <span>{fmt(per(totalPaid))} paid</span>
+        <span>
+          of {fmt(per(totalCost))}
+          {showShare && travelers > 1 && (
+            <span className="ml-1 text-muted-foreground/70">
+              · {fmt(totalCost)} group
+            </span>
+          )}
+        </span>
       </div>
     </>
   );
@@ -333,12 +357,17 @@ function CategoryRow({
   paid,
   status,
   onChange,
+  travelers,
 }: {
   cat: CategoryDef;
   paid: number;
   status: Status;
   onChange: (value: number) => void;
+  travelers: number;
 }) {
+  const { mode: costMode } = useCostView();
+  const showShare = costMode === "individual" && travelers > 1;
+  const per = (n: number) => perTraveler(n, travelers, costMode);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<string>(paid > 0 ? String(paid) : "");
 
@@ -398,14 +427,19 @@ function CategoryRow({
           <div className="flex items-center justify-between text-[11px] text-muted-foreground tabular-nums">
             <span>
               <span className="text-foreground font-medium">
-                {fmt(paid)}
+                {fmt(per(paid))}
               </span>{" "}
-              / {fmt(cat.total)}
+              / {fmt(per(cat.total))}
+              {showShare && (
+                <span className="ml-1 text-muted-foreground/60">
+                  · {fmt(cat.total)} group
+                </span>
+              )}
             </span>
             <span>
               {status === "paid"
                 ? "All paid"
-                : `${fmt(remaining)} remaining`}
+                : `${fmt(per(remaining))} remaining`}
             </span>
           </div>
         </div>
@@ -420,6 +454,11 @@ function CategoryRow({
 
       {open && (
         <div className="border-t border-border bg-muted/30 p-3 space-y-3">
+          {showShare && (
+            <p className="text-[10px] text-muted-foreground -mt-1">
+              Amounts below are entered as group totals.
+            </p>
+          )}
           <div className="grid grid-cols-2 gap-2">
             <Button
               type="button"

@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { TripFormData } from "@/lib/schema";
 import { calculateTripFinances } from "@/lib/calculations";
+import { useCostView, perTraveler } from "@/lib/costView";
+import { CostViewToggle } from "./CostViewToggle";
 import { format } from "date-fns";
 import { Copy, Download, Printer, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -59,6 +61,11 @@ export function TripSummary({ data }: TripSummaryProps) {
   const [copied, setCopied] = useState(false);
   const stats = calculateTripFinances(data);
   const summaryText = buildSummaryText(data);
+  // The plain-text/copy export intentionally always shows group totals — it
+  // is a shareable artefact and the recipients may be the other travelers.
+  const { mode: costMode } = useCostView();
+  const showShare = costMode === "individual" && data.travelers > 1;
+  const per = (n: number) => perTraveler(n, data.travelers, costMode);
 
   async function handleCopy() {
     try {
@@ -111,7 +118,8 @@ export function TripSummary({ data }: TripSummaryProps) {
             Ready to share with your travel partner
           </p>
         </div>
-        <div className="flex items-center gap-2 print:hidden">
+        <div className="flex items-center gap-2 print:hidden flex-wrap">
+          <CostViewToggle travelers={data.travelers} size="sm" />
           <Button
             variant="outline"
             size="sm"
@@ -168,14 +176,35 @@ export function TripSummary({ data }: TripSummaryProps) {
         {/* Key numbers grid */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[
-            { label: "Total Cost", value: fmt(stats.totalCost) },
-            { label: "Still Needed", value: fmt(stats.remainingNeeded) },
-            { label: "Monthly Goal", value: `${fmt(stats.monthlySavings)}/mo` },
-            { label: "Per Person/Day", value: `${fmt(stats.dailyAllowancePerPerson)}/day` },
-          ].map(({ label, value }) => (
+            {
+              label: showShare ? "Your Share" : "Total Cost",
+              value: fmt(per(stats.totalCost)),
+              sub: showShare ? `${fmt(stats.totalCost)} group` : null,
+            },
+            {
+              label: showShare ? "Your Still Needed" : "Still Needed",
+              value: fmt(per(stats.remainingNeeded)),
+              sub: showShare ? `${fmt(stats.remainingNeeded)} group` : null,
+            },
+            {
+              label: showShare ? "Your Monthly" : "Monthly Goal",
+              value: `${fmt(per(stats.monthlySavings))}/mo`,
+              sub: showShare ? `${fmt(stats.monthlySavings)}/mo group` : null,
+            },
+            {
+              label: "Per Person/Day",
+              value: `${fmt(stats.dailyAllowancePerPerson)}/day`,
+              sub: null,
+            },
+          ].map(({ label, value, sub }) => (
             <div key={label} className="bg-muted rounded-xl p-3 text-center">
               <p className="text-xs text-muted-foreground mb-0.5">{label}</p>
               <p className="text-sm font-bold text-foreground tabular-nums">{value}</p>
+              {sub && (
+                <p className="text-[10px] text-muted-foreground/70 mt-0.5 tabular-nums">
+                  {sub}
+                </p>
+              )}
             </div>
           ))}
         </div>
@@ -185,13 +214,13 @@ export function TripSummary({ data }: TripSummaryProps) {
           <div className="flex items-baseline gap-1.5">
             <span className="text-xs text-muted-foreground">Weekly</span>
             <span className="text-sm font-semibold text-foreground tabular-nums">
-              {fmt(stats.weeklySavings)}/wk
+              {fmt(per(stats.weeklySavings))}/wk
             </span>
           </div>
           <div className="flex items-baseline gap-1.5">
             <span className="text-xs text-muted-foreground">Daily (saving)</span>
             <span className="text-sm font-semibold text-foreground tabular-nums">
-              {fmt(stats.dailySavings)}/day
+              {fmt(per(stats.dailySavings))}/day
             </span>
           </div>
           <div className="flex items-baseline gap-1.5">

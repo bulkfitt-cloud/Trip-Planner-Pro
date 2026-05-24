@@ -34,6 +34,7 @@ import {
   type SavingsState,
 } from "@/lib/api";
 import { useUpgradeModal } from "@/lib/upgradeModal";
+import { useCostView, perTraveler } from "@/lib/costView";
 
 const fmt = (n: number) =>
   new Intl.NumberFormat("en-US", {
@@ -60,6 +61,8 @@ type Props = {
   tripId: string | null;
   isPremium: boolean;
   totalCost: number;
+  /** Number of travelers on the trip; powers the "Your share" view. */
+  travelers: number;
   startDate: Date;
   largestCategoryName: string | null;
 };
@@ -68,6 +71,7 @@ export function SavingsTracker({
   tripId,
   isPremium,
   totalCost,
+  travelers,
   startDate,
   largestCategoryName,
 }: Props) {
@@ -86,6 +90,7 @@ export function SavingsTracker({
     <TrackerInner
       tripId={tripId}
       totalCost={totalCost}
+      travelers={travelers}
       startDate={startDate}
       largestCategoryName={largestCategoryName}
     />
@@ -95,14 +100,19 @@ export function SavingsTracker({
 function TrackerInner({
   tripId,
   totalCost,
+  travelers,
   startDate,
   largestCategoryName,
 }: {
   tripId: string;
   totalCost: number;
+  travelers: number;
   startDate: Date;
   largestCategoryName: string | null;
 }) {
+  const { mode: costMode } = useCostView();
+  const showShare = costMode === "individual" && travelers > 1;
+  const per = (n: number) => perTraveler(n, travelers, costMode);
   const qc = useQueryClient();
   const { toast } = useToast();
   const queryKey = ["trip-savings", tripId];
@@ -238,9 +248,14 @@ function TrackerInner({
             </span>
             <span className="text-xs text-muted-foreground">funded</span>
           </div>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            <span className="font-medium text-foreground">{fmt(saved)}</span>{" "}
-            of <span className="font-medium text-foreground">{fmt(target)}</span>
+          <p className="text-xs text-muted-foreground mt-0.5 tabular-nums">
+            <span className="font-medium text-foreground">{fmt(per(saved))}</span>{" "}
+            of <span className="font-medium text-foreground">{fmt(per(target))}</span>
+            {showShare && (
+              <span className="block text-[10px] text-muted-foreground/70 tabular-nums">
+                {fmt(saved)} / {fmt(target)} group
+              </span>
+            )}
           </p>
         </div>
         <PacePill pace={pace} />
@@ -277,15 +292,15 @@ function TrackerInner({
       <div className="grid grid-cols-3 gap-2 mb-4">
         <Kpi
           icon={Wallet}
-          label="Remaining"
-          value={fmt(remaining)}
+          label={showShare ? "Your remaining" : "Remaining"}
+          value={fmt(per(remaining))}
           hint={tripPassed ? "Trip date passed" : `${daysLeft}d left`}
         />
         <Kpi
           icon={Target}
-          label="Monthly target"
+          label={showShare ? "Your monthly target" : "Monthly target"}
           value={
-            monthsLeft > 0 && remaining > 0 ? fmt(requiredMonthly) : "—"
+            monthsLeft > 0 && remaining > 0 ? fmt(per(requiredMonthly)) : "—"
           }
           hint={
             monthsLeft > 0
@@ -329,7 +344,7 @@ function TrackerInner({
       {/* Settings */}
       <ContributionEditor
         current={data.monthlyContribution}
-        recommended={requiredMonthly}
+        recommended={per(requiredMonthly)}
         onSave={(monthlyContribution) =>
           updateMut.mutate({ monthlyContribution })
         }

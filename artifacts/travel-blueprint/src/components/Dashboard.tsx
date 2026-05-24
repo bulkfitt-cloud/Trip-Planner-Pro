@@ -7,6 +7,8 @@ import { SavingsTracker } from "./SavingsTracker";
 import { PaidExpensesTracker } from "./PaidExpensesTracker";
 import { SplitPlanner } from "./SplitPlanner";
 import { useEntitlements } from "@/hooks/useEntitlements";
+import { useCostView, perTraveler } from "@/lib/costView";
+import { CostViewToggle } from "./CostViewToggle";
 import { format, isPast } from "date-fns";
 import { motion } from "framer-motion";
 import {
@@ -112,6 +114,19 @@ const timelineMilestoneIcon: Record<string, typeof Plane> = {
 export function Dashboard({ data, onUpdateData, savedTripId = null }: DashboardProps) {
   const stats = calculateTripFinances(data);
   const { entitlements } = useEntitlements();
+  const { mode: costMode } = useCostView();
+
+  // When showing "Your share", every group total is divided by traveler
+  // count for display. Calculations themselves stay in group dollars so all
+  // ratios (progress %, income %, etc.) remain accurate.
+  const showShare = costMode === "individual" && data.travelers > 1;
+  const per = (n: number) => perTraveler(n, data.travelers, costMode);
+  const groupNote = (n: number) =>
+    showShare
+      ? `${fmt(n)} total for ${data.travelers} travelers`
+      : data.travelers > 1
+        ? `~${fmt(n / data.travelers)} per traveler`
+        : null;
   // Both vendor payments and savings count toward "funded"
   const savingsProgress = Math.min(100, ((data.amountSaved + stats.totalPaid) / stats.totalCost) * 100);
   // Vendor-payment-only progress (for Trip Progress card bars)
@@ -129,7 +144,8 @@ export function Dashboard({ data, onUpdateData, savedTripId = null }: DashboardP
     <div className="space-y-5">
       <div className="flex justify-between items-center gap-3 print:hidden flex-wrap">
         <h2 className="text-xl font-serif font-bold text-foreground">Your Travel Plan</h2>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <CostViewToggle travelers={data.travelers} />
           <Button
             onClick={handlePrint}
             variant="outline"
@@ -179,23 +195,36 @@ export function Dashboard({ data, onUpdateData, savedTripId = null }: DashboardP
           </h3>
           <div className="flex justify-between items-end mb-3">
             <div>
-              <p className="text-xs text-muted-foreground mb-0.5">Total Trip Cost</p>
-              <p className="text-2xl sm:text-3xl font-bold font-serif text-foreground">{fmt(stats.totalCost)}</p>
+              <p className="text-xs text-muted-foreground mb-0.5">
+                {showShare ? "Your Estimated Share" : "Total Trip Cost"}
+              </p>
+              <p className="text-2xl sm:text-3xl font-bold font-serif text-foreground tabular-nums">
+                {fmt(per(stats.totalCost))}
+              </p>
+              {groupNote(stats.totalCost) && (
+                <p className="text-[11px] text-muted-foreground mt-0.5">
+                  {groupNote(stats.totalCost)}
+                </p>
+              )}
               {data.emergencyBuffer > 0 && (
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  includes {fmt(stats.bufferAmount)} buffer ({data.emergencyBuffer}%)
+                  includes {fmt(per(stats.bufferAmount))} buffer ({data.emergencyBuffer}%)
                 </p>
               )}
             </div>
             <div className="text-right">
               <p className="text-xs text-muted-foreground mb-0.5">Saved So Far</p>
-              <p className="text-lg sm:text-xl font-semibold text-secondary">{fmt(data.amountSaved)}</p>
+              <p className="text-lg sm:text-xl font-semibold text-secondary tabular-nums">
+                {fmt(per(data.amountSaved))}
+              </p>
             </div>
           </div>
           <div className="mb-2">
             <div className="flex justify-between text-xs mb-1.5">
               <span className="font-medium text-foreground">{savingsProgress.toFixed(0)}% funded</span>
-              <span className="text-muted-foreground">{fmt(stats.remainingNeeded)} left to save</span>
+              <span className="text-muted-foreground tabular-nums">
+                {fmt(per(stats.remainingNeeded))} left to save
+              </span>
             </div>
             <Progress value={savingsProgress} className="h-2.5" />
           </div>
@@ -204,21 +233,25 @@ export function Dashboard({ data, onUpdateData, savedTripId = null }: DashboardP
               Daily Spending Budget
               <span className="font-normal ml-1">(food, transit, activities &amp; shopping)</span>
             </p>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <p className="text-xs text-muted-foreground mb-0.5">Full group</p>
-                <p className="font-bold text-foreground">
-                  {fmt(stats.dailyAllowance)}
-                  <span className="text-xs font-normal text-muted-foreground">/day</span>
+            <div>
+              <p className="text-xs text-muted-foreground mb-0.5">
+                {showShare || data.travelers === 1 ? "Per person" : "Full group"}
+              </p>
+              <p className="text-xl font-bold text-foreground tabular-nums">
+                {fmt(
+                  showShare || data.travelers === 1
+                    ? stats.dailyAllowancePerPerson
+                    : stats.dailyAllowance,
+                )}
+                <span className="text-xs font-normal text-muted-foreground">/day</span>
+              </p>
+              {data.travelers > 1 && (
+                <p className="text-[11px] text-muted-foreground mt-0.5 tabular-nums">
+                  {showShare
+                    ? `${fmt(stats.dailyAllowance)}/day total for ${data.travelers} travelers`
+                    : `~${fmt(stats.dailyAllowancePerPerson)}/day per traveler`}
                 </p>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground mb-0.5">Per person</p>
-                <p className="font-bold text-foreground">
-                  {fmt(stats.dailyAllowancePerPerson)}
-                  <span className="text-xs font-normal text-muted-foreground">/day</span>
-                </p>
-              </div>
+              )}
             </div>
           </div>
         </motion.div>
@@ -232,16 +265,43 @@ export function Dashboard({ data, onUpdateData, savedTripId = null }: DashboardP
           {/* 4-stat grid */}
           <div className="grid grid-cols-2 gap-2 mb-3">
             <div className="bg-muted/40 rounded-xl p-3">
-              <p className="text-xs text-muted-foreground mb-0.5">Total Trip Cost</p>
-              <p className="text-base font-bold tabular-nums text-foreground">{fmt(stats.totalCost)}</p>
+              <p className="text-xs text-muted-foreground mb-0.5">
+                {showShare ? "Your Share" : "Total Trip Cost"}
+              </p>
+              <p className="text-base font-bold tabular-nums text-foreground">
+                {fmt(per(stats.totalCost))}
+              </p>
+              {groupNote(stats.totalCost) && (
+                <p className="text-[10px] text-muted-foreground mt-0.5 tabular-nums">
+                  {groupNote(stats.totalCost)}
+                </p>
+              )}
             </div>
             <div className="bg-emerald-50 border border-emerald-100 rounded-xl p-3">
-              <p className="text-xs text-emerald-700 mb-0.5">Already Paid</p>
-              <p className="text-base font-bold tabular-nums text-emerald-700">{fmt(stats.totalPaid)}</p>
+              <p className="text-xs text-emerald-700 mb-0.5">
+                {showShare ? "Your Paid" : "Already Paid"}
+              </p>
+              <p className="text-base font-bold tabular-nums text-emerald-700">
+                {fmt(per(stats.totalPaid))}
+              </p>
+              {showShare && data.travelers > 1 && stats.totalPaid > 0 && (
+                <p className="text-[10px] text-emerald-700/70 mt-0.5 tabular-nums">
+                  {fmt(stats.totalPaid)} group
+                </p>
+              )}
             </div>
             <div className="bg-muted/40 rounded-xl p-3">
-              <p className="text-xs text-muted-foreground mb-0.5">Remaining Balance</p>
-              <p className="text-base font-bold tabular-nums text-foreground">{fmt(stats.totalCost - stats.totalPaid)}</p>
+              <p className="text-xs text-muted-foreground mb-0.5">
+                {showShare ? "Your Remaining" : "Remaining Balance"}
+              </p>
+              <p className="text-base font-bold tabular-nums text-foreground">
+                {fmt(per(stats.totalCost - stats.totalPaid))}
+              </p>
+              {showShare && data.travelers > 1 && (
+                <p className="text-[10px] text-muted-foreground mt-0.5 tabular-nums">
+                  {fmt(stats.totalCost - stats.totalPaid)} group
+                </p>
+              )}
             </div>
             <div className="bg-primary/5 border border-primary/15 rounded-xl p-3">
               <p className="text-xs text-primary mb-0.5">% Paid</p>
@@ -276,7 +336,7 @@ export function Dashboard({ data, onUpdateData, savedTripId = null }: DashboardP
                         <span className="text-xs text-muted-foreground">Not started</span>
                       ) : (
                         <span className="text-xs text-muted-foreground tabular-nums">
-                          {fmt(cat.paid)} / {fmt(cat.total)} &mdash; {cat.pct.toFixed(0)}% Paid
+                          {fmt(per(cat.paid))} / {fmt(per(cat.total))} &mdash; {cat.pct.toFixed(0)}% Paid
                         </span>
                       )}
                     </div>
@@ -341,18 +401,43 @@ export function Dashboard({ data, onUpdateData, savedTripId = null }: DashboardP
                 ].map(({ label, value }) => (
                   <div key={label} className="text-center p-3 border border-border rounded-xl">
                     <p className="text-xs text-muted-foreground mb-1">{label}</p>
-                    <p className="font-bold text-sm text-foreground">{fmt(value)}</p>
+                    <p className="font-bold text-sm text-foreground tabular-nums">
+                      {fmt(per(value))}
+                    </p>
+                    {showShare && data.travelers > 1 && (
+                      <p className="text-[9px] text-muted-foreground/80 mt-0.5 tabular-nums">
+                        {fmt(value)} group
+                      </p>
+                    )}
                   </div>
                 ))}
               </div>
               {/* Written summary */}
               <div className="p-3 bg-muted rounded-xl text-sm text-muted-foreground leading-relaxed">
-                To cover your remaining{" "}
-                <span className="font-semibold text-foreground">{fmt(stats.remainingNeeded)}</span>{" "}
+                {showShare ? "To cover your share of " : "To cover your remaining "}
+                <span className="font-semibold text-foreground tabular-nums">
+                  {fmt(per(stats.remainingNeeded))}
+                </span>{" "}
                 by {format(data.startDate, "MMMM d, yyyy")}, you need to save{" "}
-                <span className="font-semibold text-foreground">{fmt(stats.monthlySavings)}/month</span>,{" "}
-                <span className="font-semibold text-foreground">{fmt(stats.weeklySavings)}/week</span>, or{" "}
-                <span className="font-semibold text-foreground">{fmt(stats.dailySavings)}/day</span>.
+                <span className="font-semibold text-foreground tabular-nums">
+                  {fmt(per(stats.monthlySavings))}/month
+                </span>
+                ,{" "}
+                <span className="font-semibold text-foreground tabular-nums">
+                  {fmt(per(stats.weeklySavings))}/week
+                </span>
+                , or{" "}
+                <span className="font-semibold text-foreground tabular-nums">
+                  {fmt(per(stats.dailySavings))}/day
+                </span>
+                .
+                {showShare && data.travelers > 1 && (
+                  <span className="block text-xs text-muted-foreground/80 mt-1 tabular-nums">
+                    Group total: {fmt(stats.remainingNeeded)} at{" "}
+                    {fmt(stats.monthlySavings)}/month split across {data.travelers}{" "}
+                    travelers.
+                  </span>
+                )}
               </div>
             </div>
           )}
@@ -363,6 +448,7 @@ export function Dashboard({ data, onUpdateData, savedTripId = null }: DashboardP
           tripId={savedTripId}
           isPremium={entitlements.isPremium}
           totalCost={stats.totalCost}
+          travelers={data.travelers}
           startDate={data.startDate}
           largestCategoryName={stats.expenseCategories[0]?.name ?? null}
         />
@@ -392,11 +478,11 @@ export function Dashboard({ data, onUpdateData, savedTripId = null }: DashboardP
                 <div className="space-y-3">
                   <p className={`text-sm ${rc.color} opacity-90 leading-relaxed`}>
                     {stats.realityCheck === "affordable" &&
-                      `Saving ${fmt(stats.monthlySavings)}/month is only ${stats.incomePercent.toFixed(1)}% of your income — well within reach without disrupting your regular budget.`}
+                      `Saving ${fmt(per(stats.monthlySavings))}/month is only ${stats.incomePercent.toFixed(1)}% of your income — well within reach without disrupting your regular budget.`}
                     {stats.realityCheck === "stretch" &&
-                      `Saving ${fmt(stats.monthlySavings)}/month is ${stats.incomePercent.toFixed(1)}% of your income. Achievable with consistent effort, but you'll need to trim other spending categories.`}
+                      `Saving ${fmt(per(stats.monthlySavings))}/month is ${stats.incomePercent.toFixed(1)}% of your income. Achievable with consistent effort, but you'll need to trim other spending categories.`}
                     {stats.realityCheck === "high_pressure" &&
-                      `Saving ${fmt(stats.monthlySavings)}/month is ${stats.incomePercent.toFixed(1)}% of your income — a significant share of your take-home pay. Consider a longer timeline or lower-cost adjustments.`}
+                      `Saving ${fmt(per(stats.monthlySavings))}/month is ${stats.incomePercent.toFixed(1)}% of your income — a significant share of your take-home pay. Consider a longer timeline or lower-cost adjustments.`}
                     {stats.realityCheck === "funded" &&
                       `You've already saved enough. This trip costs ${stats.incomePercent.toFixed(1)}% of one month's income to fund.`}
                   </p>
@@ -404,11 +490,16 @@ export function Dashboard({ data, onUpdateData, savedTripId = null }: DashboardP
                   {/* Income percentage bar */}
                   <div>
                     <div className="flex justify-between text-xs mb-1.5">
-                      <span className={`font-medium ${rc.color}`}>
-                        {fmt(stats.monthlySavings)}/month needed
+                      <span className={`font-medium ${rc.color} tabular-nums`}>
+                        {fmt(per(stats.monthlySavings))}/month needed
                       </span>
                       <span className={`font-semibold ${rc.color}`}>
                         {stats.incomePercent.toFixed(1)}% of income
+                        {showShare && (
+                          <span className="ml-1 opacity-70 font-normal">
+                            (group)
+                          </span>
+                        )}
                       </span>
                     </div>
                     <div className="relative h-2.5 rounded-full bg-black/10 overflow-hidden">
@@ -440,7 +531,7 @@ export function Dashboard({ data, onUpdateData, savedTripId = null }: DashboardP
                 </div>
               ) : (
                 <p className={`text-sm ${rc.color} opacity-90 leading-relaxed`}>
-                  {rc.description(stats.monthlySavings)}
+                  {rc.description(per(stats.monthlySavings))}
                   <span className="block mt-1.5 opacity-70 text-xs">
                     Add your monthly income above for a more personalised score.
                   </span>
@@ -474,7 +565,12 @@ export function Dashboard({ data, onUpdateData, savedTripId = null }: DashboardP
                   ))}
                 </Pie>
                 <Tooltip
-                  formatter={(value: number) => [fmt(value), ""]}
+                  formatter={(value: number) => [
+                    showShare
+                      ? `${fmt(per(value))} · ${fmt(value)} group`
+                      : fmt(value),
+                    "",
+                  ]}
                   contentStyle={{
                     borderRadius: "8px",
                     border: "1px solid #e5e7eb",
@@ -504,8 +600,17 @@ export function Dashboard({ data, onUpdateData, savedTripId = null }: DashboardP
                   </div>
                   {/* Pct + amount */}
                   <div className="text-right shrink-0">
-                    <p className="text-sm font-semibold text-foreground tabular-nums">{fmt(cat.value)}</p>
-                    <p className="text-xs text-muted-foreground">{pct}%</p>
+                    <p className="text-sm font-semibold text-foreground tabular-nums">
+                      {fmt(per(cat.value))}
+                    </p>
+                    <p className="text-xs text-muted-foreground tabular-nums">
+                      {pct}%
+                      {showShare && data.travelers > 1 && (
+                        <span className="ml-1 text-muted-foreground/70">
+                          · {fmt(cat.value)} group
+                        </span>
+                      )}
+                    </p>
                   </div>
                 </div>
               );
@@ -514,11 +619,22 @@ export function Dashboard({ data, onUpdateData, savedTripId = null }: DashboardP
             <div className="flex items-center gap-3 px-4 py-3 bg-muted/30">
               <div className="w-3 h-3 shrink-0" />
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-foreground">Base Total</p>
+                <p className="text-sm font-semibold text-foreground">
+                  {showShare ? "Your Base Share" : "Base Total"}
+                </p>
               </div>
               <div className="text-right shrink-0">
-                <p className="text-sm font-bold text-foreground tabular-nums">{fmt(stats.baseCost)}</p>
-                <p className="text-xs text-muted-foreground">100%</p>
+                <p className="text-sm font-bold text-foreground tabular-nums">
+                  {fmt(per(stats.baseCost))}
+                </p>
+                <p className="text-xs text-muted-foreground tabular-nums">
+                  100%
+                  {showShare && data.travelers > 1 && (
+                    <span className="ml-1 text-muted-foreground/70">
+                      · {fmt(stats.baseCost)} group
+                    </span>
+                  )}
+                </p>
               </div>
             </div>
             {/* Buffer row */}
@@ -533,11 +649,13 @@ export function Dashboard({ data, onUpdateData, savedTripId = null }: DashboardP
                     </span>
                   </p>
                   <p className="text-xs text-muted-foreground mt-0.5 tabular-nums">
-                    {fmt(stats.baseCost)} × {data.emergencyBuffer}% = {fmt(stats.bufferAmount)}
+                    {fmt(per(stats.baseCost))} × {data.emergencyBuffer}% = {fmt(per(stats.bufferAmount))}
                   </p>
                 </div>
                 <div className="text-right shrink-0">
-                  <p className="text-sm text-muted-foreground tabular-nums">+{fmt(stats.bufferAmount)}</p>
+                  <p className="text-sm text-muted-foreground tabular-nums">
+                    +{fmt(per(stats.bufferAmount))}
+                  </p>
                 </div>
               </div>
             )}

@@ -4,6 +4,7 @@ import { TripSummary } from "./TripSummary";
 import { ExportPDFButton } from "./ExportPDFButton";
 import { PremiumLockedFeatures } from "./PremiumLockedFeatures";
 import { SavingsTracker } from "./SavingsTracker";
+import { PaidExpensesTracker } from "./PaidExpensesTracker";
 import { useEntitlements } from "@/hooks/useEntitlements";
 import { format, isPast } from "date-fns";
 import { motion } from "framer-motion";
@@ -295,10 +296,19 @@ export function Dashboard({ data, onUpdateData, savedTripId = null }: DashboardP
 
           {stats.totalPaid === 0 && (
             <p className="text-xs text-muted-foreground text-center mt-3 italic">
-              Open the form and expand "Payments Made" to track what you've already paid.
+              {entitlements.isPremium
+                ? 'Use the "Already Paid" tracker below to mark bookings and deposits.'
+                : 'Open the form and expand "Payments Made" to track what you\'ve already paid.'}
             </p>
           )}
         </motion.div>
+
+        {/* Already Paid tracker (premium) */}
+        <PaidExpensesTracker
+          data={data}
+          isPremium={entitlements.isPremium}
+          onUpdateData={onUpdateData}
+        />
 
         {/* Savings Plan */}
         <motion.div variants={cardVariants} className="bg-card rounded-2xl p-4 sm:p-5 shadow-sm border border-border">

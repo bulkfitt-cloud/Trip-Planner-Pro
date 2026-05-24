@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { Slider } from "@/components/ui/slider";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { getEffectiveCosts } from "@/lib/calculations";
+import { useEntitlements } from "@/hooks/useEntitlements";
 
 type TripType = "Solo" | "Couple" | "Friends" | "Family";
 
@@ -206,6 +207,8 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
     skippedCount: number;
   } | null>(null);
   const [showPayments, setShowPayments] = useState(false);
+  const { entitlements } = useEntitlements();
+  const isPremium = entitlements.isPremium;
 
   // Track the last style we applied presets for
   const prevStyleRef = useRef<BudgetStyle>(form.getValues("budgetStyle"));
@@ -715,7 +718,23 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
           </div>
         </div>
 
-        {/* Payments Made */}
+        {/* Payments Made — hidden for premium users (they use the
+            "Already Paid" tracker on the dashboard instead). */}
+        {isPremium ? (
+          <div className="rounded-xl border border-dashed border-border bg-muted/30 p-3 text-xs text-muted-foreground flex items-start gap-2">
+            <CreditCard className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+            <p>
+              <span className="font-semibold text-foreground">
+                Payments Made
+              </span>{" "}
+              has moved — mark flights, deposits and tickets as paid in the{" "}
+              <span className="font-medium text-foreground">
+                Already Paid
+              </span>{" "}
+              tracker on your dashboard.
+            </p>
+          </div>
+        ) : (
         <div className="space-y-3">
           <button
             type="button"
@@ -804,6 +823,7 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
             </div>
           )}
         </div>
+        )}
 
         <Button
           type="submit"

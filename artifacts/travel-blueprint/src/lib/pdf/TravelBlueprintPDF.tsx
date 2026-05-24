@@ -545,22 +545,19 @@ function CoverPage({ data, generatedDate }: { data: TripFormData; generatedDate:
                 cy="28"
                 r="14"
                 stroke="#FFFFFF"
-                strokeWidth={2.25}
+                strokeWidth={2.5}
                 fill="none"
               />
               <Path
                 d="M6 28 H34"
                 stroke="#FFFFFF"
-                strokeWidth={1.5}
-                opacity={0.5}
+                strokeWidth={2}
               />
               <Path
-                d="M10.5 22.5c1.5-1.5 4-1 4.5 1.2.4 1.8-.7 3-2.3 3.3-2 .3-3.7-2.5-2.2-4.5z"
-                fill="#FFFFFF"
-              />
-              <Path
-                d="M22.5 22c2-1 5 0 5.5 2.2.3 1.6-1 2.5-.4 4 .7 1.8-.4 4-2.5 4.4-2.6.5-4.8-2-4.2-4.4.4-1.5-.4-2.6 0-3.9.2-.9.7-1.8 1.6-2.3z"
-                fill="#FFFFFF"
+                d="M20 14 a5.5 14 0 0 1 0 28 a5.5 14 0 0 1 0 -28"
+                stroke="#FFFFFF"
+                strokeWidth={2}
+                fill="none"
               />
               <Path
                 d="M34 3.5c-3.59 0-6.5 2.91-6.5 6.5 0 4.75 6.5 11.5 6.5 11.5s6.5-6.75 6.5-11.5c0-3.59-2.91-6.5-6.5-6.5z"

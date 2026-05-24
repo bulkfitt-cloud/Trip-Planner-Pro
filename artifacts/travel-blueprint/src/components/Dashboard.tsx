@@ -5,6 +5,7 @@ import { ExportPDFButton } from "./ExportPDFButton";
 import { PremiumLockedFeatures } from "./PremiumLockedFeatures";
 import { SavingsTracker } from "./SavingsTracker";
 import { PaidExpensesTracker } from "./PaidExpensesTracker";
+import { SplitPlanner } from "./SplitPlanner";
 import { useEntitlements } from "@/hooks/useEntitlements";
 import { format, isPast } from "date-fns";
 import { motion } from "framer-motion";
@@ -364,6 +365,12 @@ export function Dashboard({ data, onUpdateData, savedTripId = null }: DashboardP
           totalCost={stats.totalCost}
           startDate={data.startDate}
           largestCategoryName={stats.expenseCategories[0]?.name ?? null}
+        />
+
+        {/* Group Expense Splitter (premium) */}
+        <SplitPlanner
+          tripId={savedTripId}
+          isPremium={entitlements.isPremium}
         />
 
         {/* Can I Afford This */}

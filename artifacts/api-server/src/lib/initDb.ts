@@ -95,4 +95,41 @@ export async function initDb(): Promise<void> {
     `CREATE INDEX IF NOT EXISTS trip_savings_entries_trip_idx ON trip_savings_entries (trip_id, created_at DESC);`,
   );
   logger.info("initDb: trip_savings tables ready");
+
+  // --- Group expense splitter (premium feature) ---
+  // Travelers attached to a trip. Owner-scoped via the trip relationship.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS trip_travelers (
+      id TEXT PRIMARY KEY,
+      trip_id TEXT NOT NULL REFERENCES saved_trips(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL,
+      name TEXT NOT NULL,
+      color TEXT NOT NULL DEFAULT '#3A7A78',
+      sort_order INT NOT NULL DEFAULT 0,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+  await pool.query(
+    `CREATE INDEX IF NOT EXISTS trip_travelers_trip_idx ON trip_travelers (trip_id, sort_order);`,
+  );
+  // Shared expenses. `shares` is a snapshot { travelerId: amount } so adding
+  // or removing a traveler later doesn't retroactively rewrite history.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS trip_split_expenses (
+      id TEXT PRIMARY KEY,
+      trip_id TEXT NOT NULL REFERENCES saved_trips(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL,
+      description TEXT NOT NULL,
+      category TEXT,
+      amount NUMERIC(12,2) NOT NULL,
+      paid_by TEXT NOT NULL,
+      split_mode TEXT NOT NULL DEFAULT 'even',
+      shares JSONB NOT NULL DEFAULT '{}'::jsonb,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+  await pool.query(
+    `CREATE INDEX IF NOT EXISTS trip_split_expenses_trip_idx ON trip_split_expenses (trip_id, created_at DESC);`,
+  );
+  logger.info("initDb: trip_split tables ready");
 }

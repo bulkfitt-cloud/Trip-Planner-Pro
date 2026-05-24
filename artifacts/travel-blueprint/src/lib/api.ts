@@ -139,6 +139,110 @@ export async function updateTripSavingsPlan(
   );
 }
 
+// --- Group Expense Splitter (premium) ---
+
+export type SplitTraveler = {
+  id: string;
+  name: string;
+  color: string;
+  sortOrder: number;
+  createdAt: string;
+};
+
+export type SplitExpense = {
+  id: string;
+  description: string;
+  category: string | null;
+  amount: number;
+  paidBy: string;
+  splitMode: "even" | "manual";
+  shares: Record<string, number>;
+  createdAt: string;
+};
+
+export type SplitState = {
+  travelers: SplitTraveler[];
+  expenses: SplitExpense[];
+};
+
+export async function fetchTripSplit(tripId: string): Promise<SplitState> {
+  return apiFetch<SplitState>(
+    `/api/saved-trips/${encodeURIComponent(tripId)}/split`,
+  );
+}
+
+export async function addSplitTraveler(
+  tripId: string,
+  name: string,
+): Promise<SplitState> {
+  return apiFetch<SplitState>(
+    `/api/saved-trips/${encodeURIComponent(tripId)}/split/travelers`,
+    { method: "POST", body: JSON.stringify({ name }) },
+  );
+}
+
+export async function updateSplitTraveler(
+  tripId: string,
+  travelerId: string,
+  patch: { name?: string; color?: string },
+): Promise<SplitState> {
+  return apiFetch<SplitState>(
+    `/api/saved-trips/${encodeURIComponent(tripId)}/split/travelers/${encodeURIComponent(travelerId)}`,
+    { method: "PUT", body: JSON.stringify(patch) },
+  );
+}
+
+export async function deleteSplitTraveler(
+  tripId: string,
+  travelerId: string,
+): Promise<SplitState> {
+  return apiFetch<SplitState>(
+    `/api/saved-trips/${encodeURIComponent(tripId)}/split/travelers/${encodeURIComponent(travelerId)}`,
+    { method: "DELETE" },
+  );
+}
+
+export type SplitExpenseInput = {
+  description: string;
+  category?: string | null;
+  amount: number;
+  paidBy: string;
+  splitMode: "even" | "manual";
+  splitWith?: string[];
+  shares?: Record<string, number>;
+};
+
+export async function addSplitExpense(
+  tripId: string,
+  input: SplitExpenseInput,
+): Promise<SplitState> {
+  return apiFetch<SplitState>(
+    `/api/saved-trips/${encodeURIComponent(tripId)}/split/expenses`,
+    { method: "POST", body: JSON.stringify(input) },
+  );
+}
+
+export async function updateSplitExpense(
+  tripId: string,
+  expenseId: string,
+  input: SplitExpenseInput,
+): Promise<SplitState> {
+  return apiFetch<SplitState>(
+    `/api/saved-trips/${encodeURIComponent(tripId)}/split/expenses/${encodeURIComponent(expenseId)}`,
+    { method: "PUT", body: JSON.stringify(input) },
+  );
+}
+
+export async function deleteSplitExpense(
+  tripId: string,
+  expenseId: string,
+): Promise<SplitState> {
+  return apiFetch<SplitState>(
+    `/api/saved-trips/${encodeURIComponent(tripId)}/split/expenses/${encodeURIComponent(expenseId)}`,
+    { method: "DELETE" },
+  );
+}
+
 export async function recordSavingsEntry(
   tripId: string,
   amount: number,

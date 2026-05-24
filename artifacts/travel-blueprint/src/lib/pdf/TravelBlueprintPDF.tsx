@@ -537,27 +537,62 @@ function CoverPage({ data, generatedDate }: { data: TripFormData; generatedDate:
             alignItems: "center",
           }}
         >
-          {/* Logo lockup */}
+          {/* Logo lockup — globe + pin */}
           <View style={{ flexDirection: "row", alignItems: "center" }}>
-            <Svg width="18" height="18" viewBox="0 0 24 24">
-              <Path
-                d="M2 12 L12 2 L22 12 L20 12 L20 22 L14 22 L14 16 L10 16 L10 22 L4 22 L4 12 Z"
-                fill="#FFFFFF"
-                opacity="0.95"
+            <Svg width="22" height="22" viewBox="0 0 48 48">
+              <Circle
+                cx="20"
+                cy="28"
+                r="14"
+                stroke="#FFFFFF"
+                strokeWidth={2}
+                fill="none"
               />
+              <Path
+                d="M6 28 H34"
+                stroke="#FFFFFF"
+                strokeWidth={1.25}
+                opacity={0.45}
+              />
+              <Path
+                d="M10 22c1-1 3-1 4 1 1 2-1 3 0 4s-2 3-4 2-2-5 0-7z"
+                fill="#FFFFFF"
+              />
+              <Path
+                d="M22 22c2-1 5 0 5 2s-1 3 1 5-1 5-3 5-4-1-4-3 0-3-1-4-1-4 2-5z"
+                fill="#FFFFFF"
+              />
+              <Path
+                d="M34 4c-3.31 0-6 2.69-6 6 0 4.5 6 11 6 11s6-6.5 6-11c0-3.31-2.69-6-6-6z"
+                fill="#F6F1EB"
+              />
+              <Circle cx="34" cy="10" r="2.25" fill="#C96B43" />
             </Svg>
-            <Text
-              style={{
-                fontFamily: "Helvetica-Bold",
-                fontSize: 10,
-                color: "white",
-                letterSpacing: 2.5,
-                marginLeft: 8,
-                opacity: 0.95,
-              }}
-            >
-              MYTRAVELPAL
-            </Text>
+            <View style={{ marginLeft: 8 }}>
+              <Text
+                style={{
+                  fontFamily: "Helvetica-Bold",
+                  fontSize: 10,
+                  color: "white",
+                  letterSpacing: 2.5,
+                  opacity: 0.95,
+                }}
+              >
+                MYTRAVELPAL
+              </Text>
+              <Text
+                style={{
+                  fontFamily: "Helvetica",
+                  fontSize: 6.5,
+                  color: "white",
+                  letterSpacing: 1.4,
+                  opacity: 0.7,
+                  marginTop: 2,
+                }}
+              >
+                PLAN SMARTER · TRAVEL CONFIDENTLY
+              </Text>
+            </View>
           </View>
 
           {/* Passport-stamp badge */}

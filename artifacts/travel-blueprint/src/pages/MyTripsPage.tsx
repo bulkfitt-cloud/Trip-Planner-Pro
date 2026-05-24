@@ -13,11 +13,11 @@ import {
   ArrowRight,
   Lock,
   Sparkles,
-  PlaneTakeoff,
   ArrowLeft,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { format, formatDistanceToNow } from "date-fns";
+import { BrandIcon } from "@/components/Logo";
 import {
   listSavedTrips,
   duplicateSavedTrip,
@@ -322,9 +322,12 @@ export default function MyTripsPage() {
           </Link>
           <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
             <div>
-              <p className="text-primary-foreground/60 text-xs font-semibold uppercase tracking-widest mb-1">
-                MyTravelPal
-              </p>
+              <div className="inline-flex items-center gap-2 mb-2 text-primary-foreground">
+                <BrandIcon size={22} pinColor="#F6F1EB" pinDotColor="#C96B43" />
+                <p className="text-xs font-semibold tracking-tight uppercase tracking-[0.18em]">
+                  MyTravelPal
+                </p>
+              </div>
               <h1 className="text-3xl sm:text-4xl font-serif font-bold tracking-tight">
                 My Trips
               </h1>
@@ -399,8 +402,8 @@ export default function MyTripsPage() {
           </div>
         ) : trips.length === 0 ? (
           <div className="text-center py-16 px-6 bg-card border border-border rounded-2xl">
-            <div className="inline-block p-4 bg-primary/10 rounded-full mb-4">
-              <PlaneTakeoff className="w-7 h-7 text-primary" />
+            <div className="inline-block p-4 bg-primary/10 rounded-2xl mb-4 text-primary">
+              <BrandIcon size={32} />
             </div>
             <h2 className="text-lg font-serif font-bold text-foreground">
               No trips saved yet

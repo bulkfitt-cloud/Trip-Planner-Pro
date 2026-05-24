@@ -6,6 +6,7 @@ import { TripForm } from "@/components/TripForm";
 import { PremiumTeaser } from "@/components/PremiumTeaser";
 import { motion } from "framer-motion";
 import { PlaneTakeoff, Map, Loader2, CheckCircle2, LogIn, ShieldCheck, Bookmark, BookmarkCheck, FolderHeart, CreditCard } from "lucide-react";
+import { BrandIcon, BRAND_TAGLINE } from "@/components/Logo";
 import { PremiumBadge } from "@/components/PremiumBadge";
 import { Link } from "wouter";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
@@ -33,8 +34,11 @@ const Checklists = lazy(() =>
 
 function ResultsFallback() {
   return (
-    <div className="flex items-center justify-center py-16">
-      <Loader2 className="w-6 h-6 animate-spin text-primary" />
+    <div className="flex flex-col items-center justify-center py-16 gap-3 text-muted-foreground">
+      <div className="text-[#2F7A78] animate-pulse">
+        <BrandIcon size={40} />
+      </div>
+      <p className="text-xs font-medium uppercase tracking-widest">Loading…</p>
     </div>
   );
 }
@@ -314,12 +318,17 @@ export default function Home() {
         </div>
 
         <div className="max-w-4xl mx-auto flex flex-col items-center gap-4">
-          <div className="bg-white/10 p-4 rounded-full inline-block backdrop-blur-sm">
-            <PlaneTakeoff className="w-8 h-8" />
+          <div className="bg-white/10 p-3.5 rounded-2xl inline-block backdrop-blur-sm text-primary-foreground">
+            <BrandIcon size={44} pinColor="#F6F1EB" pinDotColor="#C96B43" />
           </div>
-          <p className="text-primary-foreground/60 text-sm font-medium uppercase tracking-widest">
-            MyTravelPal
-          </p>
+          <div className="flex flex-col items-center gap-1.5">
+            <p className="text-primary-foreground text-lg sm:text-xl font-serif font-bold tracking-tight">
+              MyTravelPal
+            </p>
+            <p className="text-primary-foreground/85 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.22em]">
+              {BRAND_TAGLINE}
+            </p>
+          </div>
           <h1 className="text-3xl md:text-5xl font-serif font-bold tracking-tight max-w-xl leading-tight">
             Stop guessing how much your dream trip will cost.
           </h1>
@@ -340,7 +349,9 @@ export default function Home() {
       <main className="max-w-4xl mx-auto px-4 sm:px-6">
         {showTripLoader ? (
           <div className="flex flex-col items-center justify-center py-24 gap-4 text-muted-foreground">
-            <Loader2 className="w-8 h-8 animate-spin text-primary" />
+            <div className="text-[#2F7A78] animate-pulse">
+              <BrandIcon size={48} />
+            </div>
             <p className="text-sm">Loading your saved trip…</p>
           </div>
         ) : !calculatedData ? (

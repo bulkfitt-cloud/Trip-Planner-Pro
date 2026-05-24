@@ -3,6 +3,7 @@ import { calculateTripFinances, RealityCheck } from "@/lib/calculations";
 import { TripSummary } from "./TripSummary";
 import { ExportPDFButton } from "./ExportPDFButton";
 import { PremiumLockedFeatures } from "./PremiumLockedFeatures";
+import { SavingsTracker } from "./SavingsTracker";
 import { useEntitlements } from "@/hooks/useEntitlements";
 import { format, isPast } from "date-fns";
 import { motion } from "framer-motion";
@@ -32,6 +33,8 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 interface DashboardProps {
   data: TripFormData;
   onUpdateData: (data: TripFormData) => void;
+  /** When viewing a saved trip, this enables the Live Savings Tracker. */
+  savedTripId?: string | null;
 }
 
 const fmt = (val: number) =>
@@ -104,7 +107,7 @@ const timelineMilestoneIcon: Record<string, typeof Plane> = {
   review: CreditCard,
 };
 
-export function Dashboard({ data, onUpdateData }: DashboardProps) {
+export function Dashboard({ data, onUpdateData, savedTripId = null }: DashboardProps) {
   const stats = calculateTripFinances(data);
   const { entitlements } = useEntitlements();
   // Both vendor payments and savings count toward "funded"
@@ -343,6 +346,15 @@ export function Dashboard({ data, onUpdateData }: DashboardProps) {
             </div>
           )}
         </motion.div>
+
+        {/* Live Savings Tracker (premium) */}
+        <SavingsTracker
+          tripId={savedTripId}
+          isPremium={entitlements.isPremium}
+          totalCost={stats.totalCost}
+          startDate={data.startDate}
+          largestCategoryName={stats.expenseCategories[0]?.name ?? null}
+        />
 
         {/* Can I Afford This */}
         <motion.div

@@ -429,7 +429,11 @@ export default function Home() {
                 </TabsList>
                 <TabsContent value="dashboard" className="mt-0">
                   <Suspense fallback={<ResultsFallback />}>
-                    <Dashboard data={calculatedData} onUpdateData={handleUpdateData} />
+                    <Dashboard
+                      data={calculatedData}
+                      onUpdateData={handleUpdateData}
+                      savedTripId={activeSavedTripId}
+                    />
                   </Suspense>
                 </TabsContent>
                 <TabsContent value="checklists" className="mt-0">
@@ -442,7 +446,11 @@ export default function Home() {
 
             <div className="hidden print:block space-y-8">
               <Suspense fallback={<ResultsFallback />}>
-                <Dashboard data={calculatedData} onUpdateData={handleUpdateData} />
+                <Dashboard
+                  data={calculatedData}
+                  onUpdateData={handleUpdateData}
+                  savedTripId={activeSavedTripId}
+                />
                 <div className="print-page-break"></div>
                 <Checklists key={calculatedData.tripType} tripType={calculatedData.tripType} />
               </Suspense>

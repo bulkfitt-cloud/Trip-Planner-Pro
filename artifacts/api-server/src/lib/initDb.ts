@@ -63,4 +63,36 @@ export async function initDb(): Promise<void> {
     `CREATE INDEX IF NOT EXISTS saved_trips_user_idx ON saved_trips (user_id, updated_at DESC);`,
   );
   logger.info("initDb: saved_trips table ready");
+
+  // --- Live savings tracker (premium feature) ---
+  // One row per trip with the user's current balance + monthly contribution.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS trip_savings (
+      trip_id TEXT PRIMARY KEY REFERENCES saved_trips(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL,
+      current_amount NUMERIC(12,2) NOT NULL DEFAULT 0,
+      monthly_contribution NUMERIC(12,2) NOT NULL DEFAULT 0,
+      target_amount NUMERIC(12,2),
+      started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+  await pool.query(
+    `CREATE INDEX IF NOT EXISTS trip_savings_user_idx ON trip_savings (user_id);`,
+  );
+  // History of every manual savings update for transparency + future analytics.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS trip_savings_entries (
+      id TEXT PRIMARY KEY,
+      trip_id TEXT NOT NULL REFERENCES saved_trips(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL,
+      amount NUMERIC(12,2) NOT NULL,
+      note TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+  await pool.query(
+    `CREATE INDEX IF NOT EXISTS trip_savings_entries_trip_idx ON trip_savings_entries (trip_id, created_at DESC);`,
+  );
+  logger.info("initDb: trip_savings tables ready");
 }

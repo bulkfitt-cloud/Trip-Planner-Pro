@@ -98,6 +98,61 @@ export async function deleteSavedTrip(id: string): Promise<void> {
   });
 }
 
+// --- Live Savings Tracker (premium) ---
+
+export type SavingsEntry = {
+  id: string;
+  amount: number;
+  note: string | null;
+  createdAt: string;
+};
+
+export type SavingsState = {
+  currentAmount: number;
+  monthlyContribution: number;
+  targetAmount: number | null;
+  startedAt: string | null;
+  updatedAt: string | null;
+  entries: SavingsEntry[];
+};
+
+export async function fetchTripSavings(tripId: string): Promise<SavingsState> {
+  return apiFetch<SavingsState>(
+    `/api/saved-trips/${encodeURIComponent(tripId)}/savings`,
+  );
+}
+
+export async function updateTripSavingsPlan(
+  tripId: string,
+  patch: {
+    monthlyContribution?: number;
+    targetAmount?: number;
+    currentAmount?: number;
+  },
+): Promise<SavingsState> {
+  return apiFetch<SavingsState>(
+    `/api/saved-trips/${encodeURIComponent(tripId)}/savings`,
+    {
+      method: "PUT",
+      body: JSON.stringify(patch),
+    },
+  );
+}
+
+export async function recordSavingsEntry(
+  tripId: string,
+  amount: number,
+  note?: string,
+): Promise<SavingsState> {
+  return apiFetch<SavingsState>(
+    `/api/saved-trips/${encodeURIComponent(tripId)}/savings/entries`,
+    {
+      method: "POST",
+      body: JSON.stringify({ amount, note }),
+    },
+  );
+}
+
 export type BillingPlan = "monthly" | "lifetime";
 
 export type Entitlements = {

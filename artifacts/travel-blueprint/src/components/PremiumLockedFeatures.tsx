@@ -19,8 +19,9 @@ const FEATURES = [
   },
   {
     icon: TrendingUp,
-    title: "Advanced Insights",
-    blurb: "Smarter savings recommendations and spending pattern analysis.",
+    title: "Live Savings Tracker",
+    blurb:
+      "Live progress bars, pacing insights, and a monthly target that keeps you on schedule.",
   },
 ];
 

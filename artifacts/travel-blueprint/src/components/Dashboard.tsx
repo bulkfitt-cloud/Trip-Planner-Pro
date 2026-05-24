@@ -213,9 +213,9 @@ export function Dashboard({ data, onUpdateData, savedTripId = null }: DashboardP
               )}
             </div>
             <div className="text-right">
-              <p className="text-xs text-muted-foreground mb-0.5">Saved So Far</p>
-              <p className="text-lg sm:text-xl font-semibold text-secondary tabular-nums">
-                {fmt(per(data.amountSaved))}
+              <p className="text-xs text-muted-foreground mb-0.5">Left to Save</p>
+              <p className="text-2xl sm:text-3xl font-bold font-serif text-primary tabular-nums">
+                {fmt(per(stats.remainingNeeded))}
               </p>
             </div>
           </div>
@@ -223,7 +223,7 @@ export function Dashboard({ data, onUpdateData, savedTripId = null }: DashboardP
             <div className="flex justify-between text-xs mb-1.5">
               <span className="font-medium text-foreground">{savingsProgress.toFixed(0)}% funded</span>
               <span className="text-muted-foreground tabular-nums">
-                {fmt(per(stats.remainingNeeded))} left to save
+                {fmt(per(data.amountSaved))} saved so far
               </span>
             </div>
             <Progress value={savingsProgress} className="h-2.5" />

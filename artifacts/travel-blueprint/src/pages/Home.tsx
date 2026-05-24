@@ -20,6 +20,7 @@ import {
 } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 import { useEntitlements } from "@/hooks/useEntitlements";
+import { useUpgradeModal } from "@/lib/upgradeModal";
 
 const Dashboard = lazy(() =>
   import("@/components/Dashboard").then((m) => ({ default: m.Dashboard })),
@@ -55,6 +56,7 @@ export default function Home() {
   const isAdmin = useIsAdmin();
   const { toast } = useToast();
   const { refresh: refreshEntitlements } = useEntitlements();
+  const { open: openUpgrade } = useUpgradeModal();
   const queryClient = useQueryClient();
 
   // Handle Stripe Checkout return: ?premium=success or ?premium=cancelled.
@@ -232,12 +234,13 @@ export default function Home() {
       });
     },
     onError: (err: Error & { status?: number }) => {
-      const limited = err.status === 403;
+      if (err.status === 403) {
+        openUpgrade("save_limit");
+        return;
+      }
       toast({
-        title: limited ? "Trip limit reached" : "Could not save trip",
-        description: limited
-          ? "Free plan supports 1 saved trip. Upgrade to Premium for unlimited."
-          : err.message,
+        title: "Could not save trip",
+        description: err.message,
         variant: "destructive",
       });
     },

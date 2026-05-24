@@ -8,6 +8,7 @@ import { Loader2 } from "lucide-react";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/Home";
 import { DeferredAuthProvider, RequireClerk } from "@/lib/auth";
+import { UpgradeModalProvider } from "@/lib/upgradeModal";
 
 const SignInPage = lazy(() => import("@/pages/SignInPage"));
 const SignUpPage = lazy(() => import("@/pages/SignUpPage"));
@@ -46,17 +47,19 @@ function App() {
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
           <DeferredAuthProvider>
-            <Suspense fallback={<AuthPageFallback />}>
-              <Switch>
-                <Route path="/" component={Home} />
-                <Route path="/sign-in/*?" component={GuardedSignInPage} />
-                <Route path="/sign-up/*?" component={GuardedSignUpPage} />
-                <Route path="/admin" component={AdminPage} />
-                <Route path="/my-trips" component={MyTripsPage} />
-                <Route component={NotFound} />
-              </Switch>
-            </Suspense>
-            <Toaster />
+            <UpgradeModalProvider>
+              <Suspense fallback={<AuthPageFallback />}>
+                <Switch>
+                  <Route path="/" component={Home} />
+                  <Route path="/sign-in/*?" component={GuardedSignInPage} />
+                  <Route path="/sign-up/*?" component={GuardedSignUpPage} />
+                  <Route path="/admin" component={AdminPage} />
+                  <Route path="/my-trips" component={MyTripsPage} />
+                  <Route component={NotFound} />
+                </Switch>
+              </Suspense>
+              <Toaster />
+            </UpgradeModalProvider>
           </DeferredAuthProvider>
         </TooltipProvider>
       </QueryClientProvider>

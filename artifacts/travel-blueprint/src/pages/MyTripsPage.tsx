@@ -26,6 +26,7 @@ import {
 } from "@/lib/api";
 import { useAuthState } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
+import { useUpgradeModal } from "@/lib/upgradeModal";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -238,6 +239,7 @@ export default function MyTripsPage() {
   const [, setLocation] = useLocation();
   const { isSignedIn, isLoaded } = useAuthState();
   const { toast } = useToast();
+  const { open: openUpgrade } = useUpgradeModal();
   const queryClient = useQueryClient();
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
@@ -265,12 +267,13 @@ export default function MyTripsPage() {
       void queryClient.invalidateQueries({ queryKey: ["saved-trips"] });
     },
     onError: (err: Error & { status?: number; body?: string }) => {
-      const limited = err.status === 403;
+      if (err.status === 403) {
+        openUpgrade("duplicate_limit");
+        return;
+      }
       toast({
-        title: limited ? "Trip limit reached" : "Could not duplicate",
-        description: limited
-          ? "Free plan supports 1 saved trip. Upgrade to Premium for unlimited."
-          : err.message,
+        title: "Could not duplicate",
+        description: err.message,
         variant: "destructive",
       });
     },

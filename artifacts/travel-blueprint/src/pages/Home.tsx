@@ -403,6 +403,28 @@ export default function Home() {
     ((tripIdParam && isLoadingSaved && !calculatedData) ||
       (!tripIdParam && isLoadingTrip));
 
+  // Premium-redirect guard: a signed-in user who landed on the bare planner
+  // root with no explicit intent (no ?new=1/?trip/?upgrade/?premium) is about
+  // to be redirected to /dashboard (or might be, once entitlements load).
+  // Render a loader instead of the marketing hero so premium users never see
+  // the landing page flash before the redirect fires.
+  const intent = initialIntentRef.current!;
+  const hasIntent =
+    intent.hasNew || intent.hasTrip || intent.hasUpgrade || intent.hasPremium;
+  const redirectPending =
+    isLoaded &&
+    isSignedIn &&
+    !hasIntent &&
+    (!entLoaded || entitlements.isPremium);
+
+  if (redirectPending) {
+    return (
+      <div className="flex min-h-[100dvh] items-center justify-center bg-background">
+        <Loader2 className="w-6 h-6 animate-spin text-primary" />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background pb-12 print:bg-white print:pb-0">
       <header className="bg-primary text-primary-foreground pt-3 pb-8 sm:pt-0 sm:py-12 px-4 sm:px-6 mb-6 text-center print:hidden relative">

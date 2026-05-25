@@ -1,6 +1,6 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Loader2,
   Plus,
@@ -30,6 +30,7 @@ import { BrandIcon } from "@/components/Logo";
 import {
   listSavedTrips,
   fetchTripSavings,
+  updateTripSavingsPlan,
   type SavedTripRecord,
   type SavingsState,
 } from "@/lib/api";
@@ -500,15 +501,15 @@ function SavingsSummaryCard({
   const monthly = savings?.monthlyContribution ?? 0;
   const target = savings?.targetAmount ?? stats.totalCost;
   const current = savings?.currentAmount ?? 0;
+  const isSetup = monthly > 0 && !!savings?.startedAt;
 
   // Status: ahead / on-track / behind
-  let status: "ahead" | "on_track" | "behind" | "not_setup" = "not_setup";
   let statusLabel = "Tracker not set up";
   let statusIcon = <Minus className="w-4 h-4" />;
   let statusClass = "bg-muted text-muted-foreground";
 
-  if (monthly > 0 && savings?.startedAt) {
-    const startedAt = new Date(savings.startedAt);
+  if (isSetup) {
+    const startedAt = new Date(savings!.startedAt!);
     const monthsElapsed = Math.max(
       0,
       differenceInDays(new Date(), startedAt) / 30,
@@ -516,17 +517,14 @@ function SavingsSummaryCard({
     const expected = monthly * monthsElapsed;
     const ratio = expected > 0 ? current / expected : 1;
     if (ratio >= 1.05) {
-      status = "ahead";
       statusLabel = "Ahead of pace";
       statusIcon = <TrendingUp className="w-4 h-4" />;
       statusClass = "bg-emerald-100 text-emerald-700";
     } else if (ratio >= 0.9) {
-      status = "on_track";
       statusLabel = "On track";
       statusIcon = <Minus className="w-4 h-4" />;
       statusClass = "bg-teal-100 text-teal-700";
     } else {
-      status = "behind";
       statusLabel = "Behind pace";
       statusIcon = <TrendingDown className="w-4 h-4" />;
       statusClass = "bg-amber-100 text-amber-700";
@@ -549,20 +547,8 @@ function SavingsSummaryCard({
         </span>
       </div>
 
-      {status === "not_setup" ? (
-        <div className="text-center py-4">
-          <PiggyBank className="w-10 h-10 text-muted-foreground/60 mx-auto mb-2" />
-          <p className="text-sm text-muted-foreground mb-3">
-            Set a monthly goal to track your savings momentum.
-          </p>
-          <Link
-            href={`/?trip=${encodeURIComponent(trip.id)}#savings`}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary bg-primary/10 hover:bg-primary/15 px-3 py-2 rounded-lg transition-colors"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Set up tracker
-          </Link>
-        </div>
+      {!isSetup ? (
+        <SavingsTrackerSetup trip={trip} parsed={parsed} stats={stats} />
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 mb-4">
@@ -572,6 +558,9 @@ function SavingsSummaryCard({
               </p>
               <p className="text-lg font-bold text-foreground mt-0.5">
                 {moneyFmt(monthly)}
+              </p>
+              <p className="text-[11px] text-muted-foreground mt-0.5">
+                Recommended {moneyFmt(Math.round(stats.monthlySavings))}/mo
               </p>
             </div>
             <div className="bg-muted/40 rounded-xl p-3">
@@ -625,6 +614,165 @@ function SavingsSummaryCard({
         </>
       )}
     </section>
+  );
+}
+
+// Empty-state setup form for the savings tracker. Asks the user what they can
+// realistically save per month, compares it against the recommended pace, and
+// shows a plain-language outcome ("you'll fund this 19 days early" or "you
+// may need an extra $120/month to stay on track").
+function SavingsTrackerSetup({
+  trip,
+  parsed,
+  stats,
+}: {
+  trip: SavedTripRecord;
+  parsed: TripFormData;
+  stats: ReturnType<typeof calculateTripFinances>;
+}) {
+  const queryClient = useQueryClient();
+  const recommended = Math.max(0, Math.round(stats.monthlySavings));
+  const [input, setInput] = useState<string>(
+    recommended > 0 ? String(recommended) : "",
+  );
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const value = Number(input);
+  const valid = Number.isFinite(value) && value > 0;
+
+  // Project the outcome of the user's chosen monthly contribution against the
+  // recommended pace and the trip's departure date.
+  const projection = useMemo(() => {
+    if (!valid || stats.remainingNeeded <= 0) return null;
+    const daysToFund = (stats.remainingNeeded / value) * 30;
+    const departureDays = stats.daysUntil;
+    const delta = Math.round(departureDays - daysToFund);
+    const shortfall = Math.max(0, recommended - value);
+    if (delta >= 7) {
+      return {
+        tone: "good" as const,
+        headline: `At this pace, you'll fully fund your trip ${delta} days early.`,
+        hint:
+          shortfall === 0
+            ? "You're matching the recommended monthly pace."
+            : `You're ahead of the recommended ${moneyFmt(recommended)}/mo.`,
+      };
+    }
+    if (delta >= -3) {
+      return {
+        tone: "ok" as const,
+        headline: "At this pace, you'll arrive right on time.",
+        hint: `Recommended pace is ${moneyFmt(recommended)}/mo.`,
+      };
+    }
+    return {
+      tone: "warn" as const,
+      headline:
+        shortfall > 0
+          ? `You may need an extra ${moneyFmt(shortfall)}/month to stay on track.`
+          : `At this pace, you'll be short by departure day.`,
+      hint: `Recommended pace is ${moneyFmt(recommended)}/mo.`,
+    };
+  }, [valid, value, stats.remainingNeeded, stats.daysUntil, recommended]);
+
+  const mutation = useMutation({
+    mutationFn: () =>
+      updateTripSavingsPlan(trip.id, {
+        monthlyContribution: value,
+        targetAmount: Math.round(stats.totalCost),
+      }),
+    onSuccess: () => {
+      setSubmitError(null);
+      queryClient.invalidateQueries({ queryKey: ["trip-savings", trip.id] });
+    },
+    onError: (err) => {
+      setSubmitError(
+        err instanceof Error ? err.message : "Couldn't save. Please try again.",
+      );
+    },
+  });
+
+  const toneClass =
+    projection?.tone === "good"
+      ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+      : projection?.tone === "warn"
+        ? "bg-amber-50 text-amber-800 border-amber-200"
+        : "bg-teal-50 text-teal-800 border-teal-200";
+
+  return (
+    <div>
+      <div className="flex items-start gap-3 mb-4">
+        <div className="shrink-0 w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+          <PiggyBank className="w-5 h-5 text-primary" />
+        </div>
+        <div className="flex-1">
+          <p className="font-serif font-semibold text-base text-foreground leading-snug">
+            How much can you realistically save each month?
+          </p>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            We'll compare it to the pace your trip needs.
+          </p>
+        </div>
+      </div>
+
+      <label
+        htmlFor={`tracker-monthly-${trip.id}`}
+        className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-1.5"
+      >
+        Your monthly contribution
+      </label>
+      <div className="relative mb-2">
+        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
+          $
+        </span>
+        <input
+          id={`tracker-monthly-${trip.id}`}
+          type="number"
+          inputMode="numeric"
+          min={1}
+          step={10}
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder={recommended > 0 ? String(recommended) : "200"}
+          className="w-full pl-7 pr-3 py-2.5 rounded-xl border border-input bg-background text-foreground text-base focus:outline-none focus:ring-2 focus:ring-primary/40"
+        />
+      </div>
+      <p className="text-xs text-muted-foreground mb-4">
+        Recommended pace:{" "}
+        <span className="font-semibold text-foreground">
+          {recommended > 0 ? `${moneyFmt(recommended)}/mo` : "—"}
+        </span>{" "}
+        across {stats.monthsUntil > 0 ? stats.monthsUntil : "<1"} month
+        {stats.monthsUntil === 1 ? "" : "s"}.
+      </p>
+
+      {projection && (
+        <div className={`rounded-2xl border p-3 mb-4 ${toneClass}`}>
+          <p className="text-sm font-semibold leading-snug">
+            {projection.headline}
+          </p>
+          <p className="text-xs mt-0.5 opacity-80">{projection.hint}</p>
+        </div>
+      )}
+
+      {submitError && (
+        <p className="text-xs text-destructive mb-3">{submitError}</p>
+      )}
+
+      <button
+        type="button"
+        disabled={!valid || mutation.isPending}
+        onClick={() => mutation.mutate()}
+        className="w-full inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground font-semibold px-4 py-2.5 rounded-xl hover:bg-primary/90 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 transition-all text-sm"
+      >
+        {mutation.isPending ? (
+          <Loader2 className="w-4 h-4 animate-spin" />
+        ) : (
+          <Plus className="w-4 h-4" />
+        )}
+        Start tracking
+      </button>
+    </div>
   );
 }
 

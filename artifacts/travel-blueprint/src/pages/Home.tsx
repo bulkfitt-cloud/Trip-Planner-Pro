@@ -405,9 +405,9 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-background pb-12 print:bg-white print:pb-0">
-      <header className="bg-primary text-primary-foreground py-8 sm:py-12 px-4 sm:px-6 mb-6 text-center print:hidden relative">
-        {/* Auth row */}
-        <div className="absolute top-3 right-3 sm:right-4 flex items-center gap-2 flex-wrap justify-end">
+      <header className="bg-primary text-primary-foreground pt-3 pb-8 sm:pt-0 sm:py-12 px-4 sm:px-6 mb-6 text-center print:hidden relative">
+        {/* Auth row — inline on mobile (so it can't overlap the hero), absolute on ≥sm. */}
+        <div className="static sm:absolute sm:top-3 sm:right-4 flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end mb-4 sm:mb-0 max-w-full">
           {isLoaded && isSignedIn && (
             <>
               <span className="hidden sm:inline text-xs text-primary-foreground/60 truncate max-w-[160px]">
@@ -429,45 +429,43 @@ export default function Home() {
                 <span className="text-xs text-red-200 hidden sm:inline">Save failed</span>
               )}
               {entitlements.isPremium && (
-                <PremiumBadge plan={entitlements.plan} />
-              )}
-              {entitlements.isPremium && (
                 <Link
                   href="/dashboard"
-                  className="text-xs text-primary-foreground/75 hover:text-primary-foreground border border-primary-foreground/20 hover:border-primary-foreground/50 px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1"
+                  className="text-xs font-semibold text-primary bg-white hover:bg-white/90 px-3 py-1.5 rounded-full shadow-sm transition-colors flex items-center gap-1.5"
                 >
-                  <Map className="w-3 h-3" />
-                  <span className="hidden sm:inline">Dashboard</span>
+                  <Map className="w-3.5 h-3.5" />
+                  Dashboard
                 </Link>
               )}
               <Link
                 href="/my-trips"
-                className="text-xs text-primary-foreground/75 hover:text-primary-foreground border border-primary-foreground/20 hover:border-primary-foreground/50 px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1"
+                className="text-xs font-semibold text-primary-foreground bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-full transition-colors flex items-center gap-1.5"
               >
-                <FolderHeart className="w-3 h-3" />
-                <span className="hidden sm:inline">My Trips</span>
+                <FolderHeart className="w-3.5 h-3.5" />
+                My Trips
               </Link>
+              {entitlements.isPremium && (
+                <PremiumBadge plan={entitlements.plan} />
+              )}
               <Link
                 href="/billing"
-                className="text-xs text-primary-foreground/75 hover:text-primary-foreground border border-primary-foreground/20 hover:border-primary-foreground/50 px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1"
+                className="text-xs font-semibold text-primary-foreground bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-full transition-colors flex items-center gap-1.5"
               >
-                <CreditCard className="w-3 h-3" />
-                <span className="hidden sm:inline">
-                  {entitlements.isPremium ? "Billing" : "Upgrade"}
-                </span>
+                <CreditCard className="w-3.5 h-3.5" />
+                {entitlements.isPremium ? "Billing" : "Upgrade"}
               </Link>
               {isAdmin && (
                 <Link
                   href="/admin"
-                  className="text-xs text-primary-foreground/75 hover:text-primary-foreground border border-primary-foreground/20 hover:border-primary-foreground/50 px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1"
+                  className="text-xs font-semibold text-primary-foreground bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-full transition-colors flex items-center gap-1.5"
                 >
-                  <ShieldCheck className="w-3 h-3" />
+                  <ShieldCheck className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">Admin</span>
                 </Link>
               )}
               <button
                 onClick={() => signOut({ redirectUrl: basePath || "/" })}
-                className="text-xs text-primary-foreground/75 hover:text-primary-foreground border border-primary-foreground/20 hover:border-primary-foreground/50 px-2.5 py-1 rounded-lg transition-colors"
+                className="text-xs font-semibold text-primary-foreground/80 hover:text-primary-foreground bg-transparent hover:bg-white/10 px-3 py-1.5 rounded-full transition-colors"
               >
                 Sign out
               </button>

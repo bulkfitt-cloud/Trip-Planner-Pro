@@ -1,16 +1,22 @@
-import { useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ChecklistItem,
+  ChecklistSectionId,
   TripType,
+  TripFormData,
   TRIP_TYPE_CHECKLIST_EXTRAS,
+  SUGGESTION_GROUPS,
+  SuggestionGroupId,
+  SuggestionItem,
   defaultBeforeBookingItems,
   defaultAfterBookingItems,
   defaultWeekOfTravelItems,
+  detectSuggestionGroups,
 } from "@/lib/schema";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Plus, Trash2, CheckCircle2, Circle, Search, CalendarCheck, Luggage } from "lucide-react";
+import { Plus, Trash2, CheckCircle2, Circle, Search, CalendarCheck, Luggage, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface SectionProps {
@@ -183,8 +189,14 @@ function ChecklistSection({ number, title, subtitle, icon: Icon, items, setItems
   );
 }
 
-export function Checklists({ tripType }: { tripType?: TripType }) {
-  const extras = tripType ? TRIP_TYPE_CHECKLIST_EXTRAS[tripType] : null;
+interface ChecklistsProps {
+  tripType?: TripType;
+  trip?: TripFormData;
+}
+
+export function Checklists({ tripType, trip }: ChecklistsProps) {
+  const effectiveTripType = trip?.tripType ?? tripType;
+  const extras = effectiveTripType ? TRIP_TYPE_CHECKLIST_EXTRAS[effectiveTripType] : null;
   const [beforeBooking, setBeforeBooking] = useState<ChecklistItem[]>([
     ...defaultBeforeBookingItems,
     ...(extras?.beforeBooking ?? []),
@@ -197,11 +209,58 @@ export function Checklists({ tripType }: { tripType?: TripType }) {
     ...defaultWeekOfTravelItems,
     ...(extras?.weekOf ?? []),
   ]);
+  // Track suggestion items already added so they disappear from the
+  // Smart Suggestions panel after one click. We mirror the Set in a ref so
+  // synchronous dedup checks see the latest value even when multiple adds
+  // happen in the same tick (e.g. "Add all" rapid-fire).
+  const [addedSuggestionIds, setAddedSuggestionIds] = useState<Set<string>>(
+    () => new Set(),
+  );
+  const addedIdsRef = useRef<Set<string>>(addedSuggestionIds);
 
   const allItems = [...beforeBooking, ...afterBooking, ...weekOf];
   const totalDone = allItems.filter((i) => i.checked).length;
   const totalAll = allItems.length;
   const overallPct = totalAll === 0 ? 0 : Math.round((totalDone / totalAll) * 100);
+
+  const applicableGroups = useMemo(() => {
+    if (!trip) return [];
+    return detectSuggestionGroups({
+      destination: trip.destination,
+      tripType: trip.tripType,
+      budgetStyle: trip.budgetStyle,
+      startDate: trip.startDate,
+    }).map((id) => SUGGESTION_GROUPS[id]);
+  }, [trip]);
+
+  const setterForSection = (section: ChecklistSectionId) => {
+    if (section === "beforeBooking") return setBeforeBooking;
+    if (section === "afterBooking") return setAfterBooking;
+    return setWeekOf;
+  };
+
+  const addSuggestion = (item: SuggestionItem) => {
+    // Atomic dedup against the ref so rapid clicks in the same tick can't
+    // double-add. We mark the id before scheduling state updates.
+    if (addedIdsRef.current.has(item.id)) return;
+    addedIdsRef.current.add(item.id);
+
+    const setter = setterForSection(item.section);
+    const newId =
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? `sug-${crypto.randomUUID()}`
+        : `sug-${item.id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    setter((prev) => [
+      ...prev,
+      { id: newId, text: item.text, checked: false },
+    ]);
+    setAddedSuggestionIds(new Set(addedIdsRef.current));
+  };
+
+  const addAllInGroup = (groupId: SuggestionGroupId) => {
+    const group = SUGGESTION_GROUPS[groupId];
+    for (const item of group.items) addSuggestion(item);
+  };
 
   return (
     <div className="space-y-5">
@@ -254,6 +313,107 @@ export function Checklists({ tripType }: { tripType?: TripType }) {
         items={weekOf}
         setItems={setWeekOf}
       />
+
+      {/* Smart Suggestions */}
+      {applicableGroups.length > 0 && (
+        <SmartSuggestions
+          groups={applicableGroups}
+          addedIds={addedSuggestionIds}
+          onAdd={addSuggestion}
+          onAddAll={addAllInGroup}
+        />
+      )}
+    </div>
+  );
+}
+
+interface SmartSuggestionsProps {
+  groups: typeof SUGGESTION_GROUPS[SuggestionGroupId][];
+  addedIds: Set<string>;
+  onAdd: (item: SuggestionItem) => void;
+  onAddAll: (groupId: SuggestionGroupId) => void;
+}
+
+function SmartSuggestions({ groups, addedIds, onAdd, onAddAll }: SmartSuggestionsProps) {
+  const sectionLabel = (s: ChecklistSectionId) =>
+    s === "beforeBooking" ? "Before booking" : s === "afterBooking" ? "After booking" : "Week of travel";
+
+  return (
+    <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden print:hidden">
+      <div className="px-5 pt-5 pb-4 border-b border-border">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+            <Sparkles className="w-4 h-4 text-primary" />
+          </div>
+          <div>
+            <span className="text-xs font-semibold text-primary uppercase tracking-wide">
+              Smart Suggestions
+            </span>
+            <h3 className="text-base font-semibold text-foreground leading-tight">
+              Tailored to your trip
+            </h3>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Optional add-ons based on where, when, and how you're traveling.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="divide-y divide-border">
+        {groups.map((group) => {
+          const remaining = group.items.filter((i) => !addedIds.has(i.id));
+          const allAdded = remaining.length === 0;
+          return (
+            <div key={group.id} className="px-5 py-4">
+              <div className="flex items-start justify-between gap-3 mb-3">
+                <div className="min-w-0">
+                  <h4 className="text-sm font-semibold text-foreground">{group.title}</h4>
+                  <p className="text-xs text-muted-foreground mt-0.5">{group.description}</p>
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="shrink-0 text-xs h-8 px-2.5"
+                  onClick={() => onAddAll(group.id)}
+                  disabled={allAdded}
+                >
+                  {allAdded ? "Added" : "Add all"}
+                </Button>
+              </div>
+              {allAdded ? (
+                <p className="text-xs text-muted-foreground italic">
+                  All suggestions added to your checklist.
+                </p>
+              ) : (
+                <ul className="space-y-1.5">
+                  {remaining.map((item) => (
+                    <li
+                      key={item.id}
+                      className="flex items-center gap-3 px-3 py-2 rounded-xl border border-border bg-background"
+                    >
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm text-foreground">{item.text}</p>
+                        <p className="text-[10px] uppercase tracking-wide text-muted-foreground mt-0.5">
+                          {sectionLabel(item.section)}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onAdd(item)}
+                        className="shrink-0 inline-flex items-center gap-1 text-xs font-semibold text-primary bg-primary/10 hover:bg-primary/15 px-2.5 py-1.5 rounded-lg transition-colors"
+                        aria-label={`Add "${item.text}" to your checklist`}
+                      >
+                        <Plus className="w-3 h-3" /> Add
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

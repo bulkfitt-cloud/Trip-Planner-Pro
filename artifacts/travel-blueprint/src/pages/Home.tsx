@@ -523,7 +523,7 @@ export default function Home() {
                 </TabsContent>
                 <TabsContent value="checklists" className="mt-0">
                   <Suspense fallback={<ResultsFallback />}>
-                    <Checklists key={calculatedData.tripType} tripType={calculatedData.tripType} />
+                    <Checklists key={calculatedData.tripType} trip={calculatedData} />
                   </Suspense>
                 </TabsContent>
               </Tabs>
@@ -539,7 +539,7 @@ export default function Home() {
                   />
                 </SectionPrintMode>
                 <div className="print-page-break"></div>
-                <Checklists key={calculatedData.tripType} tripType={calculatedData.tripType} />
+                <Checklists key={calculatedData.tripType} trip={calculatedData} />
               </Suspense>
             </div>
           </motion.div>

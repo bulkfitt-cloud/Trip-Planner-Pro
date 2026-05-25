@@ -81,35 +81,30 @@ export const defaultBeforeBookingItems: ChecklistItem[] = [
   { id: "bb2", text: "Check passport expiration (6+ months validity)", checked: false },
   { id: "bb3", text: "Research visa requirements", checked: false },
   { id: "bb4", text: "Compare lodging options", checked: false },
-  { id: "bb5", text: "Research travel insurance options", checked: false },
-  { id: "bb6", text: "Check vaccination requirements", checked: false },
-  { id: "bb7", text: "Set a firm trip budget", checked: false },
-  { id: "bb8", text: "Research best time to visit", checked: false },
+  { id: "bb5", text: "Set a firm trip budget", checked: false },
+  { id: "bb6", text: "Verify baggage fees and carry-on rules", checked: false },
 ];
 
 export const defaultAfterBookingItems: ChecklistItem[] = [
   { id: "ab1", text: "Book flights", checked: false },
   { id: "ab2", text: "Book lodging", checked: false },
   { id: "ab3", text: "Purchase travel insurance", checked: false },
-  { id: "ab4", text: "Reserve activities & tours", checked: false },
-  { id: "ab5", text: "Confirm transportation to/from airport", checked: false },
-  { id: "ab6", text: "Notify bank of travel dates", checked: false },
-  { id: "ab7", text: "Check international mobile plan or get SIM card", checked: false },
-  { id: "ab8", text: "Create a day-by-day itinerary", checked: false },
-  { id: "ab9", text: "Review final budget", checked: false },
+  { id: "ab4", text: "Download the airline app", checked: false },
+  { id: "ab5", text: "Reserve airport transportation", checked: false },
+  { id: "ab6", text: "Create a day-by-day itinerary", checked: false },
+  { id: "ab7", text: "Share itinerary with travel companions", checked: false },
 ];
 
 export const defaultWeekOfTravelItems: ChecklistItem[] = [
-  { id: "wt1", text: "Create packing list", checked: false },
+  { id: "wt1", text: "Confirm all bookings and reservations", checked: false },
   { id: "wt2", text: "Download offline maps", checked: false },
-  { id: "wt3", text: "Confirm all bookings & reservations", checked: false },
-  { id: "wt4", text: "Exchange currency or top up travel card", checked: false },
-  { id: "wt5", text: "Charge all devices & power banks", checked: false },
-  { id: "wt6", text: "Pack bags", checked: false },
-  { id: "wt7", text: "Set out-of-office notifications", checked: false },
-  { id: "wt8", text: "Check weather forecast for destination", checked: false },
-  { id: "wt9", text: "Arrange pet sitter / house sitter", checked: false },
-  { id: "wt10", text: "Passport, ID, and travel documents in carry-on", checked: false },
+  { id: "wt3", text: "Save boarding passes to your phone wallet", checked: false },
+  { id: "wt4", text: "Check airport terminal and gate", checked: false },
+  { id: "wt5", text: "Download entertainment for the flight", checked: false },
+  { id: "wt6", text: "Empty phone storage for photos and videos", checked: false },
+  { id: "wt7", text: "Charge all devices and power banks", checked: false },
+  { id: "wt8", text: "Pack bags", checked: false },
+  { id: "wt9", text: "Keep passport and travel documents in carry-on", checked: false },
 ];
 
 export const defaultPackingItems = defaultWeekOfTravelItems;
@@ -143,17 +138,11 @@ export const TRIP_TYPE_CHECKLIST_EXTRAS: Record<TripType, TripTypeExtras> = {
   Couple: {
     beforeBooking: [
       { id: "ct-bb1", text: "Align on a shared trip budget with your partner", checked: false },
-      { id: "ct-bb2", text: "Discuss must-haves vs. nice-to-haves for the trip", checked: false },
     ],
     afterBooking: [
-      { id: "ct-ab1", text: "Reserve romantic dinners or special experiences", checked: false },
-      { id: "ct-ab2", text: "Book couple-friendly activities (tours, spa, etc.)", checked: false },
-      { id: "ct-ab3", text: "Confirm both partners' documents and travel insurance", checked: false },
+      { id: "ct-ab1", text: "Confirm both partners' documents and travel insurance", checked: false },
     ],
-    weekOf: [
-      { id: "ct-wt1", text: "Sync travel apps and share itinerary with each other", checked: false },
-      { id: "ct-wt2", text: "Plan at least one surprise activity or experience", checked: false },
-    ],
+    weekOf: [],
   },
   Friends: {
     beforeBooking: [
@@ -190,3 +179,166 @@ export const TRIP_TYPE_CHECKLIST_EXTRAS: Record<TripType, TripTypeExtras> = {
     ],
   },
 };
+
+/* ---------- Smart Suggestions ---------- */
+
+export type ChecklistSectionId = "beforeBooking" | "afterBooking" | "weekOf";
+
+export interface SuggestionItem {
+  id: string;
+  text: string;
+  section: ChecklistSectionId;
+}
+
+export type SuggestionGroupId =
+  | "international"
+  | "couple"
+  | "family"
+  | "luxury"
+  | "beach"
+  | "cold";
+
+export interface SuggestionGroup {
+  id: SuggestionGroupId;
+  title: string;
+  description: string;
+  items: SuggestionItem[];
+}
+
+export const SUGGESTION_GROUPS: Record<SuggestionGroupId, SuggestionGroup> = {
+  international: {
+    id: "international",
+    title: "International travel",
+    description: "Cross-border essentials people most often forget.",
+    items: [
+      { id: "sg-int-1", text: "Notify your bank and credit cards of travel dates", section: "beforeBooking" },
+      { id: "sg-int-2", text: "Check international mobile plan or buy a local eSIM", section: "afterBooking" },
+      { id: "sg-int-3", text: "Save a digital and printed copy of your passport", section: "afterBooking" },
+      { id: "sg-int-4", text: "Look up local tipping and etiquette norms", section: "weekOf" },
+      { id: "sg-int-5", text: "Note the nearest embassy or consulate", section: "weekOf" },
+      { id: "sg-int-6", text: "Have some local currency on hand for arrival", section: "weekOf" },
+    ],
+  },
+  couple: {
+    id: "couple",
+    title: "Couple trip",
+    description: "Make the trip feel special, not just scheduled.",
+    items: [
+      { id: "sg-cpl-1", text: "Plan at least one standout meal or experience", section: "afterBooking" },
+      { id: "sg-cpl-2", text: "Block one unscheduled day to just wander together", section: "afterBooking" },
+      { id: "sg-cpl-3", text: "Agree on one splurge you'll both enjoy", section: "beforeBooking" },
+    ],
+  },
+  family: {
+    id: "family",
+    title: "Family trip",
+    description: "Smoother days when traveling with kids.",
+    items: [
+      { id: "sg-fam-1", text: "Confirm car seat or stroller policies with airline and hotel", section: "afterBooking" },
+      { id: "sg-fam-2", text: "Pack a small first-aid and medication kit", section: "weekOf" },
+      { id: "sg-fam-3", text: "Build in nap or quiet time on busy days", section: "afterBooking" },
+      { id: "sg-fam-4", text: "Pack snacks and refillable water bottles for travel days", section: "weekOf" },
+    ],
+  },
+  luxury: {
+    id: "luxury",
+    title: "Luxury trip",
+    description: "Small upgrades that make a premium trip feel premium.",
+    items: [
+      { id: "sg-lux-1", text: "Request early check-in or room upgrade with the hotel", section: "afterBooking" },
+      { id: "sg-lux-2", text: "Pre-book signature restaurants and spa appointments", section: "afterBooking" },
+      { id: "sg-lux-3", text: "Arrange private airport transfer", section: "afterBooking" },
+      { id: "sg-lux-4", text: "Check lounge access for your flights", section: "weekOf" },
+    ],
+  },
+  beach: {
+    id: "beach",
+    title: "Beach destination",
+    description: "Sun, sand, and gear that's easy to forget.",
+    items: [
+      { id: "sg-bch-1", text: "Pack reef-safe sunscreen and after-sun lotion", section: "weekOf" },
+      { id: "sg-bch-2", text: "Bring a quick-dry towel and waterproof phone pouch", section: "weekOf" },
+      { id: "sg-bch-3", text: "Pre-book any water activities (snorkel, dive, boat day)", section: "afterBooking" },
+      { id: "sg-bch-4", text: "Check sea conditions and rip current advisories", section: "weekOf" },
+    ],
+  },
+  cold: {
+    id: "cold",
+    title: "Cold weather destination",
+    description: "Layer smart and prepare for shorter daylight.",
+    items: [
+      { id: "sg-cold-1", text: "Pack base layers, insulated jacket, and waterproof boots", section: "weekOf" },
+      { id: "sg-cold-2", text: "Bring hand and toe warmers for outdoor days", section: "weekOf" },
+      { id: "sg-cold-3", text: "Check daylight hours and plan activities accordingly", section: "beforeBooking" },
+      { id: "sg-cold-4", text: "Confirm winter tire / chain rules if renting a car", section: "afterBooking" },
+    ],
+  },
+};
+
+const US_STATE_OR_COUNTRY = new Set<string>([
+  "usa", "us", "u.s.", "u.s.a.", "united states", "united states of america",
+  "alabama", "alaska", "arizona", "arkansas", "california", "colorado",
+  "connecticut", "delaware", "florida", "georgia", "hawaii", "idaho",
+  "illinois", "indiana", "iowa", "kansas", "kentucky", "louisiana", "maine",
+  "maryland", "massachusetts", "michigan", "minnesota", "mississippi",
+  "missouri", "montana", "nebraska", "nevada", "new hampshire", "new jersey",
+  "new mexico", "new york", "north carolina", "north dakota", "ohio",
+  "oklahoma", "oregon", "pennsylvania", "rhode island", "south carolina",
+  "south dakota", "tennessee", "texas", "utah", "vermont", "virginia",
+  "washington", "west virginia", "wisconsin", "wyoming",
+  // US state abbreviations
+  "al", "ak", "az", "ar", "ca", "co", "ct", "de", "fl", "ga", "hi", "id",
+  "il", "in", "ia", "ks", "ky", "la", "me", "md", "ma", "mi", "mn", "ms",
+  "mo", "mt", "ne", "nv", "nh", "nj", "nm", "ny", "nc", "nd", "oh", "ok",
+  "or", "pa", "ri", "sc", "sd", "tn", "tx", "ut", "vt", "va", "wa", "wv",
+  "wi", "wy",
+]);
+
+const BEACH_KEYWORDS = [
+  "beach", "island", "coast", "bay", "hawaii", "maui", "oahu", "kauai",
+  "bali", "phuket", "cancun", "tulum", "cabo", "maldives", "fiji", "tahiti",
+  "bahamas", "barbados", "jamaica", "aruba", "caribbean", "santorini",
+  "mykonos", "ibiza", "majorca", "mallorca", "seychelles", "mauritius",
+  "punta cana", "riviera maya", "phi phi", "koh", "okinawa", "gold coast",
+];
+
+const COLD_KEYWORDS = [
+  "iceland", "alaska", "norway", "finland", "sweden", "lapland", "antarctic",
+  "antarctica", "arctic", "greenland", "siberia", "yukon", "patagonia",
+  "switzerland", "alps", "aspen", "whistler", "banff", "jackson hole",
+  "park city", "vail", "hokkaido", "niseko", "mont tremblant", "ski",
+];
+
+function destinationMatches(destination: string, keywords: string[]): boolean {
+  const d = destination.toLowerCase();
+  return keywords.some((k) => d.includes(k));
+}
+
+function looksInternational(destination: string): boolean {
+  const trimmed = destination.trim();
+  if (!trimmed) return false;
+  // Require an explicit "city, region" tail. A bare city name like "Chicago"
+  // gives us no signal, so we deliberately stay silent rather than flag it
+  // as international and surface noisy suggestions.
+  if (!trimmed.includes(",")) return false;
+  const tail = trimmed.split(",").pop()!.trim();
+  const normalized = tail.toLowerCase().replace(/\./g, "").trim();
+  if (!normalized) return false;
+  return !US_STATE_OR_COUNTRY.has(normalized);
+}
+
+export function detectSuggestionGroups(input: {
+  destination: string;
+  tripType: TripType;
+  budgetStyle: "Budget" | "Balanced" | "Luxury";
+  startDate: Date;
+}): SuggestionGroupId[] {
+  const groups: SuggestionGroupId[] = [];
+  if (looksInternational(input.destination)) groups.push("international");
+  if (input.tripType === "Couple") groups.push("couple");
+  if (input.tripType === "Family") groups.push("family");
+  if (input.budgetStyle === "Luxury") groups.push("luxury");
+  if (destinationMatches(input.destination, BEACH_KEYWORDS)) groups.push("beach");
+  if (destinationMatches(input.destination, COLD_KEYWORDS)) groups.push("cold");
+  return groups;
+}

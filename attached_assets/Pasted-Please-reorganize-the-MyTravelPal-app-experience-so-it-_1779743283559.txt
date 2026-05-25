@@ -1,0 +1,204 @@
+Please reorganize the MyTravelPal app experience so it feels more like a real mobile dashboard app, similar in structure to MyFitnessPal, instead of showing every trip feature on one long page.
+
+Current issue:
+After a user calculates a trip, too many sections are stacked on one page:
+- Budget Overview
+- Trip Progress
+- Already Paid Tracker
+- Savings Plan
+- Live Savings Tracker
+- Group Expense Splitter
+- Cost Breakdown
+- Can I Afford This
+- Booking Timeline
+- Trip Summary
+- Checklist
+
+This makes the app feel cluttered even though the features are good.
+
+Goal:
+Keep all existing features and calculations, but reorganize them into a cleaner mobile-first app structure with bottom navigation.
+
+Do NOT delete existing features.
+Do NOT break existing calculations.
+Only reorganize the UX.
+
+--------------------------------------------------
+NEW APP STRUCTURE
+--------------------------------------------------
+
+Add a bottom navigation bar with these tabs:
+
+1. Home
+2. Plan
+3. Save
+4. Trips
+5. More
+
+The bottom nav should stay fixed at the bottom on mobile.
+
+--------------------------------------------------
+HOME TAB
+--------------------------------------------------
+
+Purpose:
+This should feel like the user’s daily travel dashboard.
+
+Show only the most important information:
+
+- Active trip card
+- Destination
+- Departure countdown
+- Amount left to save
+- Percent funded
+- On pace / behind / ahead badge
+- Today’s Travel Tasks
+- Upcoming reminder
+- Smart travel insight
+
+Home should NOT show every full feature.
+
+Example layout:
+
+Header:
+“Today”
+or
+“Good afternoon, Chisom”
+
+Main card:
+“Kyoto, Japan”
+“182 days away”
+“$1,555 left to save”
+“54% funded”
+
+Today’s Travel Tasks:
+- Add savings
+- Update paid bookings
+- Open checklist
+- Review next reminder
+
+Smart Insight example:
+“You only need to save $9/day to fully fund your share.”
+
+--------------------------------------------------
+PLAN TAB
+--------------------------------------------------
+
+Purpose:
+Trip planning and budget understanding.
+
+Move these sections here:
+- Budget Overview
+- Cost Breakdown
+- Booking Timeline
+- Checklist
+
+Make these sections clean and collapsible.
+Do not show the savings tracker here.
+
+--------------------------------------------------
+SAVE TAB
+--------------------------------------------------
+
+Purpose:
+Money tracking and affordability.
+
+Move these sections here:
+- Savings Plan
+- Live Savings Tracker
+- Already Paid Tracker
+- Trip Progress
+- Can I Afford This?
+
+This should feel like the financial control center for the trip.
+
+--------------------------------------------------
+TRIPS TAB
+--------------------------------------------------
+
+Purpose:
+Saved trips and trip management.
+
+Show:
+- Saved trip cards
+- Active trip
+- Funding percentage
+- Days until departure
+- Amount left to save
+- “Plan a new trip” button
+
+Allow users to:
+- open trip
+- duplicate trip
+- delete trip
+- create new trip
+
+--------------------------------------------------
+MORE TAB
+--------------------------------------------------
+
+Purpose:
+Secondary tools and account settings.
+
+Move these here:
+- Export PDF
+- Print / Save
+- Copy Summary
+- Group Expense Splitter
+- Billing
+- Profile
+- Settings
+- Sign out
+
+--------------------------------------------------
+AFTER CALCULATION FLOW
+--------------------------------------------------
+
+After a user calculates a trip, do NOT dump them into the full long dashboard.
+
+Instead show a clean result summary screen:
+
+Title:
+“Your trip plan is ready.”
+
+Show:
+- Destination
+- Your estimated share
+- Group total
+- Amount left to save
+- Days until departure
+- Daily/weekly/monthly savings needed
+
+Buttons:
+- Start Planning
+- Set Up Savings Tracker
+- Export PDF
+
+When they tap “Start Planning,” send them to the Home dashboard.
+
+--------------------------------------------------
+LOGGED-IN PREMIUM USER FLOW
+--------------------------------------------------
+
+When a logged-in premium user returns to the app:
+- Send them to the Home tab
+- Do not show the marketing landing page
+- Do not automatically open the full trip overview
+- The app should feel like their personal travel planner
+
+--------------------------------------------------
+DESIGN REQUIREMENTS
+--------------------------------------------------
+
+- Mobile-first
+- Clean card-based layout
+- Less vertical clutter
+- Fixed bottom navigation
+- Only one major category of features per tab
+- Keep warm MyTravelPal brand colors
+- Keep premium feel
+- Make the app feel like a travel planning operating system
+
+Important:
+Preserve all existing trip math, saved trips, PDF export, premium checks, and trackers.
+Only reorganize where features live and how users navigate them.

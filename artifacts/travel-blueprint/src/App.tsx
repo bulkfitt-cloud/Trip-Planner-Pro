@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Switch, Route, Router as WouterRouter } from "wouter";
+import { Switch, Route, Router as WouterRouter, Redirect } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -15,10 +15,11 @@ import { SectionsProvider } from "@/lib/sections";
 const SignInPage = lazy(() => import("@/pages/SignInPage"));
 const SignUpPage = lazy(() => import("@/pages/SignUpPage"));
 const AdminPage = lazy(() => import("@/pages/AdminPage"));
-const MyTripsPage = lazy(() => import("@/pages/MyTripsPage"));
-const PremiumDashboardPage = lazy(
-  () => import("@/pages/PremiumDashboardPage"),
-);
+const HomeTab = lazy(() => import("@/pages/HomeTab"));
+const PlanTab = lazy(() => import("@/pages/PlanTab"));
+const SaveTab = lazy(() => import("@/pages/SaveTab"));
+const TripsTab = lazy(() => import("@/pages/TripsTab"));
+const MoreTab = lazy(() => import("@/pages/MoreTab"));
 const BillingPage = lazy(() => import("@/pages/BillingPage"));
 const UpgradeSuccessPage = lazy(() => import("@/pages/UpgradeSuccessPage"));
 
@@ -63,8 +64,18 @@ function App() {
                   <Route path="/sign-in/*?" component={GuardedSignInPage} />
                   <Route path="/sign-up/*?" component={GuardedSignUpPage} />
                   <Route path="/admin" component={AdminPage} />
-                  <Route path="/my-trips" component={MyTripsPage} />
-                  <Route path="/dashboard" component={PremiumDashboardPage} />
+                  <Route path="/home" component={HomeTab} />
+                  <Route path="/plan" component={PlanTab} />
+                  <Route path="/save" component={SaveTab} />
+                  <Route path="/trips" component={TripsTab} />
+                  <Route path="/more" component={MoreTab} />
+                  {/* Back-compat aliases for old URLs/bookmarks. */}
+                  <Route path="/dashboard">
+                    <Redirect to="/home" />
+                  </Route>
+                  <Route path="/my-trips">
+                    <Redirect to="/trips" />
+                  </Route>
                   <Route path="/billing" component={BillingPage} />
                   <Route path="/upgrade-success" component={UpgradeSuccessPage} />
                   <Route component={NotFound} />

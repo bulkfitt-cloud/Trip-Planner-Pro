@@ -1,0 +1,141 @@
+import { type ReactNode } from "react";
+import { Link, useLocation } from "wouter";
+import {
+  Home as HomeIcon,
+  Map,
+  PiggyBank,
+  Compass,
+  MoreHorizontal,
+  type LucideIcon,
+} from "lucide-react";
+import { BrandIcon } from "@/components/Logo";
+
+type TabDef = {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  matches: (path: string) => boolean;
+};
+
+const TABS: TabDef[] = [
+  {
+    href: "/home",
+    label: "Home",
+    icon: HomeIcon,
+    matches: (p) => p === "/home" || p === "/" || p === "/dashboard",
+  },
+  {
+    href: "/plan",
+    label: "Plan",
+    icon: Map,
+    matches: (p) => p.startsWith("/plan"),
+  },
+  {
+    href: "/save",
+    label: "Save",
+    icon: PiggyBank,
+    matches: (p) => p.startsWith("/save"),
+  },
+  {
+    href: "/trips",
+    label: "Trips",
+    icon: Compass,
+    matches: (p) => p.startsWith("/trips") || p.startsWith("/my-trips"),
+  },
+  {
+    href: "/more",
+    label: "More",
+    icon: MoreHorizontal,
+    matches: (p) => p.startsWith("/more"),
+  },
+];
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const [location] = useLocation();
+  return (
+    <div className="min-h-screen bg-background sm:pl-60">
+      <DesktopSidebar location={location} />
+      <div className="pb-20 sm:pb-0">{children}</div>
+      <MobileBottomNav location={location} />
+    </div>
+  );
+}
+
+function DesktopSidebar({ location }: { location: string }) {
+  return (
+    <aside
+      aria-label="Primary navigation"
+      className="hidden sm:flex fixed inset-y-0 left-0 w-60 bg-card border-r border-border flex-col px-4 py-6 z-40"
+    >
+      <Link
+        href="/home"
+        className="flex items-center gap-2 px-2 mb-8 group"
+        aria-label="MyTravelPal home"
+      >
+        <BrandIcon className="w-8 h-8 text-primary" />
+        <div className="leading-tight">
+          <p className="font-serif font-bold text-base text-foreground">
+            MyTravelPal
+          </p>
+          <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
+            Travel planner
+          </p>
+        </div>
+      </Link>
+
+      <nav className="flex flex-col gap-1">
+        {TABS.map((tab) => {
+          const Icon = tab.icon;
+          const active = tab.matches(location);
+          return (
+            <Link
+              key={tab.href}
+              href={tab.href}
+              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                active
+                  ? "bg-primary text-primary-foreground"
+                  : "text-foreground/80 hover:bg-muted hover:text-foreground"
+              }`}
+              aria-current={active ? "page" : undefined}
+            >
+              <Icon className="w-5 h-5" />
+              {tab.label}
+            </Link>
+          );
+        })}
+      </nav>
+    </aside>
+  );
+}
+
+function MobileBottomNav({ location }: { location: string }) {
+  return (
+    <nav
+      aria-label="Primary navigation"
+      className="sm:hidden fixed bottom-0 inset-x-0 z-50 bg-card border-t border-border pb-[env(safe-area-inset-bottom,0)] print:hidden"
+    >
+      <ul className="grid grid-cols-5">
+        {TABS.map((tab) => {
+          const Icon = tab.icon;
+          const active = tab.matches(location);
+          return (
+            <li key={tab.href}>
+              <Link
+                href={tab.href}
+                className={`flex flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-semibold uppercase tracking-wider transition-colors ${
+                  active
+                    ? "text-primary"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+                aria-current={active ? "page" : undefined}
+              >
+                <Icon className={`w-5 h-5 ${active ? "" : "opacity-80"}`} />
+                {tab.label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}

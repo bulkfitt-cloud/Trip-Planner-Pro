@@ -854,7 +854,7 @@ function YourTripsStrip({ trips }: { trips: SavedTripRecord[] }) {
           Your trips
         </h3>
         <Link
-          href="/my-trips"
+          href="/trips"
           className="text-xs font-semibold text-primary hover:underline"
         >
           See all
@@ -972,7 +972,7 @@ export default function PremiumDashboardPage() {
   // Redirect non-signed-in users to sign-in.
   useEffect(() => {
     if (isLoaded && !isSignedIn) {
-      setLocation("/sign-in?redirect=/dashboard");
+      setLocation("/sign-in?redirect=/home");
     }
   }, [isLoaded, isSignedIn, setLocation]);
 
@@ -1092,7 +1092,7 @@ export default function PremiumDashboardPage() {
             </div>
             <div className="flex items-center gap-2">
               <Link
-                href="/my-trips"
+                href="/trips"
                 className="text-xs text-primary-foreground/75 hover:text-primary-foreground border border-primary-foreground/20 hover:border-primary-foreground/50 px-2.5 py-1 rounded-lg transition-colors"
               >
                 My Trips

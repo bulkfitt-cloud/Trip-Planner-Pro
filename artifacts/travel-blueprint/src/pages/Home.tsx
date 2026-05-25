@@ -189,7 +189,7 @@ export default function Home() {
     if (intent.hasNew || intent.hasTrip || intent.hasUpgrade || intent.hasPremium) {
       return;
     }
-    window.location.replace(`${basePath}/dashboard`);
+    window.location.replace(`${basePath}/home`);
   }, [isLoaded, isSignedIn, entLoaded, entitlements.isPremium]);
 
   const form = useForm<TripFormData>({
@@ -405,7 +405,7 @@ export default function Home() {
 
   // Premium-redirect guard: a signed-in user who landed on the bare planner
   // root with no explicit intent (no ?new=1/?trip/?upgrade/?premium) is about
-  // to be redirected to /dashboard (or might be, once entitlements load).
+  // to be redirected to /home (or might be, once entitlements load).
   // Render a loader instead of the marketing hero so premium users never see
   // the landing page flash before the redirect fires.
   const intent = initialIntentRef.current!;
@@ -452,7 +452,7 @@ export default function Home() {
               )}
               {entitlements.isPremium && (
                 <Link
-                  href="/dashboard"
+                  href="/home"
                   className="text-xs font-semibold text-primary bg-white hover:bg-white/90 px-3 py-1.5 rounded-full shadow-sm transition-colors flex items-center gap-1.5"
                 >
                   <Map className="w-3.5 h-3.5" />
@@ -460,7 +460,7 @@ export default function Home() {
                 </Link>
               )}
               <Link
-                href="/my-trips"
+                href="/trips"
                 className="text-xs font-semibold text-primary-foreground bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-full transition-colors flex items-center gap-1.5"
               >
                 <FolderHeart className="w-3.5 h-3.5" />

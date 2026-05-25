@@ -246,7 +246,7 @@ export default function MyTripsPage() {
 
   useEffect(() => {
     if (isLoaded && !isSignedIn) {
-      setLocation("/sign-in?redirect=/my-trips");
+      setLocation("/sign-in?redirect=/trips");
     }
   }, [isLoaded, isSignedIn, setLocation]);
 
@@ -314,7 +314,7 @@ export default function MyTripsPage() {
       <header className="bg-gradient-to-br from-primary via-primary to-[#0B2540] text-primary-foreground px-4 sm:px-6 py-8 sm:py-10">
         <div className="max-w-5xl mx-auto">
           <Link
-            href={data?.isPremium ? "/dashboard" : "/"}
+            href={data?.isPremium ? "/home" : "/"}
             className="inline-flex items-center gap-1.5 text-xs text-primary-foreground/70 hover:text-primary-foreground transition-colors mb-4"
           >
             <ArrowLeft className="w-3 h-3" />

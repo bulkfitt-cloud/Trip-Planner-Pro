@@ -24,6 +24,7 @@ import {
   formatDistanceToNow,
   differenceInDays,
   isAfter,
+  startOfDay,
 } from "date-fns";
 import { BrandIcon } from "@/components/Logo";
 import {
@@ -95,9 +96,13 @@ function PrimaryTripCard({
     stats.totalCost > 0
       ? Math.min(100, Math.round((totalContributed / stats.totalCost) * 100))
       : 0;
+  const left = Math.max(0, stats.totalCost - totalContributed);
   const startDate = parsed.startDate;
-  const daysAway = Math.max(0, differenceInDays(startDate, new Date()));
-  const isPast = startDate.getTime() < Date.now();
+  const daysAway = Math.max(
+    0,
+    differenceInDays(startOfDay(startDate), startOfDay(new Date())),
+  );
+  const isPast = differenceInDays(startOfDay(startDate), startOfDay(new Date())) < 0;
 
   return (
     <section className="bg-card rounded-3xl border border-border shadow-sm overflow-hidden">
@@ -147,9 +152,7 @@ function PrimaryTripCard({
             {moneyFmt(totalContributed)} saved
           </span>
           <span className="text-foreground font-semibold">
-            {stats.remainingNeeded > 0
-              ? `${moneyFmt(stats.remainingNeeded)} left`
-              : "Fully funded"}
+            {left > 0 ? `${moneyFmt(left)} left` : "Fully funded"}
           </span>
         </div>
 
@@ -163,6 +166,165 @@ function PrimaryTripCard({
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
+      </div>
+    </section>
+  );
+}
+
+// ---------- today's travel progress (hero snapshot) ----------
+
+function TravelProgressCard({
+  trip,
+  parsed,
+  savings,
+  nextAction,
+}: {
+  trip: SavedTripRecord;
+  parsed: TripFormData;
+  savings: SavingsState | undefined;
+  nextAction: ActionItem | null;
+}) {
+  const stats = calculateTripFinances(parsed);
+  const savedInTracker = savings?.currentAmount ?? 0;
+  const totalContributed =
+    parsed.amountSaved + stats.totalPaid + savedInTracker;
+  const fundedPct =
+    stats.totalCost > 0
+      ? Math.min(100, Math.round((totalContributed / stats.totalCost) * 100))
+      : 0;
+  const left = Math.max(0, stats.totalCost - totalContributed);
+  const dayDelta = differenceInDays(
+    startOfDay(parsed.startDate),
+    startOfDay(new Date()),
+  );
+  const isPast = dayDelta < 0;
+  const isToday = dayDelta === 0;
+  const days = Math.max(0, dayDelta);
+
+  // Pace status — "fully funded" wins over pace classification so the
+  // taxonomy reads deterministically.
+  let statusLabel = "Set a pace";
+  let statusClass = "bg-white/15 text-primary-foreground";
+  let StatusIcon = Minus;
+  if (fundedPct >= 100) {
+    statusLabel = "Fully funded";
+    statusClass = "bg-emerald-400/25 text-emerald-50";
+    StatusIcon = CheckCircle2;
+  } else if (
+    savings?.monthlyContribution &&
+    savings.monthlyContribution > 0 &&
+    savings.startedAt
+  ) {
+    const startedAt = new Date(savings.startedAt);
+    const monthsElapsed = Math.max(
+      0,
+      differenceInDays(new Date(), startedAt) / 30,
+    );
+    const expected = savings.monthlyContribution * monthsElapsed;
+    const ratio = expected > 0 ? (savings.currentAmount ?? 0) / expected : 1;
+    if (ratio >= 1.05) {
+      statusLabel = "Ahead of pace";
+      statusClass = "bg-emerald-400/25 text-emerald-50";
+      StatusIcon = TrendingUp;
+    } else if (ratio >= 0.9) {
+      statusLabel = "On track";
+      statusClass = "bg-teal-400/25 text-teal-50";
+      StatusIcon = Minus;
+    } else {
+      statusLabel = "Behind pace";
+      statusClass = "bg-amber-400/25 text-amber-50";
+      StatusIcon = TrendingDown;
+    }
+  }
+
+  // Headline sentence — "You're 182 days away from Kyoto."
+  // "Today" wins over "past" so same-day trips read correctly even when the
+  // start date is stored at midnight (then "past" the moment the clock ticks).
+  const headline = isToday
+    ? `Today's the day — ${trip.destination}.`
+    : isPast
+      ? `You're on your trip to ${trip.destination}.`
+      : days === 1
+        ? `You're 1 day away from ${trip.destination}.`
+        : `You're ${days} days away from ${trip.destination}.`;
+
+  return (
+    <section className="rounded-3xl border border-primary/20 shadow-md overflow-hidden bg-gradient-to-br from-primary via-primary to-[#0B2540] text-primary-foreground">
+      <div className="p-5 sm:p-6">
+        <div className="flex items-start justify-between gap-3 mb-4">
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-primary-foreground/70 mb-1.5">
+              Today's travel progress
+            </p>
+            <h2 className="font-serif font-bold text-xl sm:text-2xl leading-tight">
+              {headline}
+            </h2>
+          </div>
+          <span
+            className={`shrink-0 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full ${statusClass}`}
+          >
+            <StatusIcon className="w-3.5 h-3.5" />
+            {statusLabel}
+          </span>
+        </div>
+
+        {/* Stat grid */}
+        <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-4">
+          <div className="bg-white/10 rounded-2xl p-3 sm:p-4">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-primary-foreground/70">
+              Days to go
+            </p>
+            <p className="font-serif font-bold text-2xl sm:text-3xl mt-1 leading-none">
+              {isPast ? "—" : days}
+            </p>
+          </div>
+          <div className="bg-white/10 rounded-2xl p-3 sm:p-4">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-primary-foreground/70">
+              Left to save
+            </p>
+            <p className="font-serif font-bold text-2xl sm:text-3xl mt-1 leading-none">
+              {left > 0 ? moneyFmt(left) : "$0"}
+            </p>
+          </div>
+          <div className="bg-white/10 rounded-2xl p-3 sm:p-4">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-primary-foreground/70">
+              Funded
+            </p>
+            <p className="font-serif font-bold text-2xl sm:text-3xl mt-1 leading-none">
+              {fundedPct}%
+            </p>
+          </div>
+        </div>
+
+        {/* Funding bar */}
+        <div className="h-1.5 bg-white/15 rounded-full overflow-hidden mb-4">
+          <div
+            className="h-full bg-white transition-[width] duration-500"
+            style={{ width: `${fundedPct}%` }}
+          />
+        </div>
+
+        {/* Next-up callout */}
+        {nextAction && (
+          <div className="flex items-start gap-3 bg-white/10 rounded-2xl p-3 sm:p-4">
+            <div className="shrink-0 w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
+              <Sparkles className="w-4 h-4 text-primary-foreground" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-primary-foreground/70">
+                Next up
+              </p>
+              <p className="text-sm font-semibold leading-snug mt-0.5">
+                {nextAction.text}
+              </p>
+              {nextAction.hint && (
+                <p className="text-xs text-primary-foreground/70 mt-0.5">
+                  {nextAction.hint}
+                </p>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );
@@ -802,6 +964,12 @@ export default function PremiumDashboardPage() {
       </header>
 
       <main className="max-w-3xl mx-auto px-4 sm:px-6 mt-6 space-y-5">
+        <TravelProgressCard
+          trip={primary}
+          parsed={parsedPrimary}
+          savings={savingsQuery.data}
+          nextAction={actions.find((a) => !a.done) ?? null}
+        />
         <PrimaryTripCard
           trip={primary}
           parsed={parsedPrimary}

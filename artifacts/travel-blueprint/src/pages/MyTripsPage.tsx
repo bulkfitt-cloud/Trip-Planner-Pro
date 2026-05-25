@@ -340,7 +340,7 @@ export default function MyTripsPage() {
               </p>
             </div>
             <Link
-              href="/"
+              href="/?new=1"
               className="inline-flex items-center gap-2 bg-white text-primary font-semibold px-4 py-2.5 rounded-xl shadow-sm hover:bg-white/90 active:scale-95 transition-all text-sm self-start sm:self-auto"
             >
               <Plus className="w-4 h-4" />

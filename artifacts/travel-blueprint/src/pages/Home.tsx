@@ -53,6 +53,13 @@ function deserializeTripData(data: Record<string, unknown>): TripFormData {
 }
 
 export default function Home() {
+  // "New trip" intent — set once on mount from ?new=1. When true, we skip
+  // hydrating the working draft and clear the server-side draft so the
+  // planner starts genuinely fresh.
+  const [freshTripIntent, setFreshTripIntent] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    return new URLSearchParams(window.location.search).get("new") === "1";
+  });
   const [calculatedData, setCalculatedData] = useState<TripFormData | null>(null);
   const [saveStatus, setSaveStatus] = useState<"saving" | "saved" | "error" | null>(null);
   const [activeSavedTripId, setActiveSavedTripId] = useState<string | null>(null);
@@ -142,7 +149,7 @@ export default function Home() {
   const { data: savedTrip, isLoading: isLoadingTrip } = useQuery({
     queryKey: ["current-trip"],
     queryFn: fetchCurrentTrip,
-    enabled: isLoaded && !!isSignedIn && !tripIdParam,
+    enabled: isLoaded && !!isSignedIn && !tripIdParam && !freshTripIntent,
     retry: 1,
   });
 
@@ -168,6 +175,8 @@ export default function Home() {
   }, [requestedSavedTrip]);
 
   useEffect(() => {
+    if (freshTripIntent) return;
+    if (!isLoaded || !isSignedIn) return;
     if (savedTrip && !tripIdParam) {
       try {
         const deserialized = deserializeTripData(savedTrip as Record<string, unknown>);
@@ -177,7 +186,57 @@ export default function Home() {
         // Deserialization failed — show the empty form so the user can start fresh
       }
     }
-  }, [savedTrip, tripIdParam]);
+  }, [savedTrip, tripIdParam, freshTripIntent, isLoaded, isSignedIn]);
+
+  // Handle ?new=1: clear any working draft (server + local), reset the form
+  // to defaults, drop the query param, then turn the flag off so future
+  // loads behave normally. We wait for auth to load before running so we
+  // know whether to also clear the server-side draft; we only drop the
+  // guard after that work is done so a late `current-trip` fetch can't
+  // re-hydrate the previous draft.
+  useEffect(() => {
+    if (!freshTripIntent || !isLoaded) return;
+    let cancelled = false;
+
+    form.reset(defaultTripData);
+    setCalculatedData(null);
+    setActiveSavedTripId(null);
+    setActiveSavedTitle(null);
+
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      params.delete("new");
+      const qs = params.toString();
+      window.history.replaceState(
+        {},
+        "",
+        window.location.pathname + (qs ? `?${qs}` : ""),
+      );
+    }
+
+    const finish = async () => {
+      if (isSignedIn) {
+        // Stop any in-flight current-trip fetch and blank its cache so the
+        // hydration effect can't apply stale data once the guard drops.
+        await queryClient.cancelQueries({ queryKey: ["current-trip"] });
+        queryClient.setQueryData(["current-trip"], null);
+        try {
+          await saveCurrentTrip(defaultTripData);
+        } catch {
+          // Non-fatal — the user can still plan a new trip locally. We
+          // intentionally do NOT invalidate on failure: refetching would
+          // pull the stale server draft back and undo the reset.
+        }
+      }
+      if (!cancelled) setFreshTripIntent(false);
+    };
+    void finish();
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [freshTripIntent, isLoaded, isSignedIn]);
 
   const saveMutation = useMutation({
     mutationFn: (data: TripFormData) => saveCurrentTrip(data),

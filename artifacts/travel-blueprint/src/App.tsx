@@ -16,6 +16,9 @@ const SignInPage = lazy(() => import("@/pages/SignInPage"));
 const SignUpPage = lazy(() => import("@/pages/SignUpPage"));
 const AdminPage = lazy(() => import("@/pages/AdminPage"));
 const MyTripsPage = lazy(() => import("@/pages/MyTripsPage"));
+const PremiumDashboardPage = lazy(
+  () => import("@/pages/PremiumDashboardPage"),
+);
 const BillingPage = lazy(() => import("@/pages/BillingPage"));
 const UpgradeSuccessPage = lazy(() => import("@/pages/UpgradeSuccessPage"));
 
@@ -61,6 +64,7 @@ function App() {
                   <Route path="/sign-up/*?" component={GuardedSignUpPage} />
                   <Route path="/admin" component={AdminPage} />
                   <Route path="/my-trips" component={MyTripsPage} />
+                  <Route path="/dashboard" component={PremiumDashboardPage} />
                   <Route path="/billing" component={BillingPage} />
                   <Route path="/upgrade-success" component={UpgradeSuccessPage} />
                   <Route component={NotFound} />

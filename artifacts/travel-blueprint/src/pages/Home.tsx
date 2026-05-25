@@ -1,4 +1,4 @@
-import { useState, useEffect, lazy, Suspense } from "react";
+import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { TripFormData, tripFormSchema, defaultTripData } from "@/lib/schema";
@@ -64,11 +64,67 @@ export default function Home() {
   const [saveStatus, setSaveStatus] = useState<"saving" | "saved" | "error" | null>(null);
   const [activeSavedTripId, setActiveSavedTripId] = useState<string | null>(null);
   const [activeSavedTitle, setActiveSavedTitle] = useState<string | null>(null);
+  // Tab is controlled so deep links like /?trip=ID#checklists can open the
+  // Checklists tab on arrival.
+  const [activeTab, setActiveTab] = useState<string>(() => {
+    if (typeof window === "undefined") return "dashboard";
+    return window.location.hash === "#checklists" ? "checklists" : "dashboard";
+  });
+
+  // Hash → tab + scroll. Runs on mount, whenever the hash changes, and again
+  // once trip results are calculated (deep links like /?trip=ID#savings often
+  // arrive before the saved trip + dashboard sections finish mounting, so the
+  // scroll target doesn't exist yet on first pass).
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const sectionIdMap: Record<string, string> = {
+      savings: "section-savings-tracker",
+      timeline: "section-timeline",
+      export: "section-export",
+      budget: "section-budget",
+      progress: "section-progress",
+    };
+
+    const apply = () => {
+      const hash = window.location.hash.replace(/^#/, "");
+      if (!hash) return;
+      if (hash === "checklists") {
+        setActiveTab("checklists");
+        return;
+      }
+      const targetId = sectionIdMap[hash] ?? `section-${hash}`;
+      setActiveTab("dashboard");
+
+      // Bounded retry: poll up to ~3s for the target to mount, since the
+      // dashboard sections may render after async trip data lands.
+      let tries = 0;
+      const maxTries = 30; // 30 × 100ms = 3s
+      const tick = () => {
+        const el = document.getElementById(targetId);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "start" });
+          return;
+        }
+        if (++tries < maxTries) {
+          setTimeout(tick, 100);
+        }
+      };
+      requestAnimationFrame(tick);
+    };
+
+    apply();
+    window.addEventListener("hashchange", apply);
+    return () => window.removeEventListener("hashchange", apply);
+    // Re-apply when calculatedData becomes available, so a deep link that
+    // arrived before the trip loaded still scrolls once the sections exist.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [calculatedData]);
 
   const { isSignedIn, isLoaded, user, signOut } = useAuthState();
   const isAdmin = useIsAdmin();
   const { toast } = useToast();
-  const { entitlements } = useEntitlements();
+  const { entitlements, loaded: entLoaded } = useEntitlements();
   const { open: openUpgrade } = useUpgradeModal();
   const queryClient = useQueryClient();
 
@@ -92,6 +148,49 @@ export default function Home() {
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Capture the *original* query intents at mount, before any other effect
+  // (e.g. the ?premium=cancelled cleanup) mutates the URL. This is what the
+  // premium-home redirect inspects, so the redirect can't race ahead of an
+  // intent that's already been stripped.
+  const initialIntentRef = useRef<{
+    hasNew: boolean;
+    hasTrip: boolean;
+    hasUpgrade: boolean;
+    hasPremium: boolean;
+  } | null>(null);
+  if (initialIntentRef.current === null) {
+    if (typeof window === "undefined") {
+      initialIntentRef.current = {
+        hasNew: false,
+        hasTrip: false,
+        hasUpgrade: false,
+        hasPremium: false,
+      };
+    } else {
+      const p = new URLSearchParams(window.location.search);
+      initialIntentRef.current = {
+        hasNew: p.get("new") === "1",
+        hasTrip: p.has("trip"),
+        hasUpgrade: p.has("upgrade"),
+        hasPremium: p.has("premium"),
+      };
+    }
+  }
+
+  // Premium home redirect: signed-in premium users landing on the bare planner
+  // root should go to their personalized dashboard instead. Skip when they
+  // arrived with an explicit intent (?new=1, ?trip=, ?upgrade=1, ?premium=…).
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (!isLoaded || !isSignedIn) return;
+    if (!entLoaded || !entitlements.isPremium) return;
+    const intent = initialIntentRef.current!;
+    if (intent.hasNew || intent.hasTrip || intent.hasUpgrade || intent.hasPremium) {
+      return;
+    }
+    window.location.replace(`${basePath}/dashboard`);
+  }, [isLoaded, isSignedIn, entLoaded, entitlements.isPremium]);
 
   const form = useForm<TripFormData>({
     resolver: zodResolver(tripFormSchema),
@@ -332,6 +431,15 @@ export default function Home() {
               {entitlements.isPremium && (
                 <PremiumBadge plan={entitlements.plan} />
               )}
+              {entitlements.isPremium && (
+                <Link
+                  href="/dashboard"
+                  className="text-xs text-primary-foreground/75 hover:text-primary-foreground border border-primary-foreground/20 hover:border-primary-foreground/50 px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1"
+                >
+                  <Map className="w-3 h-3" />
+                  <span className="hidden sm:inline">Dashboard</span>
+                </Link>
+              )}
               <Link
                 href="/my-trips"
                 className="text-xs text-primary-foreground/75 hover:text-primary-foreground border border-primary-foreground/20 hover:border-primary-foreground/50 px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1"
@@ -497,7 +605,11 @@ export default function Home() {
                 )}
               </div>
 
-              <Tabs defaultValue="dashboard" className="w-full">
+              <Tabs
+                value={activeTab}
+                onValueChange={setActiveTab}
+                className="w-full"
+              >
                 <TabsList className="grid w-full grid-cols-2 max-w-md mx-auto mb-8 bg-muted/50 p-1">
                   <TabsTrigger
                     value="dashboard"

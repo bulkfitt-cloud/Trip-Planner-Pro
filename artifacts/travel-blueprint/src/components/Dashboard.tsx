@@ -159,7 +159,9 @@ export function Dashboard({ data, onUpdateData, savedTripId = null }: DashboardP
           >
             <Download className="w-4 h-4" /> Print
           </Button>
-          <ExportPDFButton data={data} />
+          <span id="section-export" className="contents">
+            <ExportPDFButton data={data} />
+          </span>
         </div>
       </div>
 

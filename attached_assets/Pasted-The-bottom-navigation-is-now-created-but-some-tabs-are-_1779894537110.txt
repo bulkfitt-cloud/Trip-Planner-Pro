@@ -1,0 +1,129 @@
+The bottom navigation is now created, but some tabs are still empty placeholders.
+
+Please move the existing features into their correct tabs now.
+
+Do NOT rebuild these features from scratch.
+Use the existing components, calculations, and saved trip data.
+Only move/reorganize where they appear.
+
+--------------------------------------------------
+HOME TAB
+--------------------------------------------------
+
+Home should be the daily dashboard only.
+
+Keep:
+- Greeting
+- Today’s Travel Progress card
+- Active trip card
+- Today’s action items
+- Upcoming reminder
+- Smart travel insight
+- Quick actions
+
+Do NOT put the full long trip overview here.
+
+--------------------------------------------------
+PLAN TAB
+--------------------------------------------------
+
+Replace the placeholder message with the actual planning features.
+
+Move these existing sections into Plan:
+- Budget Overview
+- Cost Breakdown
+- Booking Timeline
+- Trip Checklist
+
+Plan tab should answer:
+“What is my trip plan and where is the money going?”
+
+Recommended order:
+1. Budget Overview
+2. Cost Breakdown
+3. Booking Timeline
+4. Checklist
+
+Keep sections collapsible if possible.
+
+--------------------------------------------------
+SAVE TAB
+--------------------------------------------------
+
+Replace the placeholder message with the actual money-tracking features.
+
+Move these existing sections into Save:
+- Savings Plan
+- Live Savings Tracker
+- Already Paid Tracker
+- Trip Progress
+- Can I Afford This?
+
+Save tab should answer:
+“How am I paying for this trip and am I on track?”
+
+Recommended order:
+1. Savings Plan
+2. Live Savings Tracker
+3. Trip Progress
+4. Already Paid Tracker
+5. Can I Afford This?
+
+--------------------------------------------------
+TRIPS TAB
+--------------------------------------------------
+
+Trips tab already looks good.
+
+Keep:
+- Saved trip cards
+- New trip button
+- Open trip
+- Duplicate trip
+- Delete trip
+
+Make sure tapping a trip opens the selected trip and updates the active trip across Home, Plan, and Save.
+
+--------------------------------------------------
+MORE TAB
+--------------------------------------------------
+
+Replace the placeholder message with actual account/tools options.
+
+Move these existing features into More:
+- Export Travel Blueprint PDF
+- Print / Save
+- Copy Summary
+- Group Expense Splitter
+- Billing
+- Profile / Account
+- Settings
+- Sign out
+
+More should feel like a clean settings/tools screen, not a dashboard.
+
+Use a simple list/card menu style.
+
+--------------------------------------------------
+IMPORTANT
+--------------------------------------------------
+
+Remove the old long one-page dashboard layout after moving the sections.
+
+Users should not see all sections stacked together anymore.
+
+The new structure should be:
+- Home = daily snapshot
+- Plan = planning details
+- Save = money tracking
+- Trips = saved trips
+- More = tools/settings
+
+Preserve all:
+- calculations
+- saved trips
+- PDF export
+- premium logic
+- trackers
+- checklist progress
+- paid tracking

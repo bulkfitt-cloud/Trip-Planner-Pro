@@ -25,6 +25,7 @@ import {
   type SavedTripRecord,
 } from "@/lib/api";
 import { useAuthState } from "@/lib/auth";
+import { setActiveTripId } from "@/lib/activeTrip";
 import { useToast } from "@/hooks/use-toast";
 import { useUpgradeModal } from "@/lib/upgradeModal";
 import { Button } from "@/components/ui/button";
@@ -66,11 +67,13 @@ function moneyFmt(n: number) {
 
 function TripCard({
   trip,
+  onOpen,
   onDuplicate,
   onDelete,
   isDuplicating,
 }: {
   trip: SavedTripRecord;
+  onOpen: (id: string) => void;
   onDuplicate: (id: string) => void;
   onDelete: (id: string) => void;
   isDuplicating: boolean;
@@ -222,13 +225,14 @@ function TripCard({
           >
             <Trash2 className="w-3.5 h-3.5" />
           </Button>
-          <Link
-            href={`/?trip=${encodeURIComponent(trip.id)}`}
+          <button
+            type="button"
+            onClick={() => onOpen(trip.id)}
             className="ml-1 inline-flex items-center gap-1 text-xs font-semibold text-primary bg-primary/10 hover:bg-primary/15 px-3 py-1.5 rounded-lg transition-colors"
           >
             Open
             <ArrowRight className="w-3 h-3" />
-          </Link>
+          </button>
         </div>
       </div>
     </motion.div>
@@ -243,6 +247,13 @@ export default function MyTripsPage() {
   const queryClient = useQueryClient();
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
+
+  // Open a trip: persist the selected ID so Home/Plan/Save all switch to it,
+  // then navigate to Home (the daily snapshot for that trip).
+  const handleOpenTrip = (id: string) => {
+    setActiveTripId(id);
+    setLocation("/home");
+  };
 
   useEffect(() => {
     if (isLoaded && !isSignedIn) {
@@ -426,6 +437,7 @@ export default function MyTripsPage() {
               <TripCard
                 key={trip.id}
                 trip={trip}
+                onOpen={handleOpenTrip}
                 onDuplicate={(id) => duplicateMutation.mutate(id)}
                 onDelete={(id) => setPendingDelete(id)}
                 isDuplicating={duplicatingId === trip.id}

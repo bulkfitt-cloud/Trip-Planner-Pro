@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { TripFormData } from "@/lib/schema";
 import { calculateTripFinances, RealityCheck } from "@/lib/calculations";
 import { TripSummary } from "./TripSummary";
@@ -39,11 +39,50 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 
+export type DashboardSectionKey =
+  | "header-bar"
+  | "hero"
+  | "section-nav"
+  | "budget"
+  | "progress"
+  | "paid-tracker"
+  | "savings-plan"
+  | "savings-tracker"
+  | "split-planner"
+  | "afford"
+  | "cost-breakdown"
+  | "timeline"
+  | "premium-locked"
+  | "summary";
+
+const DEFAULT_DASHBOARD_SECTIONS: DashboardSectionKey[] = [
+  "header-bar",
+  "hero",
+  "section-nav",
+  "budget",
+  "progress",
+  "paid-tracker",
+  "savings-plan",
+  "savings-tracker",
+  "split-planner",
+  "afford",
+  "cost-breakdown",
+  "timeline",
+  "premium-locked",
+  "summary",
+];
+
 interface DashboardProps {
   data: TripFormData;
   onUpdateData: (data: TripFormData) => void;
   /** When viewing a saved trip, this enables the Live Savings Tracker. */
   savedTripId?: string | null;
+  /**
+   * Optional whitelist + ordering of sections to render. When omitted, all
+   * sections render in their default order (existing behavior). When provided,
+   * only the listed sections render, in the exact order given.
+   */
+  sections?: DashboardSectionKey[];
 }
 
 const fmt = (val: number) =>
@@ -116,7 +155,7 @@ const timelineMilestoneIcon: Record<string, typeof Plane> = {
   review: CreditCard,
 };
 
-export function Dashboard({ data, onUpdateData, savedTripId = null }: DashboardProps) {
+export function Dashboard({ data, onUpdateData, savedTripId = null, sections }: DashboardProps) {
   const stats = calculateTripFinances(data);
   const { entitlements } = useEntitlements();
   const { mode: costMode } = useCostView();
@@ -144,32 +183,34 @@ export function Dashboard({ data, onUpdateData, savedTripId = null }: DashboardP
   const handlePrint = () => window.print();
 
 
-  return (
-    <div className="space-y-5">
-      <div className="flex justify-between items-center gap-3 print:hidden flex-wrap">
-        <h2 className="text-xl font-serif font-bold text-foreground">Your Travel Plan</h2>
-        <div className="flex items-center gap-2 flex-wrap">
-          <CostViewToggle travelers={data.travelers} />
-          <Button
-            onClick={handlePrint}
-            variant="outline"
-            size="sm"
-            className="gap-2"
-            data-testid="button-print"
-          >
-            <Download className="w-4 h-4" /> Print
-          </Button>
-          <span id="section-export" className="contents">
-            <ExportPDFButton data={data} />
-          </span>
-        </div>
+  const headerBarNode: ReactNode = (
+    <div className="flex justify-between items-center gap-3 print:hidden flex-wrap">
+      <h2 className="text-xl font-serif font-bold text-foreground">Your Travel Plan</h2>
+      <div className="flex items-center gap-2 flex-wrap">
+        <CostViewToggle travelers={data.travelers} />
+        <Button
+          onClick={handlePrint}
+          variant="outline"
+          size="sm"
+          className="gap-2"
+          data-testid="button-print"
+        >
+          <Download className="w-4 h-4" /> Print
+        </Button>
+        <span id="section-export" className="contents">
+          <ExportPDFButton data={data} />
+        </span>
       </div>
+    </div>
+  );
 
-      {/* Hero Banner */}
-      <motion.div
-        variants={cardVariants}
-        className="bg-primary text-primary-foreground rounded-2xl p-4 sm:p-6 shadow-md relative overflow-hidden"
-      >
+  const heroNode: ReactNode = (
+    <motion.div
+      variants={cardVariants}
+      initial="hidden"
+      animate="show"
+      className="bg-primary text-primary-foreground rounded-2xl p-4 sm:p-6 shadow-md relative overflow-hidden"
+    >
         <div className="absolute -top-8 -right-8 opacity-[0.07]">
           <MapPin className="w-44 h-44" />
         </div>
@@ -190,14 +231,13 @@ export function Dashboard({ data, onUpdateData, savedTripId = null }: DashboardP
           </div>
           <h1 className="text-2xl sm:text-3xl font-serif font-bold tracking-tight">{toTitleCase(data.destination)}</h1>
         </div>
-      </motion.div>
+    </motion.div>
+  );
 
-      <SectionNav />
+  const sectionNavNode: ReactNode = <SectionNav />;
 
-      <motion.div variants={container} initial="hidden" animate="show" className="space-y-3">
-
-        {/* Budget Overview */}
-        <Section id="budget" title="Budget Overview" icon={Target} defaultOpen>
+  const budgetNode: ReactNode = (
+    <Section id="budget" title="Budget Overview" icon={Target} defaultOpen>
           <div className="flex justify-between items-end mb-3">
             <div>
               <p className="text-xs text-muted-foreground mb-0.5">
@@ -259,10 +299,11 @@ export function Dashboard({ data, onUpdateData, savedTripId = null }: DashboardP
               )}
             </div>
           </div>
-        </Section>
+    </Section>
+  );
 
-        {/* Trip Progress */}
-        <Section id="progress" title="Trip Progress" icon={TrendingUp} defaultOpen>
+  const progressNode: ReactNode = (
+    <Section id="progress" title="Trip Progress" icon={TrendingUp} defaultOpen>
 
           {/* 4-stat grid */}
           <div className="grid grid-cols-2 gap-2 mb-3">
@@ -364,17 +405,19 @@ export function Dashboard({ data, onUpdateData, savedTripId = null }: DashboardP
                 : 'Open the form and expand "Payments Made" to track what you\'ve already paid.'}
             </p>
           )}
-        </Section>
+    </Section>
+  );
 
-        {/* Already Paid tracker (premium) */}
-        <PaidExpensesTracker
-          data={data}
-          isPremium={entitlements.isPremium}
-          onUpdateData={onUpdateData}
-        />
+  const paidTrackerNode: ReactNode = (
+    <PaidExpensesTracker
+      data={data}
+      isPremium={entitlements.isPremium}
+      onUpdateData={onUpdateData}
+    />
+  );
 
-        {/* Savings Plan */}
-        <motion.div variants={cardVariants} className="bg-card rounded-2xl p-4 sm:p-5 shadow-sm border border-border">
+  const savingsPlanNode: ReactNode = (
+    <motion.div variants={cardVariants} initial="hidden" animate="show" className="bg-card rounded-2xl p-4 sm:p-5 shadow-sm border border-border">
           <h3 className="text-sm font-semibold flex items-center gap-2 mb-3 text-foreground">
             <PiggyBank className="w-4 h-4 text-primary" /> Savings Plan
           </h3>
@@ -443,29 +486,34 @@ export function Dashboard({ data, onUpdateData, savedTripId = null }: DashboardP
               </div>
             </div>
           )}
-        </motion.div>
+    </motion.div>
+  );
 
-        {/* Live Savings Tracker (premium) */}
-        <SavingsTracker
-          tripId={savedTripId}
-          isPremium={entitlements.isPremium}
-          totalCost={stats.totalCost}
-          travelers={data.travelers}
-          startDate={data.startDate}
-          largestCategoryName={stats.expenseCategories[0]?.name ?? null}
-        />
+  const savingsTrackerNode: ReactNode = (
+    <SavingsTracker
+      tripId={savedTripId}
+      isPremium={entitlements.isPremium}
+      totalCost={stats.totalCost}
+      travelers={data.travelers}
+      startDate={data.startDate}
+      largestCategoryName={stats.expenseCategories[0]?.name ?? null}
+    />
+  );
 
-        {/* Group Expense Splitter (premium) */}
-        <SplitPlanner
-          tripId={savedTripId}
-          isPremium={entitlements.isPremium}
-        />
+  const splitPlannerNode: ReactNode = (
+    <SplitPlanner
+      tripId={savedTripId}
+      isPremium={entitlements.isPremium}
+    />
+  );
 
-        {/* Can I Afford This */}
-        <motion.div
-          variants={cardVariants}
-          className={`rounded-2xl p-5 border ${rc.bg} ${rc.border}`}
-        >
+  const affordNode: ReactNode = (
+    <motion.div
+      variants={cardVariants}
+      initial="hidden"
+      animate="show"
+      className={`rounded-2xl p-5 border ${rc.bg} ${rc.border}`}
+    >
           <div className="flex items-start gap-3">
             <RcIcon className={`w-6 h-6 shrink-0 mt-0.5 ${rc.color}`} />
             <div className="flex-1 min-w-0">
@@ -541,10 +589,11 @@ export function Dashboard({ data, onUpdateData, savedTripId = null }: DashboardP
               )}
             </div>
           </div>
-        </motion.div>
+    </motion.div>
+  );
 
-        {/* Cost Breakdown */}
-        <Section id="cost-breakdown" title="Cost Breakdown" icon={Wallet}>
+  const costBreakdownNode: ReactNode = (
+    <Section id="cost-breakdown" title="Cost Breakdown" icon={Wallet}>
           <CostBreakdownBody
             expenseCategories={stats.expenseCategories}
             baseCost={stats.baseCost}
@@ -555,10 +604,11 @@ export function Dashboard({ data, onUpdateData, savedTripId = null }: DashboardP
             per={per}
             showShare={showShare}
           />
-        </Section>
+    </Section>
+  );
 
-        {/* Booking Timeline */}
-        <Section id="timeline" title="Booking Timeline" icon={CalendarDays}>
+  const timelineNode: ReactNode = (
+    <Section id="timeline" title="Booking Timeline" icon={CalendarDays}>
           <div className="relative">
             <div className="absolute left-4 top-2 bottom-2 w-px bg-border" />
             <div className="space-y-3">
@@ -610,14 +660,45 @@ export function Dashboard({ data, onUpdateData, savedTripId = null }: DashboardP
               })}
             </div>
           </div>
-        </Section>
+    </Section>
+  );
 
-        {/* Premium locked features preview */}
-        <PremiumLockedFeatures isPremium={entitlements.isPremium} />
+  const premiumLockedNode: ReactNode = (
+    <PremiumLockedFeatures isPremium={entitlements.isPremium} />
+  );
 
-        {/* Shareable Summary */}
-        <TripSummary data={data} />
+  const summaryNode: ReactNode = <TripSummary data={data} />;
 
+  const sectionNodes: Record<DashboardSectionKey, ReactNode> = {
+    "header-bar": headerBarNode,
+    "hero": heroNode,
+    "section-nav": sectionNavNode,
+    "budget": budgetNode,
+    "progress": progressNode,
+    "paid-tracker": paidTrackerNode,
+    "savings-plan": savingsPlanNode,
+    "savings-tracker": savingsTrackerNode,
+    "split-planner": splitPlannerNode,
+    "afford": affordNode,
+    "cost-breakdown": costBreakdownNode,
+    "timeline": timelineNode,
+    "premium-locked": premiumLockedNode,
+    "summary": summaryNode,
+  };
+
+  const order = sections ?? DEFAULT_DASHBOARD_SECTIONS;
+
+  return (
+    <div className="space-y-5">
+      <motion.div
+        variants={container}
+        initial="hidden"
+        animate="show"
+        className="space-y-3"
+      >
+        {order.map((key) => (
+          <div key={key}>{sectionNodes[key]}</div>
+        ))}
       </motion.div>
     </div>
   );

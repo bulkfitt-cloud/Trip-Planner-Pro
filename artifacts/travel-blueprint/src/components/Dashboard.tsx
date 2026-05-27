@@ -38,6 +38,7 @@ import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
+import { MilestoneTimeline } from "@/components/MilestoneTimeline";
 
 export type DashboardSectionKey =
   | "header-bar"
@@ -52,6 +53,7 @@ export type DashboardSectionKey =
   | "afford"
   | "cost-breakdown"
   | "timeline"
+  | "milestones"
   | "premium-locked"
   | "summary";
 
@@ -492,7 +494,7 @@ export function Dashboard({ data, onUpdateData, savedTripId = null, sections }: 
   const savingsTrackerNode: ReactNode = (
     <SavingsTracker
       tripId={savedTripId}
-      isPremium={entitlements.isPremium}
+      isPremium={entitlements.hasFullAccess}
       totalCost={stats.totalCost}
       travelers={data.travelers}
       startDate={data.startDate}
@@ -503,7 +505,7 @@ export function Dashboard({ data, onUpdateData, savedTripId = null, sections }: 
   const splitPlannerNode: ReactNode = (
     <SplitPlanner
       tripId={savedTripId}
-      isPremium={entitlements.isPremium}
+      isPremium={entitlements.hasFullAccess}
     />
   );
 
@@ -682,6 +684,7 @@ export function Dashboard({ data, onUpdateData, savedTripId = null, sections }: 
     "afford": affordNode,
     "cost-breakdown": costBreakdownNode,
     "timeline": timelineNode,
+    "milestones": <MilestoneTimeline data={data} />,
     "premium-locked": premiumLockedNode,
     "summary": summaryNode,
   };

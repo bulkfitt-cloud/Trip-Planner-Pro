@@ -45,6 +45,14 @@ async function ensureUser(userId: string) {
 
 export type Entitlements = {
   isPremium: boolean;
+  /**
+   * Grandfathered users predate the free-tier tightening — they keep saved
+   * trips, the savings tracker, and other previously-free features even
+   * without an active premium subscription.
+   */
+  isGrandfathered: boolean;
+  /** Convenience: isPremium OR isGrandfathered. */
+  hasFullAccess: boolean;
   freeExportUsed: boolean;
   freeExportUsedAt: string | null;
   exportsAllowed: boolean;
@@ -60,6 +68,7 @@ async function loadEntitlements(userId: string): Promise<Entitlements> {
   await ensureUser(userId);
   const { rows } = await pool.query<{
     is_premium: boolean;
+    grandfathered: boolean;
     free_export_used_at: Date | null;
     premium_plan: string | null;
     premium_status: string | null;
@@ -68,15 +77,16 @@ async function loadEntitlements(userId: string): Promise<Entitlements> {
     premium_granted_at: Date | null;
     stripe_customer_id: string | null;
   }>(
-    `SELECT is_premium, free_export_used_at, premium_plan, premium_status,
-            current_period_end, cancel_at_period_end, premium_granted_at,
-            stripe_customer_id
+    `SELECT is_premium, grandfathered, free_export_used_at, premium_plan,
+            premium_status, current_period_end, cancel_at_period_end,
+            premium_granted_at, stripe_customer_id
        FROM users
       WHERE id = $1`,
     [userId],
   );
   const row = rows[0];
   const isPremium = !!row?.is_premium;
+  const isGrandfathered = !!row?.grandfathered;
   const freeExportUsedAt = row?.free_export_used_at ?? null;
   const freeExportUsed = freeExportUsedAt !== null;
   const plan =
@@ -85,6 +95,8 @@ async function loadEntitlements(userId: string): Promise<Entitlements> {
       : null;
   return {
     isPremium,
+    isGrandfathered,
+    hasFullAccess: isPremium || isGrandfathered,
     freeExportUsed,
     freeExportUsedAt: freeExportUsedAt
       ? new Date(freeExportUsedAt).toISOString()

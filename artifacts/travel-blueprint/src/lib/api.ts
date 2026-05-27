@@ -261,6 +261,10 @@ export type BillingPlan = "monthly" | "lifetime";
 
 export type Entitlements = {
   isPremium: boolean;
+  /** Predates the free-tier tightening — keeps legacy free-tier access. */
+  isGrandfathered: boolean;
+  /** Convenience: isPremium OR isGrandfathered. */
+  hasFullAccess: boolean;
   freeExportUsed: boolean;
   freeExportUsedAt: string | null;
   exportsAllowed: boolean;

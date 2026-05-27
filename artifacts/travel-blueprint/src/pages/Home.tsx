@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { TripFormData, tripFormSchema, defaultTripData } from "@/lib/schema";
 import { TripForm } from "@/components/TripForm";
 import { PremiumTeaser } from "@/components/PremiumTeaser";
+import { FreeResultScreen } from "@/components/FreeResultScreen";
 import { motion } from "framer-motion";
 import { PlaneTakeoff, Map, Loader2, CheckCircle2, LogIn, ShieldCheck, Bookmark, BookmarkCheck, FolderHeart, CreditCard } from "lucide-react";
 import { BrandIcon, BRAND_TAGLINE } from "@/components/Logo";
@@ -184,13 +185,13 @@ export default function Home() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (!isLoaded || !isSignedIn) return;
-    if (!entLoaded || !entitlements.isPremium) return;
+    if (!entLoaded || !entitlements.hasFullAccess) return;
     const intent = initialIntentRef.current!;
     if (intent.hasNew || intent.hasTrip || intent.hasUpgrade || intent.hasPremium) {
       return;
     }
     window.location.replace(`${basePath}/home`);
-  }, [isLoaded, isSignedIn, entLoaded, entitlements.isPremium]);
+  }, [isLoaded, isSignedIn, entLoaded, entitlements.hasFullAccess]);
 
   const form = useForm<TripFormData>({
     resolver: zodResolver(tripFormSchema),
@@ -415,7 +416,7 @@ export default function Home() {
     isLoaded &&
     isSignedIn &&
     !hasIntent &&
-    (!entLoaded || entitlements.isPremium);
+    (!entLoaded || entitlements.hasFullAccess);
 
   if (redirectPending) {
     return (
@@ -586,6 +587,14 @@ export default function Home() {
               <TripForm form={form} onSubmit={onSubmit} />
             </div>
           </motion.div>
+        ) : entLoaded && !entitlements.hasFullAccess ? (
+          // Free (non-grandfathered) users get the simplified flight-only
+          // result screen plus a premium upgrade CTA. No dashboards, no
+          // milestones, no widgets — by design.
+          <FreeResultScreen
+            data={calculatedData}
+            onEdit={() => setCalculatedData(null)}
+          />
         ) : (
           <motion.div
             initial={{ opacity: 0 }}

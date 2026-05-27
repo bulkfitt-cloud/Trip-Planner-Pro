@@ -28,11 +28,13 @@ async function loadOwnedPremiumTrip(
   | { ok: true; isPremium: true }
   | { ok: false; status: number; body: any }
 > {
-  const u = await pool.query<{ is_premium: boolean }>(
-    `SELECT is_premium FROM users WHERE id = $1`,
+  const u = await pool.query<{ is_premium: boolean; grandfathered: boolean }>(
+    `SELECT is_premium, grandfathered FROM users WHERE id = $1`,
     [userId],
   );
-  if (!u.rows[0]?.is_premium) {
+  const hasFullAccess =
+    u.rows[0]?.is_premium === true || u.rows[0]?.grandfathered === true;
+  if (!hasFullAccess) {
     return {
       ok: false,
       status: 403,

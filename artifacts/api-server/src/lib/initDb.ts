@@ -35,6 +35,18 @@ export async function initDb(): Promise<void> {
   await pool.query(
     `ALTER TABLE users ADD COLUMN IF NOT EXISTS cancel_at_period_end BOOLEAN NOT NULL DEFAULT FALSE;`,
   );
+  // Grandfathering: everyone who already had a user row at the time of this
+  // migration keeps full access to saved trips / savings tracker / etc. New
+  // users (rows created after this migration runs) default to FALSE and must
+  // upgrade to premium. We achieve this by adding the column with DEFAULT TRUE
+  // — which backfills existing rows — and then immediately switching the
+  // default to FALSE for any future inserts.
+  await pool.query(
+    `ALTER TABLE users ADD COLUMN IF NOT EXISTS grandfathered BOOLEAN NOT NULL DEFAULT TRUE;`,
+  );
+  await pool.query(
+    `ALTER TABLE users ALTER COLUMN grandfathered SET DEFAULT FALSE;`,
+  );
   await pool.query(
     `CREATE INDEX IF NOT EXISTS users_stripe_customer_id_idx ON users (stripe_customer_id);`,
   );

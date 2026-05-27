@@ -24,17 +24,19 @@ async function readTripCap(userId: string): Promise<{
   count: number;
   limit: number | null;
 }> {
-  const u = await pool.query<{ is_premium: boolean }>(
-    "SELECT is_premium FROM users WHERE id = $1",
+  const u = await pool.query<{ is_premium: boolean; grandfathered: boolean }>(
+    "SELECT is_premium, grandfathered FROM users WHERE id = $1",
     [userId],
   );
   const isPremium = u.rows[0]?.is_premium === true;
+  const isGrandfathered = u.rows[0]?.grandfathered === true;
+  const hasFullAccess = isPremium || isGrandfathered;
   const c = await pool.query<{ n: string }>(
     "SELECT COUNT(*)::text AS n FROM saved_trips WHERE user_id = $1",
     [userId],
   );
   const count = Number(c.rows[0]?.n ?? 0);
-  const limit = isPremium ? null : FREE_TRIP_LIMIT;
+  const limit = hasFullAccess ? null : FREE_TRIP_LIMIT;
   return { atCap: limit !== null && count >= limit, isPremium, count, limit };
 }
 
@@ -56,12 +58,13 @@ async function insertSavedTripWithCap(
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    const u = await client.query<{ is_premium: boolean }>(
-      "SELECT is_premium FROM users WHERE id = $1 FOR UPDATE",
+    const u = await client.query<{ is_premium: boolean; grandfathered: boolean }>(
+      "SELECT is_premium, grandfathered FROM users WHERE id = $1 FOR UPDATE",
       [userId],
     );
-    const isPremium = u.rows[0]?.is_premium === true;
-    const limit = isPremium ? null : FREE_TRIP_LIMIT;
+    const hasFullAccess =
+      u.rows[0]?.is_premium === true || u.rows[0]?.grandfathered === true;
+    const limit = hasFullAccess ? null : FREE_TRIP_LIMIT;
     if (limit !== null) {
       const c = await client.query<{ n: string }>(
         "SELECT COUNT(*)::text AS n FROM saved_trips WHERE user_id = $1",

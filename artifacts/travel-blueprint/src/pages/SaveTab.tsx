@@ -5,6 +5,7 @@ import { AppShell } from "@/components/AppShell";
 import { Dashboard } from "@/components/Dashboard";
 import { TabEmptyState } from "@/components/TabEmptyState";
 import { useActiveTrip } from "@/lib/useActiveTrip";
+import { useEntitlements } from "@/hooks/useEntitlements";
 import type { TripFormData } from "@/lib/schema";
 
 /**
@@ -21,6 +22,7 @@ import type { TripFormData } from "@/lib/schema";
 export default function SaveTab() {
   const [, setLocation] = useLocation();
   const { isLoaded, isSignedIn, isLoading, primary, parsed } = useActiveTrip();
+  const { entitlements, loaded: entLoaded } = useEntitlements();
   const [workingData, setWorkingData] = useState<TripFormData | null>(null);
 
   useEffect(() => {
@@ -28,6 +30,13 @@ export default function SaveTab() {
       setLocation("/sign-in?redirect=/save");
     }
   }, [isLoaded, isSignedIn, setLocation]);
+
+  // Free (non-grandfathered) users don't have access to the savings tracker.
+  useEffect(() => {
+    if (entLoaded && isSignedIn && !entitlements.hasFullAccess) {
+      setLocation("/");
+    }
+  }, [entLoaded, isSignedIn, entitlements.hasFullAccess, setLocation]);
 
   useEffect(() => {
     if (parsed) setWorkingData(parsed);
@@ -75,7 +84,7 @@ export default function SaveTab() {
           data={workingData}
           onUpdateData={setWorkingData}
           savedTripId={primary?.id ?? null}
-          sections={["savings-plan", "savings-tracker", "progress"]}
+          sections={["savings-tracker", "progress"]}
         />
       </div>
     </AppShell>

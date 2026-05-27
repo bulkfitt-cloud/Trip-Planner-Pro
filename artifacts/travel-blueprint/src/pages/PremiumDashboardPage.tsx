@@ -976,12 +976,12 @@ export default function PremiumDashboardPage() {
     }
   }, [isLoaded, isSignedIn, setLocation]);
 
-  // Free users shouldn't be here — send them to the planner.
+  // Free users (non-grandfathered) shouldn't be here — send them to the planner.
   useEffect(() => {
-    if (entLoaded && !entitlements.isPremium) {
+    if (entLoaded && !entitlements.hasFullAccess) {
       setLocation("/");
     }
-  }, [entLoaded, entitlements.isPremium, setLocation]);
+  }, [entLoaded, entitlements.hasFullAccess, setLocation]);
 
   const tripsQuery = useQuery({
     queryKey: ["saved-trips"],
@@ -1012,7 +1012,7 @@ export default function PremiumDashboardPage() {
   });
 
   const isReady =
-    isLoaded && entLoaded && !tripsQuery.isLoading && entitlements.isPremium;
+    isLoaded && entLoaded && !tripsQuery.isLoading && entitlements.hasFullAccess;
 
   if (!isReady) {
     return (

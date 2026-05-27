@@ -5,6 +5,7 @@ import { AppShell } from "@/components/AppShell";
 import { Dashboard } from "@/components/Dashboard";
 import { TabEmptyState } from "@/components/TabEmptyState";
 import { useActiveTrip } from "@/lib/useActiveTrip";
+import { useEntitlements } from "@/hooks/useEntitlements";
 import type { TripFormData } from "@/lib/schema";
 
 /**
@@ -20,6 +21,7 @@ import type { TripFormData } from "@/lib/schema";
 export default function PlanTab() {
   const [, setLocation] = useLocation();
   const { isLoaded, isSignedIn, isLoading, parsed } = useActiveTrip();
+  const { entitlements, loaded: entLoaded } = useEntitlements();
   const [workingData, setWorkingData] = useState<TripFormData | null>(null);
 
   useEffect(() => {
@@ -27,6 +29,13 @@ export default function PlanTab() {
       setLocation("/sign-in?redirect=/plan");
     }
   }, [isLoaded, isSignedIn, setLocation]);
+
+  // Free (non-grandfathered) users don't have access to the Plan tab.
+  useEffect(() => {
+    if (entLoaded && isSignedIn && !entitlements.hasFullAccess) {
+      setLocation("/");
+    }
+  }, [entLoaded, isSignedIn, entitlements.hasFullAccess, setLocation]);
 
   useEffect(() => {
     if (parsed) setWorkingData(parsed);
@@ -73,7 +82,7 @@ export default function PlanTab() {
         <Dashboard
           data={workingData}
           onUpdateData={setWorkingData}
-          sections={["budget", "cost-breakdown", "timeline"]}
+          sections={["budget", "cost-breakdown", "milestones"]}
         />
       </div>
     </AppShell>

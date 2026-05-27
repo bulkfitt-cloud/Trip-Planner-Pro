@@ -8,6 +8,8 @@ import {
 
 const DEFAULT_ENTITLEMENTS: Entitlements = {
   isPremium: false,
+  isGrandfathered: false,
+  hasFullAccess: false,
   freeExportUsed: false,
   freeExportUsedAt: null,
   exportsAllowed: true,

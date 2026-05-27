@@ -1,0 +1,264 @@
+I want to overhaul MyTravelPal to make the app feel more minimal, focused, premium, and goal-oriented.
+
+Right now the app feels too feature-heavy and overwhelming.
+
+The app should guide users toward ONE core goal:
+
+“Know how much money to save, when to save it, and stay on track for the trip.”
+
+Do NOT redesign the landing/home aesthetic yet.
+Focus on simplifying the product structure and user flow.
+
+--------------------------------------------------
+CORE APP STRUCTURE
+--------------------------------------------------
+
+Keep bottom navigation:
+- Home
+- Plan
+- Save
+- Trips
+- More
+
+--------------------------------------------------
+FREE USER EXPERIENCE
+--------------------------------------------------
+
+Free users should ONLY receive the basic travel savings calculator.
+
+Free users can:
+- enter destination
+- enter trip dates
+- estimate flight cost
+- calculate how much money they need to save for the flight
+- calculate monthly/weekly savings needed for the flight goal
+
+Free users should NOT get:
+- full trip planning
+- full milestone system
+- savings tracking
+- advanced planning tools
+- saved progress
+- PDF exports
+
+After calculation, show a simple clean result screen:
+
+- Destination
+- Estimated flight cost
+- Suggested date to have flight money saved
+- Monthly savings target
+- Weekly savings target
+
+Then show premium upgrade CTA:
+“Unlock your full trip savings plan”
+
+Premium unlocks:
+- flight + stay milestone
+- full trip funding milestone
+- savings tracker
+- saved trips
+- PDF export
+- premium planning tools
+
+--------------------------------------------------
+PREMIUM USER EXPERIENCE
+--------------------------------------------------
+
+Premium users get a milestone-based trip savings planner.
+
+The premium experience should focus around ONLY 2 major milestones.
+
+--------------------------------------------------
+MILESTONE 1 — FLIGHT + STAY FUND
+--------------------------------------------------
+
+This milestone tells the user:
+- how much they need to save first for:
+  - flights
+  - lodging/stay
+- the target deadline date
+- monthly savings target
+- weekly savings target
+- daily savings target
+
+Example:
+“Save $2,400 by August 23 to secure your flight and lodging.”
+
+Under this milestone, include small contextual checklist items:
+- Set flight alerts
+- Check passport expiration
+- Book flight
+- Book lodging
+
+--------------------------------------------------
+MILESTONE 2 — FULL TRIP FUND
+--------------------------------------------------
+
+This milestone tells the user:
+- remaining amount needed for:
+  - activities
+  - food
+  - transportation
+  - shopping/misc
+  - emergency buffer
+- final savings deadline
+- monthly savings target
+- weekly savings target
+- daily savings target
+
+Example:
+“Save your remaining $1,550 by October 23 for the rest of your trip expenses.”
+
+Under this milestone, include lightweight contextual checklist items:
+- Confirm reservations
+- Download airline apps
+- Download offline maps
+- Prepare travel documents
+- Start packing
+
+--------------------------------------------------
+HOME TAB
+--------------------------------------------------
+
+Leave Home mostly as-is.
+
+Home should remain:
+- simple
+- motivational
+- snapshot-based
+
+Keep:
+- greeting
+- active trip snapshot
+- progress card
+- upcoming milestone reminder
+- quick actions
+
+Do NOT overload Home with every feature.
+
+--------------------------------------------------
+PLAN TAB
+--------------------------------------------------
+
+Plan should now ONLY contain:
+
+1. Plan Overview
+2. Cost Breakdown
+3. Milestone Timeline
+
+Remove:
+- giant checklist sections
+- duplicate trip overview sections
+- unnecessary dashboard clutter
+- extra planning widgets
+
+Plan tab should answer:
+“What is my trip plan and what are my savings deadlines?”
+
+--------------------------------------------------
+SAVE TAB
+--------------------------------------------------
+
+Save tab should become ONLY about savings tracking.
+
+This tab should include:
+- savings progress
+- amount saved so far
+- amount left to save
+- milestone progress
+- monthly target
+- weekly target
+- daily target
+
+Users should immediately be prompted to:
+“Add your first savings amount”
+
+This is ONLY for tracking purposes.
+
+Very important:
+Do NOT imply real banking or real deposits.
+
+Use wording like:
+- Add savings amount
+- Track savings
+- Log savings progress
+
+Never say:
+- deposit money
+- transfer funds
+- banking
+
+The app is only tracking progress manually.
+
+--------------------------------------------------
+TRIPS TAB
+--------------------------------------------------
+
+Trips tab can stay mostly as-is.
+
+Keep:
+- saved trips
+- create new trip
+- open trip
+- duplicate trip
+- delete trip
+
+When a user opens a trip:
+- Home
+- Plan
+- Save
+
+should all update to that active trip automatically.
+
+--------------------------------------------------
+MORE TAB
+--------------------------------------------------
+
+More tab can stay.
+
+Keep:
+- export PDF
+- print/save
+- billing
+- settings
+- profile
+- sign out
+
+Move optional/non-core tools here:
+- group expense splitter
+- extra utilities
+
+--------------------------------------------------
+REMOVE / HIDE FROM MAIN EXPERIENCE
+--------------------------------------------------
+
+Remove or hide:
+- duplicate dashboard sections
+- overly detailed trackers
+- “Can I Afford This”
+- unnecessary widgets
+- giant checklist pages
+- duplicate progress areas
+- anything that distracts from the core savings journey
+
+The app should feel:
+- calm
+- clean
+- modern
+- premium
+- focused
+- easy to understand immediately
+
+--------------------------------------------------
+MOST IMPORTANT UX GOAL
+--------------------------------------------------
+
+At all times the user should instantly understand:
+
+1. How much do I need to save first?
+2. By what date?
+3. How much is left?
+4. What should I focus on next?
+
+The app should feel like:
+“A guided savings roadmap for your trip.”

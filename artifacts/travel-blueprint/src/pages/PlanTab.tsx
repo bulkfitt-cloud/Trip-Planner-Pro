@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { Loader2, Map } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
@@ -7,13 +7,15 @@ import { TabEmptyState } from "@/components/TabEmptyState";
 import { useActiveTrip } from "@/lib/useActiveTrip";
 import type { TripFormData } from "@/lib/schema";
 
-const Checklists = lazy(() =>
-  import("@/components/Checklists").then((m) => ({ default: m.Checklists })),
-);
-
 /**
- * PLAN tab — what's the plan and where is the money going?
- * Order: Hero → Budget → Cost Breakdown → Booking Timeline → Checklist.
+ * PLAN tab — the trip plan and the savings deadlines.
+ *
+ * Per the simplification spec, this tab answers a single question:
+ *   "What is my trip plan and what are my savings deadlines?"
+ *
+ * Sections: Plan Overview (Budget) → Cost Breakdown → Milestone Timeline.
+ * No hero (the Home tab already shows the active trip), no giant checklist
+ * (small contextual checklists belong under each milestone in the timeline).
  */
 export default function PlanTab() {
   const [, setLocation] = useLocation();
@@ -47,7 +49,7 @@ export default function PlanTab() {
           icon={Map}
           eyebrow="Plan"
           title="No trip yet."
-          body="Once you've calculated a trip, your budget, cost breakdown, booking timeline, and checklist will live here."
+          body="Once you've calculated a trip, your plan overview, cost breakdown, and savings milestones will live here."
         />
       </AppShell>
     );
@@ -64,25 +66,15 @@ export default function PlanTab() {
             Your trip plan
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Where the money's going, when to book, and what to pack.
+            Where the money's going and when each milestone is due.
           </p>
         </header>
 
         <Dashboard
           data={workingData}
           onUpdateData={setWorkingData}
-          sections={["hero", "budget", "cost-breakdown", "timeline"]}
+          sections={["budget", "cost-breakdown", "timeline"]}
         />
-
-        <Suspense
-          fallback={
-            <div className="flex justify-center py-8">
-              <Loader2 className="w-5 h-5 animate-spin text-primary" />
-            </div>
-          }
-        >
-          <Checklists key={workingData.tripType} trip={workingData} />
-        </Suspense>
       </div>
     </AppShell>
   );

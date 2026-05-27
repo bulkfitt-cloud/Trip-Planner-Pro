@@ -8,9 +8,15 @@ import { useActiveTrip } from "@/lib/useActiveTrip";
 import type { TripFormData } from "@/lib/schema";
 
 /**
- * SAVE tab — how am I paying for this and am I on track?
- * Order: Hero → Savings Plan → Live Savings Tracker → Trip Progress →
- * Already Paid → Can I Afford This.
+ * SAVE tab — manual savings tracking only.
+ *
+ * Per the simplification spec, this tab is ONLY about savings progress
+ * (monthly/weekly/daily targets + amount saved so far). It deliberately
+ * excludes the "Already Paid" expense tracker and the "Can I Afford This"
+ * widget — those belong elsewhere (or nowhere) per the overhaul brief.
+ *
+ * Important: this tracker is manual logging only. Never imply real banking,
+ * real deposits, or fund transfers.
  */
 export default function SaveTab() {
   const [, setLocation] = useLocation();
@@ -44,7 +50,7 @@ export default function SaveTab() {
           icon={PiggyBank}
           eyebrow="Save"
           title="Nothing to track yet."
-          body="Plan a trip first, then come back here to set up your savings plan, mark payments, and see if you're on pace."
+          body="Plan a trip first, then come back here to log your savings progress."
         />
       </AppShell>
     );
@@ -58,10 +64,10 @@ export default function SaveTab() {
             Save
           </p>
           <h1 className="font-serif font-bold text-2xl sm:text-3xl text-foreground">
-            Funding your trip
+            Track your savings
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Track savings, mark payments, and see if you're on pace.
+            Log how much you've set aside and see if you're on pace.
           </p>
         </header>
 
@@ -69,14 +75,7 @@ export default function SaveTab() {
           data={workingData}
           onUpdateData={setWorkingData}
           savedTripId={primary?.id ?? null}
-          sections={[
-            "hero",
-            "savings-plan",
-            "savings-tracker",
-            "progress",
-            "paid-tracker",
-            "afford",
-          ]}
+          sections={["savings-plan", "savings-tracker", "progress"]}
         />
       </div>
     </AppShell>

@@ -1,0 +1,121 @@
+Please add an optional “In-Trip Expense Tracker” feature to MyTravelPal.
+
+Goal:
+Users should be able to track spending during their trip so they know how much of their trip budget is left.
+
+This should be simple and minimal — not a full banking app.
+
+--------------------------------------------------
+WHERE IT LIVES
+--------------------------------------------------
+
+Add this inside the Save tab.
+
+The Save tab should change based on trip timing:
+
+Before trip:
+- savings tracker
+- savings milestones
+- amount left to save
+
+During trip:
+- in-trip expense tracker
+- amount spent
+- amount left to spend
+- daily spending pace
+
+--------------------------------------------------
+FEATURE BEHAVIOR
+--------------------------------------------------
+
+Add a toggle/button:
+“Enable Trip Expense Tracking”
+
+When enabled, users can add expenses manually.
+
+Expense form fields:
+- amount
+- category
+- optional note
+- date
+
+Categories:
+- Food
+- Transportation
+- Activities
+- Shopping
+- Miscellaneous
+
+--------------------------------------------------
+DASHBOARD DISPLAY
+--------------------------------------------------
+
+Show:
+- total trip spending budget
+- spent so far
+- remaining spending budget
+- daily safe spending amount
+- days left in trip
+
+Example:
+“You have $420 left for the remaining 5 days.”
+“Safe daily spend: $84/day.”
+
+--------------------------------------------------
+CATEGORY TRACKING
+--------------------------------------------------
+
+Show category progress:
+- Food spent vs food budget
+- Transportation spent vs transportation budget
+- Activities spent vs activities budget
+- Shopping/Misc spent vs shopping/misc budget
+
+Use simple progress bars.
+
+--------------------------------------------------
+IMPORTANT LANGUAGE
+--------------------------------------------------
+
+This is manual tracking only.
+
+Do NOT use banking language.
+Do NOT say:
+- deposit
+- bank transfer
+- connect account
+
+Use:
+- add expense
+- log spending
+- track trip spending
+
+--------------------------------------------------
+USER EXPERIENCE
+--------------------------------------------------
+
+Keep it optional.
+Do not force users to use it.
+
+If trip has not started yet, show a preview card:
+“During your trip, you’ll be able to track spending here.”
+
+If trip is currently active, show:
+“Trip Mode is active.”
+
+If trip is completed, show:
+“Trip spending summary.”
+
+--------------------------------------------------
+DO NOT BREAK
+--------------------------------------------------
+
+Preserve:
+- savings tracker
+- milestone calculations
+- saved trips
+- premium logic
+- PDF export
+- existing app navigation
+
+Keep the design minimal, mobile-first, and premium.

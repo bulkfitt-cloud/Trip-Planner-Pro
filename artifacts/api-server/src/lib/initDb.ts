@@ -144,4 +144,27 @@ export async function initDb(): Promise<void> {
     `CREATE INDEX IF NOT EXISTS trip_split_expenses_trip_idx ON trip_split_expenses (trip_id, created_at DESC);`,
   );
   logger.info("initDb: trip_split tables ready");
+
+  // --- In-Trip Expense Tracker (premium feature) ---
+  // Per-trip toggle so users opt-in to the tracker explicitly. Off by default.
+  await pool.query(
+    `ALTER TABLE saved_trips ADD COLUMN IF NOT EXISTS expense_tracking_enabled BOOLEAN NOT NULL DEFAULT FALSE;`,
+  );
+  // Manually-logged expenses incurred during the trip.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS trip_expenses (
+      id TEXT PRIMARY KEY,
+      trip_id TEXT NOT NULL REFERENCES saved_trips(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL,
+      amount NUMERIC(12,2) NOT NULL,
+      category TEXT NOT NULL,
+      note TEXT,
+      spent_on DATE NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+  await pool.query(
+    `CREATE INDEX IF NOT EXISTS trip_expenses_trip_idx ON trip_expenses (trip_id, spent_on DESC, created_at DESC);`,
+  );
+  logger.info("initDb: trip_expenses table ready");
 }

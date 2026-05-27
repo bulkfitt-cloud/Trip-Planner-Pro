@@ -257,6 +257,72 @@ export async function recordSavingsEntry(
   );
 }
 
+// --- In-Trip Expense Tracker ---
+
+export type TripExpenseCategory =
+  | "food"
+  | "transportation"
+  | "activities"
+  | "shopping"
+  | "miscellaneous";
+
+export type TripExpense = {
+  id: string;
+  amount: number;
+  category: TripExpenseCategory;
+  note: string | null;
+  spentOn: string; // YYYY-MM-DD
+  createdAt: string;
+};
+
+export type TripExpensesState = {
+  enabled: boolean;
+  expenses: TripExpense[];
+};
+
+export async function fetchTripExpenses(
+  tripId: string,
+): Promise<TripExpensesState> {
+  return apiFetch<TripExpensesState>(
+    `/api/saved-trips/${encodeURIComponent(tripId)}/expenses`,
+  );
+}
+
+export async function setTripExpenseTracking(
+  tripId: string,
+  enabled: boolean,
+): Promise<TripExpensesState> {
+  return apiFetch<TripExpensesState>(
+    `/api/saved-trips/${encodeURIComponent(tripId)}/expenses/settings`,
+    { method: "PATCH", body: JSON.stringify({ enabled }) },
+  );
+}
+
+export async function logTripExpense(
+  tripId: string,
+  input: {
+    amount: number;
+    category: TripExpenseCategory;
+    note?: string;
+    spentOn?: string;
+  },
+): Promise<TripExpensesState> {
+  return apiFetch<TripExpensesState>(
+    `/api/saved-trips/${encodeURIComponent(tripId)}/expenses`,
+    { method: "POST", body: JSON.stringify(input) },
+  );
+}
+
+export async function deleteTripExpense(
+  tripId: string,
+  expenseId: string,
+): Promise<TripExpensesState> {
+  return apiFetch<TripExpensesState>(
+    `/api/saved-trips/${encodeURIComponent(tripId)}/expenses/${encodeURIComponent(expenseId)}`,
+    { method: "DELETE" },
+  );
+}
+
 export type BillingPlan = "monthly" | "lifetime";
 
 export type Entitlements = {

@@ -4,6 +4,7 @@ import tripsRouter from "./trips";
 import savedTripsRouter from "./savedTrips";
 import tripSavingsRouter from "./tripSavings";
 import tripSplitRouter from "./tripSplit";
+import tripExpensesRouter from "./tripExpenses";
 import entitlementsRouter from "./entitlements";
 import adminRouter from "./admin";
 
@@ -14,6 +15,7 @@ router.use(tripsRouter);
 router.use(savedTripsRouter);
 router.use(tripSavingsRouter);
 router.use(tripSplitRouter);
+router.use(tripExpensesRouter);
 router.use(entitlementsRouter);
 router.use(adminRouter);
 

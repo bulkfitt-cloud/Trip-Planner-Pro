@@ -39,6 +39,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { MilestoneTimeline } from "@/components/MilestoneTimeline";
+import { InTripExpenseTracker } from "@/components/InTripExpenseTracker";
 
 export type DashboardSectionKey =
   | "header-bar"
@@ -54,6 +55,7 @@ export type DashboardSectionKey =
   | "cost-breakdown"
   | "timeline"
   | "milestones"
+  | "in-trip-tracker"
   | "premium-locked"
   | "summary";
 
@@ -685,6 +687,13 @@ export function Dashboard({ data, onUpdateData, savedTripId = null, sections }: 
     "cost-breakdown": costBreakdownNode,
     "timeline": timelineNode,
     "milestones": <MilestoneTimeline data={data} />,
+    "in-trip-tracker": (
+      <InTripExpenseTracker
+        data={data}
+        tripId={savedTripId}
+        hasFullAccess={entitlements.hasFullAccess}
+      />
+    ),
     "premium-locked": premiumLockedNode,
     "summary": summaryNode,
   };

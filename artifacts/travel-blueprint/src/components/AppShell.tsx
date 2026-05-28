@@ -4,8 +4,6 @@ import {
   Home as HomeIcon,
   Map,
   PiggyBank,
-  Compass,
-  MoreHorizontal,
   type LucideIcon,
 } from "lucide-react";
 import { BrandIcon } from "@/components/Logo";
@@ -19,10 +17,10 @@ type TabDef = {
 
 const TABS: TabDef[] = [
   {
-    href: "/home",
+    href: "/",
     label: "Home",
     icon: HomeIcon,
-    matches: (p) => p === "/home" || p === "/" || p === "/dashboard",
+    matches: (p) => p === "/" || p === "",
   },
   {
     href: "/plan",
@@ -35,18 +33,6 @@ const TABS: TabDef[] = [
     label: "Save",
     icon: PiggyBank,
     matches: (p) => p.startsWith("/save"),
-  },
-  {
-    href: "/trips",
-    label: "Trips",
-    icon: Compass,
-    matches: (p) => p.startsWith("/trips") || p.startsWith("/my-trips"),
-  },
-  {
-    href: "/more",
-    label: "More",
-    icon: MoreHorizontal,
-    matches: (p) => p.startsWith("/more"),
   },
 ];
 
@@ -68,7 +54,7 @@ function DesktopSidebar({ location }: { location: string }) {
       className="hidden sm:flex fixed inset-y-0 left-0 w-60 bg-card border-r border-border flex-col px-4 py-6 z-40"
     >
       <Link
-        href="/home"
+        href="/"
         className="flex items-center gap-2 px-2 mb-8 group"
         aria-label="MyTravelPal home"
       >
@@ -114,7 +100,7 @@ function MobileBottomNav({ location }: { location: string }) {
       aria-label="Primary navigation"
       className="sm:hidden fixed bottom-0 inset-x-0 z-50 bg-card border-t border-border pb-[env(safe-area-inset-bottom,0)] print:hidden"
     >
-      <ul className="grid grid-cols-5">
+      <ul className="grid grid-cols-3">
         {TABS.map((tab) => {
           const Icon = tab.icon;
           const active = tab.matches(location);

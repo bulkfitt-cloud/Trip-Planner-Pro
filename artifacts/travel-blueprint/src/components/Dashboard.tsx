@@ -1,21 +1,13 @@
 import { useState, type ReactNode } from "react";
 import { TripFormData } from "@/lib/schema";
-import { calculateTripFinances, RealityCheck } from "@/lib/calculations";
-import { TripSummary } from "./TripSummary";
-import { ExportPDFButton } from "./ExportPDFButton";
-import { PremiumLockedFeatures } from "./PremiumLockedFeatures";
+import { calculateTripFinances } from "@/lib/calculations";
 import { SavingsTracker } from "./SavingsTracker";
-import { PaidExpensesTracker } from "./PaidExpensesTracker";
-import { SplitPlanner } from "./SplitPlanner";
 import { useEntitlements } from "@/hooks/useEntitlements";
 import { useCostView, perTraveler } from "@/lib/costView";
-import { CostViewToggle } from "./CostViewToggle";
 import { Section } from "./Section";
-import { SectionNav } from "./SectionNav";
 import { format, isPast } from "date-fns";
 import { motion } from "framer-motion";
 import {
-  Download,
   CalendarDays,
   MapPin,
   Users,
@@ -24,10 +16,8 @@ import {
   Clock,
   PiggyBank,
   Target,
-  AlertTriangle,
   TrendingUp,
   Plane,
-  Hotel,
   ListChecks,
   CreditCard,
   Eye,
@@ -35,45 +25,26 @@ import {
   ChevronUp,
 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
-import { MilestoneTimeline } from "@/components/MilestoneTimeline";
-import { InTripExpenseTracker } from "@/components/InTripExpenseTracker";
 
 export type DashboardSectionKey =
-  | "header-bar"
   | "hero"
-  | "section-nav"
   | "budget"
   | "progress"
-  | "paid-tracker"
   | "savings-plan"
   | "savings-tracker"
-  | "split-planner"
-  | "afford"
   | "cost-breakdown"
-  | "timeline"
-  | "milestones"
-  | "in-trip-tracker"
-  | "premium-locked"
-  | "summary";
+  | "timeline";
 
 const DEFAULT_DASHBOARD_SECTIONS: DashboardSectionKey[] = [
-  "header-bar",
   "hero",
-  "section-nav",
   "budget",
   "progress",
-  "paid-tracker",
   "savings-plan",
   "savings-tracker",
-  "split-planner",
-  "afford",
   "cost-breakdown",
   "timeline",
-  "premium-locked",
-  "summary",
 ];
 
 interface DashboardProps {
@@ -111,47 +82,6 @@ const container = {
   show: { opacity: 1, transition: { staggerChildren: 0.08 } },
 };
 
-const realityMeta: Record<
-  RealityCheck,
-  { label: string; color: string; bg: string; border: string; icon: typeof CheckCircle; description: (m: number) => string }
-> = {
-  funded: {
-    label: "Fully Funded",
-    color: "text-emerald-700",
-    bg: "bg-emerald-50",
-    border: "border-emerald-200",
-    icon: CheckCircle,
-    description: () => "You have already saved enough for this trip. You're good to go.",
-  },
-  affordable: {
-    label: "Affordable",
-    color: "text-emerald-700",
-    bg: "bg-emerald-50",
-    border: "border-emerald-200",
-    icon: TrendingUp,
-    description: (m) =>
-      `At ${fmt(m)}/month, this trip fits comfortably within a typical savings plan. Keep it up and you'll be departure-ready ahead of schedule.`,
-  },
-  stretch: {
-    label: "Stretch Budget",
-    color: "text-amber-700",
-    bg: "bg-amber-50",
-    border: "border-amber-200",
-    icon: AlertTriangle,
-    description: (m) =>
-      `Saving ${fmt(m)}/month is doable but will require consistent effort. Consider trimming a cost category or extending your timeline.`,
-  },
-  high_pressure: {
-    label: "High Pressure",
-    color: "text-red-700",
-    bg: "bg-red-50",
-    border: "border-red-200",
-    icon: AlertTriangle,
-    description: (m) =>
-      `Reaching ${fmt(m)}/month in savings is a significant commitment. You may want to push the trip date back, reduce costs, or start with a larger lump-sum contribution.`,
-  },
-};
-
 const timelineMilestoneIcon: Record<string, typeof Plane> = {
   track: Eye,
   book: Plane,
@@ -159,7 +89,8 @@ const timelineMilestoneIcon: Record<string, typeof Plane> = {
   review: CreditCard,
 };
 
-export function Dashboard({ data, onUpdateData, savedTripId = null, sections }: DashboardProps) {
+export function Dashboard({ data, onUpdateData: _onUpdateData, savedTripId = null, sections }: DashboardProps) {
+  void _onUpdateData;
   const stats = calculateTripFinances(data);
   const { entitlements } = useEntitlements();
   const { mode: costMode } = useCostView();
@@ -181,32 +112,6 @@ export function Dashboard({ data, onUpdateData, savedTripId = null, sections }: 
   const paidPct = stats.totalCost > 0
     ? Math.min(100, (stats.totalPaid / stats.totalCost) * 100)
     : 0;
-  const rc = realityMeta[stats.realityCheck];
-  const RcIcon = rc.icon;
-
-  const handlePrint = () => window.print();
-
-
-  const headerBarNode: ReactNode = (
-    <div className="flex justify-between items-center gap-3 print:hidden flex-wrap">
-      <h2 className="text-xl font-serif font-bold text-foreground">Your Travel Plan</h2>
-      <div className="flex items-center gap-2 flex-wrap">
-        <CostViewToggle travelers={data.travelers} />
-        <Button
-          onClick={handlePrint}
-          variant="outline"
-          size="sm"
-          className="gap-2"
-          data-testid="button-print"
-        >
-          <Download className="w-4 h-4" /> Print
-        </Button>
-        <span id="section-export" className="contents">
-          <ExportPDFButton data={data} />
-        </span>
-      </div>
-    </div>
-  );
 
   const heroNode: ReactNode = (
     <motion.div
@@ -237,8 +142,6 @@ export function Dashboard({ data, onUpdateData, savedTripId = null, sections }: 
         </div>
     </motion.div>
   );
-
-  const sectionNavNode: ReactNode = <SectionNav />;
 
   const budgetNode: ReactNode = (
     <Section id="budget" title="Budget Overview" icon={Target} defaultOpen>
@@ -404,20 +307,10 @@ export function Dashboard({ data, onUpdateData, savedTripId = null, sections }: 
 
           {stats.totalPaid === 0 && (
             <p className="text-xs text-muted-foreground text-center mt-3 italic">
-              {entitlements.isPremium
-                ? 'Use the "Already Paid" tracker below to mark bookings and deposits.'
-                : 'Open the form and expand "Payments Made" to track what you\'ve already paid.'}
+              Open the form on the Home tab and expand "Payments Made" to log what you've already paid.
             </p>
           )}
     </Section>
-  );
-
-  const paidTrackerNode: ReactNode = (
-    <PaidExpensesTracker
-      data={data}
-      isPremium={entitlements.isPremium}
-      onUpdateData={onUpdateData}
-    />
   );
 
   const savingsPlanNode: ReactNode = (
@@ -504,98 +397,6 @@ export function Dashboard({ data, onUpdateData, savedTripId = null, sections }: 
     />
   );
 
-  const splitPlannerNode: ReactNode = (
-    <SplitPlanner
-      tripId={savedTripId}
-      isPremium={entitlements.hasFullAccess}
-    />
-  );
-
-  const affordNode: ReactNode = (
-    <motion.div
-      variants={cardVariants}
-      initial="hidden"
-      animate="show"
-      className={`rounded-2xl p-5 border ${rc.bg} ${rc.border}`}
-    >
-          <div className="flex items-start gap-3">
-            <RcIcon className={`w-6 h-6 shrink-0 mt-0.5 ${rc.color}`} />
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 mb-1">
-                <h3 className={`text-sm font-semibold ${rc.color}`}>Can I Afford This?</h3>
-                <span className={`text-xs font-medium px-2 py-0.5 rounded-full border ${rc.bg} ${rc.border} ${rc.color}`}>
-                  {rc.label}
-                </span>
-              </div>
-
-              {stats.incomePercent !== null ? (
-                <div className="space-y-3">
-                  <p className={`text-sm ${rc.color} opacity-90 leading-relaxed`}>
-                    {stats.realityCheck === "affordable" &&
-                      `Saving ${fmt(per(stats.monthlySavings))}/month is only ${stats.incomePercent.toFixed(1)}% of your income — well within reach without disrupting your regular budget.`}
-                    {stats.realityCheck === "stretch" &&
-                      `Saving ${fmt(per(stats.monthlySavings))}/month is ${stats.incomePercent.toFixed(1)}% of your income. Achievable with consistent effort, but you'll need to trim other spending categories.`}
-                    {stats.realityCheck === "high_pressure" &&
-                      `Saving ${fmt(per(stats.monthlySavings))}/month is ${stats.incomePercent.toFixed(1)}% of your income — a significant share of your take-home pay. Consider a longer timeline or lower-cost adjustments.`}
-                    {stats.realityCheck === "funded" &&
-                      `You've already saved enough. This trip costs ${stats.incomePercent.toFixed(1)}% of one month's income to fund.`}
-                  </p>
-
-                  {/* Income percentage bar */}
-                  <div>
-                    <div className="flex justify-between text-xs mb-1.5">
-                      <span className={`font-medium ${rc.color} tabular-nums`}>
-                        {fmt(per(stats.monthlySavings))}/month needed
-                      </span>
-                      <span className={`font-semibold ${rc.color}`}>
-                        {stats.incomePercent.toFixed(1)}% of income
-                        {showShare && (
-                          <span className="ml-1 opacity-70 font-normal">
-                            (group)
-                          </span>
-                        )}
-                      </span>
-                    </div>
-                    <div className="relative h-2.5 rounded-full bg-black/10 overflow-hidden">
-                      <div
-                        className={`h-full rounded-full transition-all duration-500 ${
-                          stats.realityCheck === "funded" || stats.realityCheck === "affordable"
-                            ? "bg-emerald-500"
-                            : stats.realityCheck === "stretch"
-                            ? "bg-amber-500"
-                            : "bg-red-500"
-                        }`}
-                        style={{ width: `${Math.min(100, stats.incomePercent)}%` }}
-                      />
-                      {/* threshold markers */}
-                      <div className="absolute inset-y-0 left-[10%] w-px bg-black/20" />
-                      <div className="absolute inset-y-0 left-[25%] w-px bg-black/20" />
-                    </div>
-                    <div className="flex text-xs mt-1 text-muted-foreground">
-                      <span className="w-[10%]">0</span>
-                      <span className="w-[15%] text-center text-emerald-700 font-medium">10%</span>
-                      <span className="w-[15%] text-center text-amber-700 font-medium">25%</span>
-                      <span className="ml-auto">50%+</span>
-                    </div>
-                  </div>
-
-                  <p className={`text-xs ${rc.color} opacity-70`}>
-                    Under 10% = Affordable &nbsp;·&nbsp; 10–25% = Stretch &nbsp;·&nbsp; Over 25% = High Pressure
-                  </p>
-                </div>
-              ) : (
-                <p className={`text-sm ${rc.color} opacity-90 leading-relaxed`}>
-                  {rc.description(per(stats.monthlySavings))}
-                  <span className="block mt-1.5 opacity-70 text-xs">
-                    Add your monthly income above for a more personalised score.
-                  </span>
-                </p>
-              )}
-            </div>
-          </div>
-    </motion.div>
-  );
-
   const costBreakdownNode: ReactNode = (
     <Section id="cost-breakdown" title="Cost Breakdown" icon={Wallet}>
           <CostBreakdownBody
@@ -667,35 +468,16 @@ export function Dashboard({ data, onUpdateData, savedTripId = null, sections }: 
     </Section>
   );
 
-  const premiumLockedNode: ReactNode = (
-    <PremiumLockedFeatures isPremium={entitlements.isPremium} />
-  );
-
-  const summaryNode: ReactNode = <TripSummary data={data} />;
+  void savedTripId;
 
   const sectionNodes: Record<DashboardSectionKey, ReactNode> = {
-    "header-bar": headerBarNode,
     "hero": heroNode,
-    "section-nav": sectionNavNode,
     "budget": budgetNode,
     "progress": progressNode,
-    "paid-tracker": paidTrackerNode,
     "savings-plan": savingsPlanNode,
     "savings-tracker": savingsTrackerNode,
-    "split-planner": splitPlannerNode,
-    "afford": affordNode,
     "cost-breakdown": costBreakdownNode,
     "timeline": timelineNode,
-    "milestones": <MilestoneTimeline data={data} />,
-    "in-trip-tracker": (
-      <InTripExpenseTracker
-        data={data}
-        tripId={savedTripId}
-        hasFullAccess={entitlements.hasFullAccess}
-      />
-    ),
-    "premium-locked": premiumLockedNode,
-    "summary": summaryNode,
   };
 
   const order = sections ?? DEFAULT_DASHBOARD_SECTIONS;

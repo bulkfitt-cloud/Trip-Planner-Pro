@@ -1,45 +1,72 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
-import { Loader2, Map } from "lucide-react";
+import { Loader2, Map, Bookmark, BookmarkCheck } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AppShell } from "@/components/AppShell";
 import { Dashboard } from "@/components/Dashboard";
 import { TabEmptyState } from "@/components/TabEmptyState";
+import { Checklists } from "@/components/Checklists";
+import { ExportPDFButton } from "@/components/ExportPDFButton";
+import { Button } from "@/components/ui/button";
 import { useActiveTrip } from "@/lib/useActiveTrip";
-import { useEntitlements } from "@/hooks/useEntitlements";
+import { useToast } from "@/hooks/use-toast";
+import { useUpgradeModal } from "@/lib/upgradeModal";
+import { createSavedTrip, updateSavedTrip } from "@/lib/api";
+import { saveLocalDraft } from "@/lib/localDraft";
 import type { TripFormData } from "@/lib/schema";
 
 /**
- * PLAN tab — the trip plan and the savings deadlines.
- *
- * Per the simplification spec, this tab answers a single question:
- *   "What is my trip plan and what are my savings deadlines?"
- *
- * Sections: Plan Overview (Budget) → Cost Breakdown → Milestone Timeline.
- * No hero (the Home tab already shows the active trip), no giant checklist
- * (small contextual checklists belong under each milestone in the timeline).
+ * PLAN — Trip Overview, Budget, Cost Breakdown, Booking Timeline, and a
+ * simple checklist. Available to all users (signed-out included) so the
+ * calculator is genuinely useful without an account.
  */
 export default function PlanTab() {
   const [, setLocation] = useLocation();
-  const { isLoaded, isSignedIn, isLoading, parsed } = useActiveTrip();
-  const { entitlements, loaded: entLoaded } = useEntitlements();
+  const { isLoaded, isLoading, primary, parsed, isSignedIn } = useActiveTrip();
   const [workingData, setWorkingData] = useState<TripFormData | null>(null);
-
-  useEffect(() => {
-    if (isLoaded && !isSignedIn) {
-      setLocation("/sign-in?redirect=/plan");
-    }
-  }, [isLoaded, isSignedIn, setLocation]);
-
-  // Free (non-grandfathered) users don't have access to the Plan tab.
-  useEffect(() => {
-    if (entLoaded && isSignedIn && !entitlements.hasFullAccess) {
-      setLocation("/");
-    }
-  }, [entLoaded, isSignedIn, entitlements.hasFullAccess, setLocation]);
+  const { toast } = useToast();
+  const { open: openUpgrade } = useUpgradeModal();
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     if (parsed) setWorkingData(parsed);
   }, [parsed]);
+
+  const saveTripMutation = useMutation({
+    mutationFn: async (data: TripFormData) => {
+      if (primary?.id) {
+        await updateSavedTrip(primary.id, data, primary.title ?? undefined);
+        return { id: primary.id, created: false };
+      }
+      const r = await createSavedTrip(data);
+      return { id: r.id, created: true };
+    },
+    onSuccess: (r) => {
+      void queryClient.invalidateQueries({ queryKey: ["saved-trips"] });
+      toast({
+        title: r.created ? "Trip saved" : "Trip updated",
+        description: r.created
+          ? "Your trip is now saved to your account."
+          : "Your changes were saved.",
+      });
+    },
+    onError: (err: Error & { status?: number }) => {
+      if (err.status === 403) {
+        openUpgrade("save_limit");
+        return;
+      }
+      toast({
+        title: "Could not save trip",
+        description: err.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  function handleUpdateData(data: TripFormData) {
+    setWorkingData(data);
+    saveLocalDraft(data);
+  }
 
   if (!isLoaded || isLoading) {
     return (
@@ -58,7 +85,9 @@ export default function PlanTab() {
           icon={Map}
           eyebrow="Plan"
           title="No trip yet."
-          body="Once you've calculated a trip, your plan overview, cost breakdown, and savings milestones will live here."
+          body="Use the calculator on the Home tab to plan your first trip."
+          ctaLabel="Open calculator"
+          onCta={() => setLocation("/")}
         />
       </AppShell>
     );
@@ -67,24 +96,52 @@ export default function PlanTab() {
   return (
     <AppShell>
       <div className="max-w-3xl mx-auto px-2 sm:px-0 py-4 sm:py-6 space-y-4">
-        <header className="px-1">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground mb-1">
-            Plan
-          </p>
-          <h1 className="font-serif font-bold text-2xl sm:text-3xl text-foreground">
-            Your trip plan
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Where the money's going and when each milestone is due.
-          </p>
+        <header className="px-1 flex items-start justify-between gap-3 flex-wrap">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground mb-1 flex items-center gap-1.5">
+              <Map className="w-3 h-3" />
+              Plan
+            </p>
+            <h1 className="font-serif font-bold text-2xl sm:text-3xl text-foreground">
+              Your trip plan
+            </h1>
+            <p className="text-sm text-muted-foreground mt-1">
+              Overview, budget, costs, and timeline — all in one place.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <ExportPDFButton data={workingData} />
+            {isSignedIn && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => saveTripMutation.mutate(workingData)}
+                disabled={saveTripMutation.isPending}
+                className="gap-1.5"
+              >
+                {saveTripMutation.isPending ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : primary?.id ? (
+                  <BookmarkCheck className="w-3.5 h-3.5" />
+                ) : (
+                  <Bookmark className="w-3.5 h-3.5" />
+                )}
+                {primary?.id ? "Update saved trip" : "Save trip"}
+              </Button>
+            )}
+          </div>
         </header>
 
         <Dashboard
           data={workingData}
-          onUpdateData={setWorkingData}
-          sections={["budget", "cost-breakdown", "milestones"]}
+          onUpdateData={handleUpdateData}
+          savedTripId={primary?.id ?? null}
+          sections={["hero", "budget", "cost-breakdown", "timeline"]}
         />
+
+        <Checklists key={workingData.tripType} trip={workingData} />
       </div>
     </AppShell>
   );
 }
+

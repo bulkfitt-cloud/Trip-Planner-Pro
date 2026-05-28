@@ -718,23 +718,7 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
           </div>
         </div>
 
-        {/* Payments Made — hidden for premium users (they use the
-            "Already Paid" tracker on the dashboard instead). */}
-        {isPremium ? (
-          <div className="rounded-xl border border-dashed border-border bg-muted/30 p-3 text-xs text-muted-foreground flex items-start gap-2">
-            <CreditCard className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-            <p>
-              <span className="font-semibold text-foreground">
-                Payments Made
-              </span>{" "}
-              has moved — mark flights, deposits and tickets as paid in the{" "}
-              <span className="font-medium text-foreground">
-                Already Paid
-              </span>{" "}
-              tracker on your dashboard.
-            </p>
-          </div>
-        ) : (
+        {/* Payments Made — available to all users (no premium gate). */}
         <div className="space-y-3">
           <button
             type="button"
@@ -823,7 +807,6 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
             </div>
           )}
         </div>
-        )}
 
         <Button
           type="submit"

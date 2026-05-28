@@ -15,11 +15,8 @@ import { SectionsProvider } from "@/lib/sections";
 const SignInPage = lazy(() => import("@/pages/SignInPage"));
 const SignUpPage = lazy(() => import("@/pages/SignUpPage"));
 const AdminPage = lazy(() => import("@/pages/AdminPage"));
-const HomeTab = lazy(() => import("@/pages/HomeTab"));
 const PlanTab = lazy(() => import("@/pages/PlanTab"));
 const SaveTab = lazy(() => import("@/pages/SaveTab"));
-const TripsTab = lazy(() => import("@/pages/TripsTab"));
-const MoreTab = lazy(() => import("@/pages/MoreTab"));
 const BillingPage = lazy(() => import("@/pages/BillingPage"));
 const UpgradeSuccessPage = lazy(() => import("@/pages/UpgradeSuccessPage"));
 
@@ -57,32 +54,28 @@ function App() {
           <DeferredAuthProvider>
             <UpgradeModalProvider>
               <CostViewProvider>
-              <SectionsProvider>
-              <Suspense fallback={<AuthPageFallback />}>
-                <Switch>
-                  <Route path="/" component={Home} />
-                  <Route path="/sign-in/*?" component={GuardedSignInPage} />
-                  <Route path="/sign-up/*?" component={GuardedSignUpPage} />
-                  <Route path="/admin" component={AdminPage} />
-                  <Route path="/home" component={HomeTab} />
-                  <Route path="/plan" component={PlanTab} />
-                  <Route path="/save" component={SaveTab} />
-                  <Route path="/trips" component={TripsTab} />
-                  <Route path="/more" component={MoreTab} />
-                  {/* Back-compat aliases for old URLs/bookmarks. */}
-                  <Route path="/dashboard">
-                    <Redirect to="/home" />
-                  </Route>
-                  <Route path="/my-trips">
-                    <Redirect to="/trips" />
-                  </Route>
-                  <Route path="/billing" component={BillingPage} />
-                  <Route path="/upgrade-success" component={UpgradeSuccessPage} />
-                  <Route component={NotFound} />
-                </Switch>
-              </Suspense>
-              <Toaster />
-              </SectionsProvider>
+                <SectionsProvider>
+                  <Suspense fallback={<AuthPageFallback />}>
+                    <Switch>
+                      <Route path="/" component={Home} />
+                      <Route path="/plan" component={PlanTab} />
+                      <Route path="/save" component={SaveTab} />
+                      <Route path="/sign-in/*?" component={GuardedSignInPage} />
+                      <Route path="/sign-up/*?" component={GuardedSignUpPage} />
+                      <Route path="/admin" component={AdminPage} />
+                      <Route path="/billing" component={BillingPage} />
+                      <Route path="/upgrade-success" component={UpgradeSuccessPage} />
+                      {/* Back-compat: old tab URLs collapse to the simplified routes. */}
+                      <Route path="/home"><Redirect to="/" /></Route>
+                      <Route path="/dashboard"><Redirect to="/" /></Route>
+                      <Route path="/trips"><Redirect to="/" /></Route>
+                      <Route path="/my-trips"><Redirect to="/" /></Route>
+                      <Route path="/more"><Redirect to="/" /></Route>
+                      <Route component={NotFound} />
+                    </Switch>
+                  </Suspense>
+                  <Toaster />
+                </SectionsProvider>
               </CostViewProvider>
             </UpgradeModalProvider>
           </DeferredAuthProvider>

@@ -82,23 +82,19 @@ type Props = {
 
 export function SavingsTracker({
   tripId,
-  isPremium,
+  isPremium: _isPremium,
   totalCost,
   travelers,
   startDate,
   largestCategoryName,
 }: Props) {
-  const { open: openUpgrade } = useUpgradeModal();
-
-  // 1) Not premium → upsell card
-  if (!isPremium) {
-    return <UpsellCard onUpgrade={() => openUpgrade("generic")} />;
-  }
-  // 2) Premium but no saved trip → "save to enable"
+  void _isPremium;
+  // The Live Savings Tracker is available to everyone now. The only
+  // prerequisite is a saved trip, because entries need to be persisted
+  // server-side so they're durable across devices and clears.
   if (!tripId) {
     return <SaveFirstCard />;
   }
-  // 3) Premium + saved trip → live tracker
   return (
     <TrackerInner
       tripId={tripId}
@@ -1007,59 +1003,6 @@ function HistoryList({ entries }: { entries: SavingsState["entries"] }) {
   );
 }
 
-function UpsellCard({ onUpgrade }: { onUpgrade: () => void }) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="relative overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/5 via-card to-primary/10 p-5 print:hidden"
-      data-testid="card-savings-upsell"
-    >
-      <div className="flex items-start gap-3 mb-3">
-        <div className="w-10 h-10 rounded-xl bg-primary/15 flex items-center justify-center shrink-0">
-          <TrendingUp className="w-5 h-5 text-primary" />
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-widest text-primary mb-0.5 flex items-center gap-1">
-            <Lock className="w-3 h-3" />
-            Premium
-          </p>
-          <h3 className="text-base font-serif font-bold text-foreground">
-            Live Savings Tracker
-          </h3>
-          <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
-            Watch your progress bar fill in real time. Get pacing insights, a
-            monthly target, and personalized nudges so you never fall behind.
-          </p>
-        </div>
-      </div>
-      {/* Faux preview */}
-      <div className="rounded-xl border border-border bg-background/70 p-3 mb-3 opacity-90">
-        <div className="flex items-baseline justify-between mb-1.5">
-          <span className="text-xl font-bold text-foreground">62%</span>
-          <span className="text-[10px] uppercase tracking-wider font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-full">
-            On pace
-          </span>
-        </div>
-        <div className="h-2 rounded-full bg-muted overflow-hidden mb-2">
-          <div className="h-full w-[62%] bg-gradient-to-r from-primary to-primary/70 rounded-full" />
-        </div>
-        <p className="text-[10px] text-muted-foreground">
-          “Saving an extra $120/month keeps you on pace.”
-        </p>
-      </div>
-      <Button
-        onClick={onUpgrade}
-        className="w-full h-10 gap-1.5 rounded-xl"
-        data-testid="button-upgrade-savings"
-      >
-        <Sparkles className="w-4 h-4" />
-        Unlock with Premium
-      </Button>
-    </motion.div>
-  );
-}
-
 function SaveFirstCard() {
   return (
     <SectionShell>
@@ -1075,10 +1018,9 @@ function SaveFirstCard() {
             Save this trip to enable live tracking
           </h3>
           <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-            Once you save this trip to{" "}
-            <span className="font-medium text-foreground">My Trips</span>, your
-            progress, pacing insights, and monthly target will update live
-            here.
+            Sign in and save this trip from the Plan tab to log savings
+            entries, track your pacing, and update your monthly target
+            live here.
           </p>
         </div>
       </div>

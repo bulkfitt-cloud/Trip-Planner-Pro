@@ -6,7 +6,7 @@ import {
 } from "@/lib/api";
 import { useAuthState } from "@/lib/auth";
 import { tripFormSchema, type TripFormData } from "@/lib/schema";
-import { getActiveTripId } from "@/lib/activeTrip";
+import { loadLocalDraft } from "@/lib/localDraft";
 
 function tryDeserialize(raw: Record<string, unknown>): TripFormData | null {
   try {
@@ -20,11 +20,17 @@ function tryDeserialize(raw: Record<string, unknown>): TripFormData | null {
 }
 
 /**
- * Loads the user's primary saved trip (most-recently-updated) and
- * returns the parsed TripFormData ready for use by Dashboard / Checklists.
+ * Returns the user's currently active trip for the Plan and Save tabs.
  *
- * Used by PlanTab and SaveTab so that the same active trip drives both
- * tabs.
+ * Resolution order (newest wins):
+ *   1. Local draft (from the Home calculator) if present and newer than the
+ *      saved trip — this means a freshly calculated trip shows up
+ *      immediately even before it's saved, and works for signed-out users.
+ *   2. The user's most-recently-updated saved trip (signed-in only).
+ *
+ * Keeping this single source of truth means the Plan/Save tabs never go
+ * empty after a calculation, and signed-out users still get a useful
+ * experience.
  */
 export function useActiveTrip() {
   const { isLoaded, isSignedIn } = useAuthState();
@@ -39,28 +45,29 @@ export function useActiveTrip() {
 
   const primary = useMemo<SavedTripRecord | null>(() => {
     if (trips.length === 0) return null;
-    // Prefer the user-selected trip from the Trips tab if it still exists.
-    const selectedId = getActiveTripId();
-    if (selectedId) {
-      const match = trips.find((t) => t.id === selectedId);
-      if (match) return match;
-    }
-    // Otherwise fall back to the most-recently-updated trip.
     return [...trips].sort(
       (a, b) =>
         new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime(),
     )[0];
   }, [trips]);
 
-  const parsed = useMemo(
-    () => (primary ? tryDeserialize(primary.data) : null),
-    [primary],
-  );
+  const parsed = useMemo<TripFormData | null>(() => {
+    const local = loadLocalDraft();
+    const savedParsed = primary ? tryDeserialize(primary.data) : null;
+    if (local && primary) {
+      // Prefer whichever is newer.
+      return local.savedAt.getTime() >=
+        new Date(primary.updated_at).getTime()
+        ? local.data
+        : savedParsed;
+    }
+    return local?.data ?? savedParsed;
+  }, [primary, tripsQuery.dataUpdatedAt]);
 
   return {
     isLoaded,
     isSignedIn: !!isSignedIn,
-    isLoading: tripsQuery.isLoading,
+    isLoading: !!isSignedIn && tripsQuery.isLoading,
     primary,
     parsed,
     tripsCount: trips.length,

@@ -23,15 +23,6 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { getEffectiveCosts } from "@/lib/calculations";
 import { useEntitlements } from "@/hooks/useEntitlements";
 
-type TripType = "Solo" | "Couple" | "Friends" | "Family";
-
-const TRIP_TYPE_META: Record<TripType, { icon: typeof User; description: string }> = {
-  Solo:    { icon: User,  description: "Built for one traveler." },
-  Couple:  { icon: Heart, description: "Great for romantic getaways or partner trips." },
-  Friends: { icon: Users, description: "Split costs and plan group spending clearly." },
-  Family:  { icon: Home,  description: "Plan for multiple travelers and shared expenses." },
-};
-
 interface TripFormProps {
   form: UseFormReturn<TripFormData>;
   onSubmit: (data: TripFormData) => void;
@@ -393,53 +384,6 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
               )}
             />
           </div>
-
-          {/* Trip Type */}
-          <FormField
-            control={form.control}
-            name="tripType"
-            render={({ field }) => {
-              const meta = TRIP_TYPE_META[field.value as TripType];
-              const Icon = meta?.icon;
-              return (
-                <FormItem>
-                  <FormLabel>Trip Type</FormLabel>
-                  <FormControl>
-                    <div className="grid grid-cols-4 gap-2">
-                      {(Object.keys(TRIP_TYPE_META) as TripType[]).map((type) => {
-                        const TypeIcon = TRIP_TYPE_META[type].icon;
-                        const selected = field.value === type;
-                        return (
-                          <button
-                            key={type}
-                            type="button"
-                            onClick={() => field.onChange(type)}
-                            className={cn(
-                              "flex flex-col items-center gap-1.5 py-3 px-2 rounded-xl border-2 text-xs font-medium transition-all duration-150",
-                              selected
-                                ? "border-primary bg-primary/8 text-primary"
-                                : "border-border text-muted-foreground hover:border-primary/40 hover:text-foreground"
-                            )}
-                            data-testid={`trip-type-${type.toLowerCase()}`}
-                          >
-                            <TypeIcon className="w-4 h-4" />
-                            {type}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </FormControl>
-                  {meta && (
-                    <FormDescription className="text-xs">{meta.description}</FormDescription>
-                  )}
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Used to personalize your checklist and planning reminders.
-                  </p>
-                  <FormMessage />
-                </FormItem>
-              );
-            }}
-          />
         </div>
 
         {/* Savings & Style */}

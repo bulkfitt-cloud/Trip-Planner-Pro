@@ -5,7 +5,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AppShell } from "@/components/AppShell";
 import { Dashboard } from "@/components/Dashboard";
 import { TabEmptyState } from "@/components/TabEmptyState";
-import { Checklists } from "@/components/Checklists";
 import { ExportPDFButton } from "@/components/ExportPDFButton";
 import { Button } from "@/components/ui/button";
 import { useActiveTrip } from "@/lib/useActiveTrip";
@@ -16,9 +15,9 @@ import { saveLocalDraft } from "@/lib/localDraft";
 import type { TripFormData } from "@/lib/schema";
 
 /**
- * PLAN — Trip Overview, Budget, Cost Breakdown, Booking Timeline, and a
- * simple checklist. Available to all users (signed-out included) so the
- * calculator is genuinely useful without an account.
+ * PLAN — Trip Overview, Budget, and Cost Breakdown. Available to all users
+ * (signed-out included) so the calculator is genuinely useful without an
+ * account.
  */
 export default function PlanTab() {
   const [, setLocation] = useLocation();
@@ -106,7 +105,7 @@ export default function PlanTab() {
               Your trip plan
             </h1>
             <p className="text-sm text-muted-foreground mt-1">
-              Overview, budget, costs, and timeline — all in one place.
+              Overview, budget, and costs — all in one place.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -136,10 +135,8 @@ export default function PlanTab() {
           data={workingData}
           onUpdateData={handleUpdateData}
           savedTripId={primary?.id ?? null}
-          sections={["hero", "budget", "cost-breakdown", "timeline"]}
+          sections={["hero", "budget", "cost-breakdown"]}
         />
-
-        <Checklists key={workingData.tripType} trip={workingData} />
       </div>
     </AppShell>
   );

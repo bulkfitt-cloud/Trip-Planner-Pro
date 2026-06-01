@@ -752,7 +752,7 @@ function CoverPage({ data, generatedDate }: { data: TripFormData; generatedDate:
             letterSpacing: -0.2,
           }}
         >
-          Six chapters to take you from dream to departure.
+          Four chapters to take you from dream to departure.
         </Text>
 
         <View
@@ -765,10 +765,8 @@ function CoverPage({ data, generatedDate }: { data: TripFormData; generatedDate:
           {[
             { n: "01", title: "Trip Snapshot", desc: "Dashboard with savings goals" },
             { n: "02", title: "Expense Breakdown", desc: "Full category analysis & charts" },
-            { n: "03", title: "Booking Timeline", desc: "Personalized savings checkpoints" },
-            { n: "04", title: "Prep Checklist", desc: "Everything to pack and plan" },
-            { n: "05", title: "Daily Spending", desc: "Guide with local money tips" },
-            { n: "06", title: "Final Summary", desc: "Your full trip at a glance" },
+            { n: "03", title: "Daily Spending", desc: "Guide with local money tips" },
+            { n: "04", title: "Final Summary", desc: "Your full trip at a glance" },
           ].map((ch) => (
             <View
               key={ch.n}
@@ -1098,7 +1096,7 @@ function SnapshotPage({
             { l: "Paid", v: readiness.breakdown.paid, max: 10 },
             { l: "Buffer", v: readiness.breakdown.buffer, max: 15 },
             { l: "Afford.", v: readiness.breakdown.affordability, max: 20 },
-            { l: "Timeline", v: readiness.breakdown.timeline, max: 20 },
+            { l: "Runway", v: readiness.breakdown.timeline, max: 20 },
           ].map((seg) => (
             <View key={seg.l} style={{ alignItems: "center" }}>
               <Text
@@ -1806,7 +1804,7 @@ function DailyGuidePage({
   return (
     <Page size="A4" style={styles.page}>
       <PageHeader pageNum={pageNum} total={total} />
-      <Text style={styles.sectionLabel}>Page 5 · Daily Spending Guide</Text>
+      <Text style={styles.sectionLabel}>Page 3 · Daily Spending Guide</Text>
       <Text style={styles.h1}>How much to spend each day in {data.destination}</Text>
       <Text style={{ ...styles.muted, marginBottom: 12 }}>
         Daily targets for {data.travelers}{" "}
@@ -1909,7 +1907,7 @@ function FinalPage({
   return (
     <Page size="A4" style={styles.page}>
       <PageHeader pageNum={pageNum} total={total} />
-      <Text style={styles.sectionLabel}>Page 6 · Final Summary</Text>
+      <Text style={styles.sectionLabel}>Page 4 · Final Summary</Text>
       <Text style={styles.h1}>You've got this.</Text>
       <Text style={{ ...styles.muted, marginBottom: 12 }}>
         Your full Travel Blueprint at a glance.
@@ -1934,9 +1932,9 @@ function FinalPage({
       {/* Quick reminders */}
       <View style={{ flexDirection: "row", gap: 10, marginBottom: 10 }} wrap={false}>
         <View style={{ ...styles.card, flex: 1 }}>
-          <Text style={styles.h3}>Final checklist reminder</Text>
+          <Text style={styles.h3}>Lock in your bookings</Text>
           <Text style={styles.muted}>
-            Review your personalized prep checklist one week before departure. Print it and tick items off as you go.
+            Confirm flights and lodging early to protect the prices in this plan. Re-check your numbers if anything changes.
           </Text>
         </View>
         <View style={{ ...styles.card, flex: 1 }}>
@@ -2124,8 +2122,8 @@ function FinalPage({
 
 export function TravelBlueprintPDF({ data }: { data: TripFormData }) {
   const generatedDate = format(new Date(), "MMMM d, yyyy");
-  // 7 pages total: cover + 6 content
-  const TOTAL = 7;
+  // 5 pages total: cover + 4 content
+  const TOTAL = 5;
   return (
     <Document
       title={`MyTravelPal — ${data.destination}`}
@@ -2135,10 +2133,8 @@ export function TravelBlueprintPDF({ data }: { data: TripFormData }) {
       <CoverPage data={data} generatedDate={generatedDate} />
       <SnapshotPage data={data} pageNum={2} total={TOTAL} generatedDate={generatedDate} />
       <ExpensePage data={data} pageNum={3} total={TOTAL} generatedDate={generatedDate} />
-      <TimelinePage data={data} pageNum={4} total={TOTAL} generatedDate={generatedDate} />
-      <ChecklistPage data={data} pageNum={5} total={TOTAL} generatedDate={generatedDate} />
-      <DailyGuidePage data={data} pageNum={6} total={TOTAL} generatedDate={generatedDate} />
-      <FinalPage data={data} pageNum={7} total={TOTAL} generatedDate={generatedDate} />
+      <DailyGuidePage data={data} pageNum={4} total={TOTAL} generatedDate={generatedDate} />
+      <FinalPage data={data} pageNum={5} total={TOTAL} generatedDate={generatedDate} />
     </Document>
   );
 }

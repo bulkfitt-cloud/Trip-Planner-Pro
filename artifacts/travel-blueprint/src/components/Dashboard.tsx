@@ -34,8 +34,7 @@ export type DashboardSectionKey =
   | "progress"
   | "savings-plan"
   | "savings-tracker"
-  | "cost-breakdown"
-  | "timeline";
+  | "cost-breakdown";
 
 const DEFAULT_DASHBOARD_SECTIONS: DashboardSectionKey[] = [
   "hero",
@@ -44,7 +43,6 @@ const DEFAULT_DASHBOARD_SECTIONS: DashboardSectionKey[] = [
   "savings-plan",
   "savings-tracker",
   "cost-breakdown",
-  "timeline",
 ];
 
 interface DashboardProps {
@@ -80,13 +78,6 @@ const cardVariants = {
 const container = {
   hidden: { opacity: 0 },
   show: { opacity: 1, transition: { staggerChildren: 0.08 } },
-};
-
-const timelineMilestoneIcon: Record<string, typeof Plane> = {
-  track: Eye,
-  book: Plane,
-  plan: ListChecks,
-  review: CreditCard,
 };
 
 export function Dashboard({ data, onUpdateData: _onUpdateData, savedTripId = null, sections }: DashboardProps) {
@@ -412,62 +403,6 @@ export function Dashboard({ data, onUpdateData: _onUpdateData, savedTripId = nul
     </Section>
   );
 
-  const timelineNode: ReactNode = (
-    <Section id="timeline" title="Booking Timeline" icon={CalendarDays}>
-          <div className="relative">
-            <div className="absolute left-4 top-2 bottom-2 w-px bg-border" />
-            <div className="space-y-3">
-              {stats.bookingTimeline.map((milestone, i) => {
-                const Icon = milestone.paid ? CheckCircle : (timelineMilestoneIcon[milestone.type] || CalendarDays);
-                const past = isPast(milestone.date);
-                return (
-                  <div key={i} className="flex items-start gap-4 relative">
-                    <div
-                      className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 border-2 z-10 ${
-                        milestone.paid
-                          ? "bg-emerald-50 border-emerald-400 text-emerald-600"
-                          : past
-                          ? "bg-muted border-border text-muted-foreground"
-                          : "bg-primary border-primary text-primary-foreground"
-                      }`}
-                    >
-                      <Icon className="w-3.5 h-3.5" />
-                    </div>
-                    <div className="pt-1 pb-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <p className={`text-sm font-semibold ${
-                          milestone.paid
-                            ? "text-emerald-700"
-                            : past
-                            ? "text-muted-foreground"
-                            : "text-foreground"
-                        }`}>
-                          {milestone.label}
-                        </p>
-                        {milestone.paid && (
-                          <span className="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">
-                            Paid
-                          </span>
-                        )}
-                        {!milestone.paid && past && (
-                          <span className="text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded">past</span>
-                        )}
-                      </div>
-                      <p className="text-xs text-muted-foreground">{milestone.description}</p>
-                      {!milestone.paid && (
-                        <p className={`text-xs font-medium mt-0.5 ${past ? "text-muted-foreground" : "text-primary"}`}>
-                          {format(milestone.date, "MMMM d, yyyy")}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-    </Section>
-  );
-
   void savedTripId;
 
   const sectionNodes: Record<DashboardSectionKey, ReactNode> = {
@@ -477,7 +412,6 @@ export function Dashboard({ data, onUpdateData: _onUpdateData, savedTripId = nul
     "savings-plan": savingsPlanNode,
     "savings-tracker": savingsTrackerNode,
     "cost-breakdown": costBreakdownNode,
-    "timeline": timelineNode,
   };
 
   const order = sections ?? DEFAULT_DASHBOARD_SECTIONS;

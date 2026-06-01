@@ -134,7 +134,6 @@ export default function PlanTab() {
         <Dashboard
           data={workingData}
           onUpdateData={handleUpdateData}
-          savedTripId={primary?.id ?? null}
           sections={["hero", "budget", "cost-breakdown"]}
         />
       </div>

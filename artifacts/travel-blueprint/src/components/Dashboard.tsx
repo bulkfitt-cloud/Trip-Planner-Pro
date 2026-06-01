@@ -1,8 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { TripFormData } from "@/lib/schema";
 import { calculateTripFinances } from "@/lib/calculations";
-import { SavingsTracker } from "./SavingsTracker";
-import { useEntitlements } from "@/hooks/useEntitlements";
 import { useCostView, perTraveler } from "@/lib/costView";
 import { Section } from "./Section";
 import { format, isPast } from "date-fns";
@@ -12,15 +10,7 @@ import {
   MapPin,
   Users,
   Wallet,
-  CheckCircle,
-  Clock,
-  PiggyBank,
   Target,
-  TrendingUp,
-  Plane,
-  ListChecks,
-  CreditCard,
-  Eye,
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
@@ -31,25 +21,17 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 export type DashboardSectionKey =
   | "hero"
   | "budget"
-  | "progress"
-  | "savings-plan"
-  | "savings-tracker"
   | "cost-breakdown";
 
 const DEFAULT_DASHBOARD_SECTIONS: DashboardSectionKey[] = [
   "hero",
   "budget",
-  "progress",
-  "savings-plan",
-  "savings-tracker",
   "cost-breakdown",
 ];
 
 interface DashboardProps {
   data: TripFormData;
   onUpdateData: (data: TripFormData) => void;
-  /** When viewing a saved trip, this enables the Live Savings Tracker. */
-  savedTripId?: string | null;
   /**
    * Optional whitelist + ordering of sections to render. When omitted, all
    * sections render in their default order (existing behavior). When provided,
@@ -80,10 +62,9 @@ const container = {
   show: { opacity: 1, transition: { staggerChildren: 0.08 } },
 };
 
-export function Dashboard({ data, onUpdateData: _onUpdateData, savedTripId = null, sections }: DashboardProps) {
+export function Dashboard({ data, onUpdateData: _onUpdateData, sections }: DashboardProps) {
   void _onUpdateData;
   const stats = calculateTripFinances(data);
-  const { entitlements } = useEntitlements();
   const { mode: costMode } = useCostView();
 
   // When showing "Your share", every group total is divided by traveler
@@ -99,10 +80,6 @@ export function Dashboard({ data, onUpdateData: _onUpdateData, savedTripId = nul
         : null;
   // Both vendor payments and savings count toward "funded"
   const savingsProgress = Math.min(100, ((data.amountSaved + stats.totalPaid) / stats.totalCost) * 100);
-  // Vendor-payment-only progress (for Trip Progress card bars)
-  const paidPct = stats.totalCost > 0
-    ? Math.min(100, (stats.totalPaid / stats.totalCost) * 100)
-    : 0;
 
   const heroNode: ReactNode = (
     <motion.div
@@ -200,194 +177,6 @@ export function Dashboard({ data, onUpdateData: _onUpdateData, savedTripId = nul
     </Section>
   );
 
-  const progressNode: ReactNode = (
-    <Section id="progress" title="Trip Progress" icon={TrendingUp} defaultOpen>
-
-          {/* 4-stat grid */}
-          <div className="grid grid-cols-2 gap-2 mb-3">
-            <div className="bg-muted/40 rounded-xl p-3">
-              <p className="text-xs text-muted-foreground mb-0.5">
-                {showShare ? "Your Share" : "Total Trip Cost"}
-              </p>
-              <p className="text-base font-bold tabular-nums text-foreground">
-                {fmt(per(stats.totalCost))}
-              </p>
-              {groupNote(stats.totalCost) && (
-                <p className="text-[10px] text-muted-foreground mt-0.5 tabular-nums">
-                  {groupNote(stats.totalCost)}
-                </p>
-              )}
-            </div>
-            <div className="bg-emerald-50 border border-emerald-100 rounded-xl p-3">
-              <p className="text-xs text-emerald-700 mb-0.5">
-                {showShare ? "Your Paid" : "Already Paid"}
-              </p>
-              <p className="text-base font-bold tabular-nums text-emerald-700">
-                {fmt(per(stats.totalPaid))}
-              </p>
-              {showShare && data.travelers > 1 && stats.totalPaid > 0 && (
-                <p className="text-[10px] text-emerald-700/70 mt-0.5 tabular-nums">
-                  {fmt(stats.totalPaid)} group
-                </p>
-              )}
-            </div>
-            <div className="bg-muted/40 rounded-xl p-3">
-              <p className="text-xs text-muted-foreground mb-0.5">
-                {showShare ? "Your Remaining" : "Remaining Balance"}
-              </p>
-              <p className="text-base font-bold tabular-nums text-foreground">
-                {fmt(per(stats.totalCost - stats.totalPaid))}
-              </p>
-              {showShare && data.travelers > 1 && (
-                <p className="text-[10px] text-muted-foreground mt-0.5 tabular-nums">
-                  {fmt(stats.totalCost - stats.totalPaid)} group
-                </p>
-              )}
-            </div>
-            <div className="bg-primary/5 border border-primary/15 rounded-xl p-3">
-              <p className="text-xs text-primary mb-0.5">% Paid</p>
-              <p className="text-base font-bold tabular-nums text-primary">{paidPct.toFixed(0)}%</p>
-            </div>
-          </div>
-
-          {/* Overall payment progress bar */}
-          <Progress value={paidPct} className="h-2 mb-4" />
-
-          {/* Per-category rows */}
-          <div className="space-y-3">
-            {stats.categoryProgress.map(cat => {
-              const isFullyPaid = cat.pct >= 100;
-              const notStarted = cat.paid === 0;
-              return (
-                <div key={cat.name}>
-                  <div className="flex items-center justify-between mb-1">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <div
-                        className="w-2.5 h-2.5 rounded-full shrink-0"
-                        style={{ backgroundColor: cat.color }}
-                      />
-                      <span className="text-xs font-medium text-foreground truncate">{cat.name}</span>
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0 ml-2">
-                      {isFullyPaid ? (
-                        <span className="text-xs font-semibold text-emerald-600 flex items-center gap-1">
-                          <CheckCircle className="w-3 h-3" /> Fully Paid
-                        </span>
-                      ) : notStarted ? (
-                        <span className="text-xs text-muted-foreground">Not started</span>
-                      ) : (
-                        <span className="text-xs text-muted-foreground tabular-nums">
-                          {fmt(per(cat.paid))} / {fmt(per(cat.total))} &mdash; {cat.pct.toFixed(0)}% Paid
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <div className="h-1.5 bg-muted rounded-full overflow-hidden">
-                    <div
-                      className="h-full rounded-full transition-all duration-500"
-                      style={{
-                        width: `${cat.pct}%`,
-                        backgroundColor: isFullyPaid ? "#10b981" : cat.color,
-                      }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {stats.totalPaid === 0 && (
-            <p className="text-xs text-muted-foreground text-center mt-3 italic">
-              Open the form on the Home tab and expand "Payments Made" to log what you've already paid.
-            </p>
-          )}
-    </Section>
-  );
-
-  const savingsPlanNode: ReactNode = (
-    <motion.div variants={cardVariants} initial="hidden" animate="show" className="bg-card rounded-2xl p-4 sm:p-5 shadow-sm border border-border">
-          <h3 className="text-sm font-semibold flex items-center gap-2 mb-3 text-foreground">
-            <PiggyBank className="w-4 h-4 text-primary" /> Savings Plan
-          </h3>
-          {stats.remainingNeeded <= 0 ? (
-            <div className="flex items-center gap-3 p-4 bg-emerald-50 border border-emerald-200 rounded-xl">
-              <CheckCircle className="w-8 h-8 text-emerald-600 shrink-0" />
-              <div>
-                <p className="font-semibold text-emerald-800">Fully Funded</p>
-                <p className="text-sm text-emerald-700">You have already saved enough for this trip.</p>
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              <div className="flex items-center gap-3 p-3 bg-primary/5 border border-primary/15 rounded-xl">
-                <Clock className="w-6 h-6 text-primary shrink-0" />
-                <div>
-                  <p className="text-sm font-medium text-foreground">{stats.monthsUntil} months away</p>
-                  <p className="text-xs text-muted-foreground">{stats.daysUntil} days until departure</p>
-                </div>
-              </div>
-              <div className="grid grid-cols-3 gap-2">
-                {[
-                  { label: "Monthly", value: stats.monthlySavings },
-                  { label: "Weekly", value: stats.weeklySavings },
-                  { label: "Daily", value: stats.dailySavings },
-                ].map(({ label, value }) => (
-                  <div key={label} className="text-center p-3 border border-border rounded-xl">
-                    <p className="text-xs text-muted-foreground mb-1">{label}</p>
-                    <p className="font-bold text-sm text-foreground tabular-nums">
-                      {fmt(per(value))}
-                    </p>
-                    {showShare && data.travelers > 1 && (
-                      <p className="text-[9px] text-muted-foreground/80 mt-0.5 tabular-nums">
-                        {fmt(value)} group
-                      </p>
-                    )}
-                  </div>
-                ))}
-              </div>
-              {/* Written summary */}
-              <div className="p-3 bg-muted rounded-xl text-sm text-muted-foreground leading-relaxed">
-                {showShare ? "To cover your share of " : "To cover your remaining "}
-                <span className="font-semibold text-foreground tabular-nums">
-                  {fmt(per(stats.remainingNeeded))}
-                </span>{" "}
-                by {format(data.startDate, "MMMM d, yyyy")}, you need to save{" "}
-                <span className="font-semibold text-foreground tabular-nums">
-                  {fmt(per(stats.monthlySavings))}/month
-                </span>
-                ,{" "}
-                <span className="font-semibold text-foreground tabular-nums">
-                  {fmt(per(stats.weeklySavings))}/week
-                </span>
-                , or{" "}
-                <span className="font-semibold text-foreground tabular-nums">
-                  {fmt(per(stats.dailySavings))}/day
-                </span>
-                .
-                {showShare && data.travelers > 1 && (
-                  <span className="block text-xs text-muted-foreground/80 mt-1 tabular-nums">
-                    Group total: {fmt(stats.remainingNeeded)} at{" "}
-                    {fmt(stats.monthlySavings)}/month split across {data.travelers}{" "}
-                    travelers.
-                  </span>
-                )}
-              </div>
-            </div>
-          )}
-    </motion.div>
-  );
-
-  const savingsTrackerNode: ReactNode = (
-    <SavingsTracker
-      tripId={savedTripId}
-      isPremium={entitlements.hasFullAccess}
-      totalCost={stats.totalCost}
-      travelers={data.travelers}
-      startDate={data.startDate}
-      largestCategoryName={stats.expenseCategories[0]?.name ?? null}
-    />
-  );
-
   const costBreakdownNode: ReactNode = (
     <Section id="cost-breakdown" title="Cost Breakdown" icon={Wallet}>
           <CostBreakdownBody
@@ -403,14 +192,9 @@ export function Dashboard({ data, onUpdateData: _onUpdateData, savedTripId = nul
     </Section>
   );
 
-  void savedTripId;
-
   const sectionNodes: Record<DashboardSectionKey, ReactNode> = {
     "hero": heroNode,
     "budget": budgetNode,
-    "progress": progressNode,
-    "savings-plan": savingsPlanNode,
-    "savings-tracker": savingsTrackerNode,
     "cost-breakdown": costBreakdownNode,
   };
 

@@ -335,7 +335,7 @@ export default function Home() {
               <TripForm form={form} onSubmit={onSubmit} />
               <p className="text-xs text-muted-foreground text-center mt-3">
                 After you calculate, your full plan opens on the Plan tab.{" "}
-                <span className="hidden sm:inline">Estimates also show how much to save each month, week, and day.</span>
+                <span className="hidden sm:inline">See your budget overview and a full cost breakdown.</span>
               </p>
             </div>
           </motion.div>

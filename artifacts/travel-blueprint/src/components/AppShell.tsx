@@ -3,7 +3,6 @@ import { Link, useLocation } from "wouter";
 import {
   Home as HomeIcon,
   Map,
-  PiggyBank,
   type LucideIcon,
 } from "lucide-react";
 import { BrandIcon } from "@/components/Logo";
@@ -27,12 +26,6 @@ const TABS: TabDef[] = [
     label: "Plan",
     icon: Map,
     matches: (p) => p.startsWith("/plan"),
-  },
-  {
-    href: "/save",
-    label: "Save",
-    icon: PiggyBank,
-    matches: (p) => p.startsWith("/save"),
   },
 ];
 
@@ -100,7 +93,7 @@ function MobileBottomNav({ location }: { location: string }) {
       aria-label="Primary navigation"
       className="sm:hidden fixed bottom-0 inset-x-0 z-50 bg-card border-t border-border pb-[env(safe-area-inset-bottom,0)] print:hidden"
     >
-      <ul className="grid grid-cols-3">
+      <ul className="grid grid-cols-2">
         {TABS.map((tab) => {
           const Icon = tab.icon;
           const active = tab.matches(location);

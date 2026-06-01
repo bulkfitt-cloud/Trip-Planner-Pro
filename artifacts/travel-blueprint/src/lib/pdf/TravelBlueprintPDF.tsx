@@ -763,7 +763,7 @@ function CoverPage({ data, generatedDate }: { data: TripFormData; generatedDate:
           }}
         >
           {[
-            { n: "01", title: "Trip Snapshot", desc: "Dashboard with savings goals" },
+            { n: "01", title: "Trip Snapshot", desc: "Your complete trip dashboard" },
             { n: "02", title: "Expense Breakdown", desc: "Full category analysis & charts" },
             { n: "03", title: "Daily Spending", desc: "Guide with local money tips" },
             { n: "04", title: "Final Summary", desc: "Your full trip at a glance" },
@@ -938,27 +938,6 @@ function SnapshotPage({
               <Metric label="Left to Save" value={fmt(stats.remainingNeeded)} />
             </View>
           </View>
-        </View>
-      </View>
-
-      {/* Savings goals row */}
-      <Text style={styles.h3}>Savings goals</Text>
-      <View style={{ flexDirection: "row", gap: 8, marginBottom: 10 }} wrap={false}>
-        <View style={{ ...styles.cardSoft, flex: 1 }}>
-          <Metric label="Monthly" value={`${fmt(stats.monthlySavings)}/mo`} small />
-        </View>
-        <View style={{ ...styles.cardSoft, flex: 1 }}>
-          <Metric label="Weekly" value={`${fmt(stats.weeklySavings)}/wk`} small />
-        </View>
-        <View style={{ ...styles.cardSoft, flex: 1 }}>
-          <Metric label="Daily" value={`${fmt(stats.dailySavings)}/day`} small />
-        </View>
-        <View style={{ ...styles.cardSoft, flex: 1 }}>
-          <Metric
-            label="Emergency Buffer"
-            value={fmt(stats.bufferAmount)}
-            small
-          />
         </View>
       </View>
 
@@ -1958,7 +1937,6 @@ function FinalPage({
           ["Already paid", fmt(stats.totalPaid)],
           ["Already saved", fmt(data.amountSaved)],
           ["Left to save", fmt(stats.remainingNeeded)],
-          ["Monthly savings target", `${fmt(stats.monthlySavings)}/mo`],
         ].map(([label, value], i) => (
           <View
             key={label}
@@ -1966,7 +1944,7 @@ function FinalPage({
               flexDirection: "row",
               justifyContent: "space-between",
               paddingVertical: 4,
-              borderBottomWidth: i === 9 ? 0 : 1,
+              borderBottomWidth: i === 8 ? 0 : 1,
               borderBottomColor: COLORS.borderSoft,
             }}
           >

@@ -1,0 +1,758 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation } from "wouter";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { motion } from "framer-motion";
+import {
+  addDays,
+  differenceInCalendarDays,
+  differenceInCalendarMonths,
+  format,
+} from "date-fns";
+import {
+  CalendarDays,
+  Check,
+  ChevronDown,
+  Loader2,
+  PiggyBank,
+  Plus,
+  TrendingUp,
+} from "lucide-react";
+import { AppShell } from "@/components/AppShell";
+import { TabEmptyState } from "@/components/TabEmptyState";
+import { LogSavingsModal } from "@/components/LogSavingsModal";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useActiveTrip } from "@/lib/useActiveTrip";
+import { calculateTripFinances } from "@/lib/calculations";
+import {
+  fetchTripSavings,
+  listSavedTrips,
+  updateTripSavingsPlan,
+  type SavedTripRecord,
+  type SavingsState,
+} from "@/lib/api";
+import { tripFormSchema, type TripFormData } from "@/lib/schema";
+import heroImage from "@assets/IMG_5899_1780290410105.png";
+
+const fmt0 = (n: number) =>
+  new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  }).format(Math.max(0, Math.round(n)));
+
+const fmt2 = (n: number) =>
+  new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(Math.max(0, n));
+
+function deserialize(raw: Record<string, unknown>): TripFormData | null {
+  try {
+    return tripFormSchema.parse({
+      ...raw,
+      startDate: new Date(raw.startDate as string),
+    });
+  } catch {
+    return null;
+  }
+}
+
+export default function SaveTab() {
+  const [, setLocation] = useLocation();
+  const { isLoaded, isLoading, isSignedIn, primary, parsed } = useActiveTrip();
+
+  const tripsQuery = useQuery({
+    queryKey: ["saved-trips"],
+    queryFn: listSavedTrips,
+    enabled: isLoaded && isSignedIn,
+  });
+  const trips = useMemo(() => tripsQuery.data?.trips ?? [], [tripsQuery.data]);
+
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  const activeTrip: SavedTripRecord | null = useMemo(() => {
+    if (selectedId) return trips.find((t) => t.id === selectedId) ?? primary;
+    return primary;
+  }, [selectedId, trips, primary]);
+
+  const data: TripFormData | null = useMemo(() => {
+    if (activeTrip) return deserialize(activeTrip.data) ?? parsed;
+    return parsed;
+  }, [activeTrip, parsed]);
+
+  const tripId = activeTrip?.id ?? null;
+
+  const savingsQuery = useQuery<SavingsState>({
+    queryKey: ["trip-savings", tripId],
+    queryFn: () => fetchTripSavings(tripId as string),
+    enabled: !!tripId,
+  });
+
+  if (!isLoaded || isLoading) {
+    return (
+      <AppShell>
+        <div className="flex min-h-[60dvh] items-center justify-center">
+          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+        </div>
+      </AppShell>
+    );
+  }
+
+  if (!data) {
+    return (
+      <AppShell>
+        <TabEmptyState
+          icon={PiggyBank}
+          eyebrow="Save"
+          title="Nothing to track yet."
+          body="Plan a trip first, then come back here to track your savings."
+          ctaLabel="Open calculator"
+          onCta={() => setLocation("/")}
+        />
+      </AppShell>
+    );
+  }
+
+  return (
+    <AppShell>
+      <SaveBoard
+        data={data}
+        tripId={tripId}
+        savings={savingsQuery.data ?? null}
+        savingsLoading={!!tripId && savingsQuery.isLoading}
+        trips={trips}
+        activeTrip={activeTrip}
+        isSignedIn={isSignedIn}
+        onSelectTrip={setSelectedId}
+        onGoHome={() => setLocation("/")}
+      />
+    </AppShell>
+  );
+}
+
+function SaveBoard({
+  data,
+  tripId,
+  savings,
+  savingsLoading,
+  trips,
+  activeTrip,
+  isSignedIn,
+  onSelectTrip,
+  onGoHome,
+}: {
+  data: TripFormData;
+  tripId: string | null;
+  savings: SavingsState | null;
+  savingsLoading: boolean;
+  trips: SavedTripRecord[];
+  activeTrip: SavedTripRecord | null;
+  isSignedIn: boolean;
+  onSelectTrip: (id: string) => void;
+  onGoHome: () => void;
+}) {
+  const qc = useQueryClient();
+  const [logOpen, setLogOpen] = useState(false);
+  const seededTripIds = useRef(new Set<string>());
+
+  const stats = calculateTripFinances(data);
+  const target = stats.totalCost;
+
+  // Seed the live savings balance from the calculator's "already saved"
+  // amount the first time each trip is opened, so the Save tab starts in
+  // sync with the numbers the user entered on Home. Guarded per-trip so
+  // switching between trips still seeds each one. The goal itself always
+  // tracks the live trip cost (stats.totalCost), so we deliberately do not
+  // persist a target here — that keeps a single source of truth.
+  useEffect(() => {
+    if (!tripId || !savings) return;
+    if (seededTripIds.current.has(tripId)) return;
+    if (
+      savings.currentAmount === 0 &&
+      savings.entries.length === 0 &&
+      data.amountSaved > 0
+    ) {
+      seededTripIds.current.add(tripId);
+      void updateTripSavingsPlan(tripId, {
+        currentAmount: data.amountSaved,
+      })
+        .then((s) => qc.setQueryData(["trip-savings", tripId], s))
+        .catch(() => {
+          seededTripIds.current.delete(tripId);
+        });
+    }
+  }, [tripId, savings, data.amountSaved, qc]);
+
+  const saved = tripId
+    ? Math.max(0, savings?.currentAmount ?? 0)
+    : data.amountSaved;
+  const remaining = Math.max(0, target - saved);
+  const pctFunded = target > 0 ? Math.min(100, (saved / target) * 100) : 0;
+
+  const today = new Date();
+  const daysRemaining = Math.max(
+    0,
+    differenceInCalendarDays(data.startDate, today),
+  );
+  const daysForPace = Math.max(1, daysRemaining);
+  const monthsForPace = Math.max(
+    1,
+    differenceInCalendarMonths(data.startDate, today),
+  );
+  const dailyReq = remaining / daysForPace;
+  const weeklyReq = dailyReq * 7;
+  const monthlyReq = remaining / monthsForPace;
+
+  const tripEnd = addDays(data.startDate, Math.max(0, data.tripLength - 1));
+  const dateRange = `${format(data.startDate, "MMM d")} – ${format(
+    tripEnd,
+    "MMM d, yyyy",
+  )}`;
+
+  // Pace status: compare actual savings against the linear schedule from the
+  // day tracking started to departure.
+  const startedAt = savings?.startedAt ? new Date(savings.startedAt) : today;
+  const totalSpan = Math.max(
+    1,
+    differenceInCalendarDays(data.startDate, startedAt),
+  );
+  const elapsed = Math.max(
+    0,
+    Math.min(totalSpan, differenceInCalendarDays(today, startedAt)),
+  );
+  const expectedByNow = target * (elapsed / totalSpan);
+
+  type Status = "done" | "ahead" | "on" | "behind";
+  const status: Status =
+    remaining <= 0
+      ? "done"
+      : saved >= expectedByNow * 1.05
+        ? "ahead"
+        : saved >= expectedByNow * 0.95
+          ? "on"
+          : "behind";
+
+  return (
+    <div className="mx-auto max-w-2xl px-4 pb-10 pt-5 sm:pt-7">
+      {/* Header */}
+      <header className="mb-5 flex items-start justify-between gap-3">
+        <div>
+          <h1 className="font-serif text-3xl font-bold tracking-tight text-foreground">
+            Save
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Track your progress and save for your trip
+          </p>
+        </div>
+        <TripSelector
+          activeTrip={activeTrip}
+          trips={trips}
+          destination={data.destination}
+          dateRange={dateRange}
+          onSelectTrip={onSelectTrip}
+        />
+      </header>
+
+      <motion.div
+        initial="hidden"
+        animate="show"
+        variants={{
+          hidden: { opacity: 0 },
+          show: { opacity: 1, transition: { staggerChildren: 0.07 } },
+        }}
+        className="space-y-4"
+      >
+        {/* Trip Goal */}
+        <Card>
+          <div className="flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                Trip Goal
+              </p>
+              <p className="mt-1 font-serif text-4xl font-bold tracking-tight text-foreground tabular-nums sm:text-5xl">
+                {fmt0(target)}
+              </p>
+              <p className="mt-2 text-sm font-medium text-foreground">
+                {daysRemaining} days remaining
+              </p>
+              <p className="mt-2 flex items-center gap-1.5 text-sm text-muted-foreground">
+                <CalendarDays className="h-4 w-4" />
+                {format(data.startDate, "MMM d, yyyy")}
+              </p>
+            </div>
+            <div className="shrink-0">
+              <img
+                src={heroImage}
+                alt={data.destination}
+                className="h-24 w-28 rounded-2xl object-cover shadow-sm sm:h-32 sm:w-40"
+              />
+            </div>
+          </div>
+        </Card>
+
+        {/* Savings Progress */}
+        <Card>
+          <h2 className="mb-3 text-base font-semibold text-foreground">
+            Savings Progress
+          </h2>
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="text-xs text-muted-foreground">Saved So Far</p>
+              <p className="mt-0.5 text-2xl font-bold text-secondary tabular-nums">
+                {fmt0(saved)}
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="text-xs text-muted-foreground">Remaining</p>
+              <p className="mt-0.5 text-2xl font-bold text-foreground tabular-nums">
+                {fmt0(remaining)}
+              </p>
+            </div>
+          </div>
+          <ProgressBar pct={pctFunded} />
+          <div className="mt-2 flex items-center justify-between text-xs">
+            <span className="font-medium text-foreground">
+              {Math.round(pctFunded)}% funded
+            </span>
+            <span className="text-muted-foreground tabular-nums">
+              Goal: {fmt0(target)}
+            </span>
+          </div>
+        </Card>
+
+        {/* Required Savings Pace */}
+        <Card>
+          <h2 className="mb-4 text-base font-semibold text-foreground">
+            Required Savings Pace
+          </h2>
+          <div className="grid grid-cols-3 divide-x divide-border">
+            <PaceCell
+              label="Daily Goal"
+              value={fmt2(dailyReq)}
+              unit="per day"
+              colorVar="--chart-2"
+            />
+            <PaceCell
+              label="Weekly Goal"
+              value={fmt2(weeklyReq)}
+              unit="per week"
+              colorVar="--chart-1"
+            />
+            <PaceCell
+              label="Monthly Goal"
+              value={fmt2(monthlyReq)}
+              unit="per month"
+              colorVar="--chart-3"
+            />
+          </div>
+        </Card>
+
+        {/* Log Savings */}
+        {tripId ? (
+          <button
+            type="button"
+            onClick={() => setLogOpen(true)}
+            className="flex w-full items-center justify-center gap-2 rounded-3xl bg-foreground py-4 text-base font-semibold text-background shadow-sm transition-transform active:scale-[0.99]"
+          >
+            <Plus className="h-5 w-5" />
+            Log Savings
+          </button>
+        ) : (
+          <SaveGate isSignedIn={isSignedIn} onGoHome={onGoHome} />
+        )}
+
+        {/* Status */}
+        <StatusCard status={status} dailyReq={dailyReq} />
+
+        {/* Recent Savings */}
+        <RecentSavings
+          savings={savings}
+          loading={savingsLoading}
+          hasTrip={!!tripId}
+        />
+      </motion.div>
+
+      {tripId && (
+        <LogSavingsModal
+          open={logOpen}
+          onOpenChange={setLogOpen}
+          tripId={tripId}
+          suggested={weeklyReq}
+        />
+      )}
+    </div>
+  );
+}
+
+function Card({ children }: { children: React.ReactNode }) {
+  return (
+    <motion.div
+      variants={{
+        hidden: { opacity: 0, y: 16 },
+        show: { opacity: 1, y: 0 },
+      }}
+      className="rounded-3xl border border-border bg-card p-5 shadow-sm"
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+function ProgressBar({ pct }: { pct: number }) {
+  const clamped = Math.max(0, Math.min(100, pct));
+  return (
+    <div className="mt-4 h-6 w-full overflow-hidden rounded-full bg-muted">
+      <div
+        className="flex h-full items-center justify-end rounded-full bg-secondary px-2.5 transition-all duration-700"
+        style={{ width: `${Math.max(clamped, 12)}%` }}
+      >
+        <span className="text-[11px] font-bold text-secondary-foreground tabular-nums">
+          {Math.round(clamped)}%
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function PaceCell({
+  label,
+  value,
+  unit,
+  colorVar,
+}: {
+  label: string;
+  value: string;
+  unit: string;
+  colorVar: string;
+}) {
+  const color = `hsl(var(${colorVar}))`;
+  return (
+    <div className="flex flex-col items-center px-1 text-center">
+      <span
+        className="mb-2 flex h-9 w-9 items-center justify-center rounded-full"
+        style={{ backgroundColor: `hsl(var(${colorVar}) / 0.12)` }}
+      >
+        <CalendarDays className="h-4 w-4" style={{ color }} />
+      </span>
+      <p className="text-[11px] font-medium text-muted-foreground">{label}</p>
+      <p
+        className="mt-0.5 text-lg font-bold tabular-nums sm:text-xl"
+        style={{ color }}
+      >
+        {value}
+      </p>
+      <p className="mt-0.5 text-[11px] text-muted-foreground">{unit}</p>
+    </div>
+  );
+}
+
+const STATUS_COPY: Record<
+  "done" | "ahead" | "on" | "behind",
+  { title: string; body: (daily: string) => string }
+> = {
+  done: {
+    title: "Goal reached!",
+    body: () => "You've saved enough for this trip. Time to start packing.",
+  },
+  ahead: {
+    title: "You're ahead!",
+    body: () => "You're saving faster than planned. You'll reach your goal early.",
+  },
+  on: {
+    title: "You're on track!",
+    body: () => "Keep saving at this rate and you'll reach your goal on time.",
+  },
+  behind: {
+    title: "A little behind",
+    body: (daily) => `Save about ${daily} a day to catch back up to your goal.`,
+  },
+};
+
+function StatusCard({
+  status,
+  dailyReq,
+}: {
+  status: "done" | "ahead" | "on" | "behind";
+  dailyReq: number;
+}) {
+  const positive = status === "done" || status === "ahead" || status === "on";
+  const accentVar = positive ? "--secondary" : "--primary";
+  const accent = `hsl(var(${accentVar}))`;
+  const copy = STATUS_COPY[status];
+
+  return (
+    <motion.div
+      variants={{
+        hidden: { opacity: 0, y: 16 },
+        show: { opacity: 1, y: 0 },
+      }}
+      className="flex items-center gap-4 overflow-hidden rounded-3xl border p-5 shadow-sm"
+      style={{
+        backgroundColor: `hsl(var(${accentVar}) / 0.08)`,
+        borderColor: `hsl(var(${accentVar}) / 0.2)`,
+      }}
+    >
+      <span
+        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white"
+        style={{ backgroundColor: accent }}
+      >
+        {positive ? (
+          <Check className="h-6 w-6" />
+        ) : (
+          <TrendingUp className="h-6 w-6" />
+        )}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold" style={{ color: accent }}>
+          {copy.title}
+        </p>
+        <p className="mt-0.5 text-sm text-muted-foreground">
+          {copy.body(fmt2(dailyReq))}
+        </p>
+      </div>
+      <TrendGlyph color={accent} />
+    </motion.div>
+  );
+}
+
+function TrendGlyph({ color }: { color: string }) {
+  return (
+    <svg
+      width="64"
+      height="44"
+      viewBox="0 0 64 44"
+      fill="none"
+      className="hidden shrink-0 sm:block"
+      aria-hidden
+    >
+      <path
+        d="M2 42 L60 6"
+        stroke={color}
+        strokeWidth="2"
+        strokeDasharray="4 4"
+        strokeLinecap="round"
+      />
+      <path
+        d="M2 42 L60 6 L60 42 Z"
+        fill={color}
+        fillOpacity="0.12"
+      />
+      <path
+        d="M58 2 l1.2 2.6 2.8 .3 -2.1 1.9 .6 2.8 -2.5 -1.4 -2.5 1.4 .6 -2.8 -2.1 -1.9 2.8 -.3 z"
+        fill={color}
+      />
+    </svg>
+  );
+}
+
+function TripSelector({
+  activeTrip,
+  trips,
+  destination,
+  dateRange,
+  onSelectTrip,
+}: {
+  activeTrip: SavedTripRecord | null;
+  trips: SavedTripRecord[];
+  destination: string;
+  dateRange: string;
+  onSelectTrip: (id: string) => void;
+}) {
+  const switchable = trips.length > 1 && !!activeTrip;
+
+  const chip = (
+    <div className="flex items-center gap-2 rounded-2xl border border-border bg-card px-3 py-2 text-left shadow-sm">
+      <img
+        src={heroImage}
+        alt=""
+        className="h-9 w-9 rounded-xl object-cover"
+      />
+      <div className="min-w-0 max-w-[8.5rem]">
+        <p className="truncate text-sm font-semibold text-foreground">
+          {destination}
+        </p>
+        <p className="truncate text-[11px] text-muted-foreground">
+          {dateRange}
+        </p>
+      </div>
+      {switchable && (
+        <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+      )}
+    </div>
+  );
+
+  if (!switchable) return chip;
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger className="outline-none">
+        {chip}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56 rounded-2xl">
+        {trips.map((t) => {
+          const parsed = deserialize(t.data);
+          const dest =
+            parsed?.destination ?? t.title ?? "Trip";
+          return (
+            <DropdownMenuItem
+              key={t.id}
+              onClick={() => onSelectTrip(t.id)}
+              className="cursor-pointer rounded-xl"
+            >
+              <span className="truncate">{dest}</span>
+              {t.id === activeTrip?.id && (
+                <Check className="ml-auto h-4 w-4 text-secondary" />
+              )}
+            </DropdownMenuItem>
+          );
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function SaveGate({
+  isSignedIn,
+  onGoHome,
+}: {
+  isSignedIn: boolean;
+  onGoHome: () => void;
+}) {
+  return (
+    <div className="rounded-3xl border border-dashed border-border bg-muted/30 p-5 text-center">
+      <p className="text-sm font-semibold text-foreground">
+        {isSignedIn
+          ? "Save this trip to start logging"
+          : "Sign in to log your savings"}
+      </p>
+      <p className="mt-1 text-sm text-muted-foreground">
+        {isSignedIn
+          ? "Open it from the Plan tab and tap Save trip — then your progress is tracked here."
+          : "Logged savings are stored to your account so they sync across devices."}
+      </p>
+      <button
+        type="button"
+        onClick={onGoHome}
+        className="mt-3 inline-flex items-center justify-center rounded-2xl bg-foreground px-5 py-2.5 text-sm font-semibold text-background"
+      >
+        Go to calculator
+      </button>
+    </div>
+  );
+}
+
+function RecentSavings({
+  savings,
+  loading,
+  hasTrip,
+}: {
+  savings: SavingsState | null;
+  loading: boolean;
+  hasTrip: boolean;
+}) {
+  const [showAll, setShowAll] = useState(false);
+
+  const rows = useMemo(() => {
+    // Drop synthetic 0-amount "Balance adjusted" rows the backend writes when
+    // the starting balance is seeded — the starting balance stays invisible,
+    // matching the design (Saved So Far = starting balance + logged deposits).
+    const entries = (savings?.entries ?? []).filter((e) => e.amount !== 0);
+    if (entries.length === 0) return [];
+    // Entries arrive newest-first. Compute the running balance after each
+    // entry, accounting for the (invisible) seeded starting balance.
+    const totalDelta = entries.reduce((a, e) => a + e.amount, 0);
+    const startBalance = (savings?.currentAmount ?? 0) - totalDelta;
+    const ascending = [...entries].reverse();
+    let running = startBalance;
+    const withRunning = ascending.map((e) => {
+      running += e.amount;
+      return { ...e, running };
+    });
+    return withRunning.reverse();
+  }, [savings]);
+
+  const visible = showAll ? rows : rows.slice(0, 3);
+
+  return (
+    <motion.div
+      variants={{
+        hidden: { opacity: 0, y: 16 },
+        show: { opacity: 1, y: 0 },
+      }}
+    >
+      <div className="mb-2 flex items-center justify-between px-1">
+        <h2 className="text-base font-semibold text-foreground">
+          Recent Savings
+        </h2>
+        {rows.length > 3 && (
+          <button
+            type="button"
+            onClick={() => setShowAll((v) => !v)}
+            className="text-sm font-semibold text-primary"
+          >
+            {showAll ? "Show less" : "View All"}
+          </button>
+        )}
+      </div>
+
+      <div className="rounded-3xl border border-border bg-card p-2 shadow-sm">
+        {loading ? (
+          <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            Loading…
+          </div>
+        ) : !hasTrip ? (
+          <p className="px-3 py-8 text-center text-sm text-muted-foreground">
+            Save your trip to start a savings history.
+          </p>
+        ) : rows.length === 0 ? (
+          <p className="px-3 py-8 text-center text-sm text-muted-foreground">
+            No savings logged yet. Tap "Log Savings" to add your first deposit.
+          </p>
+        ) : (
+          <ul className="divide-y divide-border">
+            {visible.map((e) => {
+              const positive = e.amount >= 0;
+              return (
+                <li
+                  key={e.id}
+                  className="flex items-center gap-3 px-3 py-3"
+                >
+                  <span
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold text-secondary"
+                    style={{ backgroundColor: "hsl(var(--secondary) / 0.12)" }}
+                  >
+                    $
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-foreground">
+                      {format(new Date(e.createdAt), "MMM d, yyyy")}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {e.note || "Manual entry"} · Total {fmt0(e.running)}
+                    </p>
+                  </div>
+                  <span
+                    className={`shrink-0 text-sm font-bold tabular-nums ${
+                      positive ? "text-secondary" : "text-primary"
+                    }`}
+                  >
+                    {positive ? "+" : "−"}
+                    {fmt2(Math.abs(e.amount))}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </motion.div>
+  );
+}

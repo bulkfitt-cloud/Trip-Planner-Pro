@@ -16,6 +16,7 @@ const SignInPage = lazy(() => import("@/pages/SignInPage"));
 const SignUpPage = lazy(() => import("@/pages/SignUpPage"));
 const AdminPage = lazy(() => import("@/pages/AdminPage"));
 const PlanTab = lazy(() => import("@/pages/PlanTab"));
+const SaveTab = lazy(() => import("@/pages/SaveTab"));
 const BillingPage = lazy(() => import("@/pages/BillingPage"));
 const UpgradeSuccessPage = lazy(() => import("@/pages/UpgradeSuccessPage"));
 
@@ -58,13 +59,13 @@ function App() {
                     <Switch>
                       <Route path="/" component={Home} />
                       <Route path="/plan" component={PlanTab} />
+                      <Route path="/save" component={SaveTab} />
                       <Route path="/sign-in/*?" component={GuardedSignInPage} />
                       <Route path="/sign-up/*?" component={GuardedSignUpPage} />
                       <Route path="/admin" component={AdminPage} />
                       <Route path="/billing" component={BillingPage} />
                       <Route path="/upgrade-success" component={UpgradeSuccessPage} />
                       {/* Back-compat: old tab URLs collapse to the simplified routes. */}
-                      <Route path="/save"><Redirect to="/" /></Route>
                       <Route path="/home"><Redirect to="/" /></Route>
                       <Route path="/dashboard"><Redirect to="/" /></Route>
                       <Route path="/trips"><Redirect to="/" /></Route>

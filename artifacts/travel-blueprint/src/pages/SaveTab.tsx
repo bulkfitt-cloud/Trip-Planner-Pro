@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   addDays,
   differenceInCalendarDays,
@@ -13,6 +13,8 @@ import {
   Check,
   ChevronDown,
   Loader2,
+  Map,
+  PartyPopper,
   PiggyBank,
   Plus,
   TrendingUp,
@@ -132,6 +134,7 @@ export default function SaveTab() {
         isSignedIn={isSignedIn}
         onSelectTrip={setSelectedId}
         onGoHome={() => setLocation("/")}
+        onViewPlan={() => setLocation("/plan")}
       />
     </AppShell>
   );
@@ -147,6 +150,7 @@ function SaveBoard({
   isSignedIn,
   onSelectTrip,
   onGoHome,
+  onViewPlan,
 }: {
   data: TripFormData;
   tripId: string | null;
@@ -157,9 +161,12 @@ function SaveBoard({
   isSignedIn: boolean;
   onSelectTrip: (id: string) => void;
   onGoHome: () => void;
+  onViewPlan: () => void;
 }) {
   const qc = useQueryClient();
   const [logOpen, setLogOpen] = useState(false);
+  const [showCelebration, setShowCelebration] = useState(false);
+  const [runConfetti, setRunConfetti] = useState(false);
   const seededTripIds = useRef(new Set<string>());
 
   const stats = calculateTripFinances(data);
@@ -238,6 +245,56 @@ function SaveBoard({
         : saved >= expectedByNow * 0.95
           ? "on"
           : "behind";
+
+  const isComplete = target > 0 && saved >= target;
+
+  const celebrationKey = `tb-celebrated-${tripId ?? "local"}`;
+
+  // Detect when a trip's goal becomes fully funded and open the celebration.
+  // We only *read* the persisted flag here (never write it) so React 18
+  // StrictMode's throwaway effect pass can't silently consume the event.
+  // If the balance drops back below the goal we clear the flag, so reaching
+  // the goal again re-triggers the celebration.
+  useEffect(() => {
+    if (target <= 0) return;
+    if (tripId && savingsLoading) return; // wait for the real balance
+    let celebrated = false;
+    try {
+      celebrated = localStorage.getItem(celebrationKey) === "1";
+    } catch {
+      // ignore (private mode, etc.)
+    }
+    if (isComplete) {
+      if (!celebrated) {
+        setShowCelebration(true);
+        setRunConfetti(true);
+      }
+    } else if (celebrated) {
+      try {
+        localStorage.removeItem(celebrationKey);
+      } catch {
+        // ignore
+      }
+    }
+  }, [isComplete, target, savingsLoading, celebrationKey, tripId]);
+
+  // Persist the "already celebrated" flag only once the modal is actually
+  // shown — kept separate from detection so it survives StrictMode safely.
+  useEffect(() => {
+    if (!showCelebration) return;
+    try {
+      localStorage.setItem(celebrationKey, "1");
+    } catch {
+      // ignore
+    }
+  }, [showCelebration, celebrationKey]);
+
+  // Confetti runs for ~4s, then leaves the success banner behind.
+  useEffect(() => {
+    if (!runConfetti) return;
+    const t = setTimeout(() => setRunConfetti(false), 4200);
+    return () => clearTimeout(t);
+  }, [runConfetti]);
 
   return (
     <div className="mx-auto max-w-2xl px-4 pb-10 pt-5 sm:pt-7">
@@ -318,13 +375,30 @@ function SaveBoard({
           </div>
           <ProgressBar pct={pctFunded} />
           <div className="mt-2 flex items-center justify-between text-xs">
-            <span className="font-medium text-foreground">
-              {Math.round(pctFunded)}% funded
-            </span>
+            {isComplete ? (
+              <span className="font-semibold text-secondary">
+                Goal reached 🎉
+              </span>
+            ) : (
+              <span className="font-medium text-foreground">
+                {Math.round(pctFunded)}% funded
+              </span>
+            )}
             <span className="text-muted-foreground tabular-nums">
               Goal: {fmt0(target)}
             </span>
           </div>
+          {isComplete && (
+            <div className="mt-3 flex">
+              <span
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold text-secondary"
+                style={{ backgroundColor: "hsl(var(--secondary) / 0.12)" }}
+              >
+                <Check className="h-3.5 w-3.5" />
+                Ready to travel
+              </span>
+            </div>
+          )}
         </Card>
 
         {/* Required Savings Pace */}
@@ -368,8 +442,12 @@ function SaveBoard({
           <SaveGate isSignedIn={isSignedIn} onGoHome={onGoHome} />
         )}
 
-        {/* Status */}
-        <StatusCard status={status} dailyReq={dailyReq} />
+        {/* Status / success banner */}
+        {isComplete ? (
+          <SuccessBanner />
+        ) : (
+          <StatusCard status={status} dailyReq={dailyReq} />
+        )}
 
         {/* Recent Savings */}
         <RecentSavings
@@ -387,6 +465,24 @@ function SaveBoard({
           suggested={weeklyReq}
         />
       )}
+
+      <AnimatePresence>
+        {runConfetti && <Confetti key="confetti" />}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showCelebration && (
+          <CelebrationModal
+            key="celebration"
+            destination={data.destination}
+            onViewPlan={() => {
+              setShowCelebration(false);
+              onViewPlan();
+            }}
+            onKeepSaving={() => setShowCelebration(false)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -549,6 +645,172 @@ function TrendGlyph({ color }: { color: string }) {
         fill={color}
       />
     </svg>
+  );
+}
+
+function SuccessBanner() {
+  const accent = "hsl(var(--secondary))";
+  return (
+    <motion.div
+      variants={{
+        hidden: { opacity: 0, y: 16 },
+        show: { opacity: 1, y: 0 },
+      }}
+      className="flex items-center gap-4 overflow-hidden rounded-3xl border p-5 shadow-sm"
+      style={{
+        backgroundColor: "hsl(var(--secondary) / 0.08)",
+        borderColor: "hsl(var(--secondary) / 0.2)",
+      }}
+    >
+      <span
+        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white"
+        style={{ backgroundColor: accent }}
+      >
+        <Check className="h-6 w-6" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold" style={{ color: accent }}>
+          You're fully funded!
+        </p>
+        <p className="mt-0.5 text-sm text-muted-foreground">
+          Amazing! You've reached your goal.
+        </p>
+      </div>
+      <TrendGlyph color={accent} />
+    </motion.div>
+  );
+}
+
+function Confetti() {
+  const pieces = useMemo(() => {
+    const colors = [
+      "hsl(var(--primary))",
+      "hsl(var(--secondary))",
+      "hsl(var(--chart-3))",
+      "hsl(var(--chart-2))",
+      "hsl(var(--chart-1))",
+    ];
+    return Array.from({ length: 90 }, (_, i) => ({
+      id: i,
+      left: Math.random() * 100,
+      delay: Math.random() * 0.7,
+      duration: 2.6 + Math.random() * 1.8,
+      size: 6 + Math.random() * 8,
+      rotate: Math.random() * 360,
+      drift: (Math.random() - 0.5) * 140,
+      color: colors[i % colors.length],
+      round: Math.random() > 0.5,
+    }));
+  }, []);
+
+  return (
+    <motion.div
+      initial={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.4 }}
+      className="pointer-events-none fixed inset-0 z-[110] overflow-hidden"
+      aria-hidden
+    >
+      {pieces.map((p) => (
+        <motion.span
+          key={p.id}
+          initial={{ y: "-12vh", x: 0, opacity: 1, rotate: p.rotate }}
+          animate={{ y: "112vh", x: p.drift, rotate: p.rotate + 540 }}
+          transition={{ duration: p.duration, delay: p.delay, ease: "easeIn" }}
+          style={{
+            position: "absolute",
+            left: `${p.left}%`,
+            width: p.size,
+            height: p.round ? p.size : p.size * 0.42,
+            backgroundColor: p.color,
+            borderRadius: p.round ? "9999px" : "2px",
+          }}
+        />
+      ))}
+    </motion.div>
+  );
+}
+
+function CelebrationModal({
+  destination,
+  onViewPlan,
+  onKeepSaving,
+}: {
+  destination: string;
+  onViewPlan: () => void;
+  onKeepSaving: () => void;
+}) {
+  const primaryRef = useRef<HTMLButtonElement>(null);
+  const closeRef = useRef(onKeepSaving);
+  closeRef.current = onKeepSaving;
+
+  useEffect(() => {
+    primaryRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeRef.current();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-6">
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.25 }}
+        className="absolute inset-0 bg-foreground/40 backdrop-blur-sm"
+        onClick={onKeepSaving}
+      />
+      <motion.div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Trip fully funded"
+        initial={{ opacity: 0, scale: 0.9, y: 16 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.95, y: 8 }}
+        transition={{ type: "spring", stiffness: 280, damping: 24 }}
+        className="relative w-full max-w-sm rounded-[2rem] bg-card p-7 text-center shadow-2xl"
+      >
+        <div
+          className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full"
+          style={{
+            background:
+              "radial-gradient(circle at 50% 40%, hsl(var(--secondary) / 0.18), hsl(var(--chart-3) / 0.16))",
+          }}
+        >
+          <PartyPopper className="h-9 w-9 text-primary" />
+        </div>
+        <h2 className="font-serif text-2xl font-bold tracking-tight text-foreground">
+          Trip Fully Funded 🎉
+        </h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          You reached your savings goal for{" "}
+          <span className="font-semibold text-foreground">{destination}</span>!
+        </p>
+        <button
+          ref={primaryRef}
+          type="button"
+          onClick={onViewPlan}
+          className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-secondary py-3.5 text-base font-semibold text-secondary-foreground shadow-sm transition-transform active:scale-[0.99]"
+        >
+          <Map className="h-5 w-5" />
+          View Trip Plan
+        </button>
+        <button
+          type="button"
+          onClick={onKeepSaving}
+          className="mt-3 w-full rounded-2xl border py-3.5 text-base font-semibold text-secondary transition-colors active:scale-[0.99]"
+          style={{ borderColor: "hsl(var(--secondary) / 0.4)" }}
+        >
+          Keep Saving / Add Buffer
+        </button>
+      </motion.div>
+    </div>
   );
 }
 

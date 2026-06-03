@@ -38,6 +38,9 @@ export default function PlanTab() {
         return { id: primary.id, created: false };
       }
       const r = await createSavedTrip(data);
+      // Link the draft to the new trip so future recalculations update it in
+      // place instead of creating duplicates.
+      saveLocalDraft(data, r.id);
       return { id: r.id, created: true };
     },
     onSuccess: (r) => {

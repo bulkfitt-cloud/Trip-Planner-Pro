@@ -68,7 +68,8 @@ function deserialize(raw: Record<string, unknown>): TripFormData | null {
 
 export default function SaveTab() {
   const [, setLocation] = useLocation();
-  const { isLoaded, isLoading, isSignedIn, primary, parsed } = useActiveTrip();
+  const { isLoaded, isLoading, isSignedIn, primary, parsed, activeTripId } =
+    useActiveTrip();
 
   const tripsQuery = useQuery({
     queryKey: ["saved-trips"],
@@ -84,12 +85,26 @@ export default function SaveTab() {
     return primary;
   }, [selectedId, trips, primary]);
 
+  // Trip data shown. With an explicit selection we show that record; otherwise
+  // we show the freshest trip. `parsed` already resolves the local draft (a
+  // brand-new calculation) vs. the most-recent saved trip by timestamp, so a
+  // freshly calculated trip appears here immediately — keeping Save in sync with
+  // the calculator and the Plan tab (one source of truth).
   const data: TripFormData | null = useMemo(() => {
-    if (activeTrip) return deserialize(activeTrip.data) ?? parsed;
-    return parsed;
-  }, [activeTrip, parsed]);
+    if (selectedId && activeTrip) return deserialize(activeTrip.data) ?? parsed;
+    return parsed ?? (activeTrip ? deserialize(activeTrip.data) : null);
+  }, [selectedId, activeTrip, parsed]);
 
-  const tripId = activeTrip?.id ?? null;
+  // Which trip the live savings balance is attached to. For an explicit
+  // selection it's that trip. Otherwise it's the saved record the active draft
+  // is linked to (`activeTripId`) — a stable id, so savings persist across
+  // recalculations of the same trip. When the active trip is a brand-new,
+  // unsaved calculation, `activeTripId` is null and we track its balance
+  // locally instead.
+  const tripId = useMemo(() => {
+    if (selectedId && activeTrip) return activeTrip.id;
+    return activeTripId;
+  }, [selectedId, activeTrip, activeTripId]);
 
   const savingsQuery = useQuery<SavingsState>({
     queryKey: ["trip-savings", tripId],

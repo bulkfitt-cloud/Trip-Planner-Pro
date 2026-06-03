@@ -26,7 +26,10 @@ import {
   fetchCurrentTrip,
   saveCurrentTrip,
   listSavedTrips,
+  createSavedTrip,
+  updateSavedTrip,
 } from "@/lib/api";
+import { sameTripIdentity } from "@/lib/useActiveTrip";
 import { useToast } from "@/hooks/use-toast";
 import { saveLocalDraft, loadLocalDraft } from "@/lib/localDraft";
 import { format } from "date-fns";
@@ -145,14 +148,73 @@ export default function Home() {
         )[0]
       : null;
 
+  // Keep the canonical saved trip in sync with the latest calculation so the
+  // Save tab, the live savings tracker, and the dashboard shortcut all reflect
+  // the newest numbers (one source of truth). The trip being edited is
+  // identified by the *stable* link the local draft carries (`tripId`), so a
+  // recalculation always updates the right record in place — never the wrong
+  // same-destination trip. A brand-new trip is created and its id is written
+  // back into the draft (inside mutationFn, so it survives this page
+  // unmounting on navigation). The free-tier trip cap (403) is swallowed — the
+  // local/server draft still carries the latest numbers and the user can
+  // upgrade via the explicit Save button.
+  const persistSavedTripMutation = useMutation({
+    mutationFn: async (data: TripFormData) => {
+      const trips = tripsList?.trips ?? [];
+      const draft = loadLocalDraft();
+
+      if (draft?.tripId) {
+        // The draft is linked to a specific trip — that id is authoritative.
+        // Update it directly (no list-membership precheck, so a stale cache
+        // never causes us to pick the wrong same-destination trip). Only a
+        // genuine 404 means the link is dead and we should recreate.
+        try {
+          const rec = trips.find((t) => t.id === draft.tripId);
+          await updateSavedTrip(draft.tripId, data, rec?.title ?? undefined);
+          saveLocalDraft(data, draft.tripId);
+          return;
+        } catch (err) {
+          if ((err as { status?: number }).status !== 404) throw err;
+          // Link is dead — fall through and create a fresh trip.
+        }
+      } else {
+        // Unlinked draft (legacy): adopt an existing same-destination trip.
+        const byDest = trips.find((t) => sameTripIdentity(data, t));
+        if (byDest) {
+          await updateSavedTrip(byDest.id, data, byDest.title ?? undefined);
+          saveLocalDraft(data, byDest.id);
+          return;
+        }
+      }
+
+      try {
+        const created = await createSavedTrip(data);
+        saveLocalDraft(data, created.id);
+      } catch (err) {
+        if ((err as { status?: number }).status !== 403) throw err;
+      }
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ["saved-trips"] });
+    },
+  });
+
   function onSubmit(data: TripFormData) {
     // Always save locally so the Plan/Save tabs hydrate even when signed-out.
+    // Preserves the existing trip link so recalculating keeps editing the same
+    // saved trip.
     saveLocalDraft(data);
     // Signed-in users also get a server-side draft so it's available on
-    // other devices.
+    // other devices, plus an upsert of the canonical saved trip so every
+    // surface (Save tab, savings tracker, dashboard) stays in sync. Guard
+    // against a duplicate create from a double-submit before the first
+    // resolves.
     if (isSignedIn) {
       saveDraftMutation.mutate(data);
       void queryClient.invalidateQueries({ queryKey: ["current-trip"] });
+      if (!persistSavedTripMutation.isPending) {
+        persistSavedTripMutation.mutate(data);
+      }
     }
     setLocation("/plan");
   }
@@ -270,7 +332,9 @@ export default function Home() {
                   const parsed = deserializeTripData(
                     latestSavedTrip.data as Record<string, unknown>,
                   );
-                  saveLocalDraft(parsed);
+                  // Link the draft to this trip so editing it updates the
+                  // right saved record in place.
+                  saveLocalDraft(parsed, latestSavedTrip.id);
                   setLocation("/plan");
                 } catch {
                   toast({

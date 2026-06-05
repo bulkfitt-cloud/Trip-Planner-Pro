@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useLocation, Redirect } from "wouter";
+import { useLocation } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -13,6 +13,7 @@ import {
   Check,
   ChevronDown,
   Loader2,
+  Lock,
   Map,
   PartyPopper,
   PiggyBank,
@@ -30,6 +31,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useActiveTrip } from "@/lib/useActiveTrip";
 import { useEntitlements } from "@/hooks/useEntitlements";
+import { useUpgradeModal } from "@/lib/upgradeModal";
 import { calculateTripFinances } from "@/lib/calculations";
 import {
   useSavingsGoal,
@@ -77,9 +79,12 @@ function deserialize(raw: Record<string, unknown>): TripFormData | null {
  * Premium gate for the Save tab. Savings tracking is premium-only, so we resolve
  * auth + entitlements here and only mount the savings content (and its queries)
  * for premium users. Free / signed-out users — including direct navigation to
- * `/save` — are redirected to the calculator before any Save UI renders.
+ * `/save` — get a locked upgrade (or sign-in) prompt instead of the savings
+ * tools, before any Save UI renders.
  */
 export default function SaveTab() {
+  const [, setLocation] = useLocation();
+  const { open: openUpgrade } = useUpgradeModal();
   const {
     entitlements,
     loaded: entLoaded,
@@ -97,8 +102,36 @@ export default function SaveTab() {
     );
   }
 
-  if (!isSignedIn || !entitlements.hasFullAccess) {
-    return <Redirect to="/" />;
+  // Signed-out: prompt sign-in rather than exposing the savings tools.
+  if (!isSignedIn) {
+    return (
+      <AppShell>
+        <TabEmptyState
+          icon={Lock}
+          eyebrow="Premium"
+          title="Sign in to track your savings"
+          body="Savings tracking is a Premium feature. Sign in to set a goal and log your progress toward your trip."
+          ctaLabel="Sign in"
+          onCta={() => setLocation("/sign-in")}
+        />
+      </AppShell>
+    );
+  }
+
+  // Signed-in but free: show a locked upgrade prompt, not the savings tools.
+  if (!entitlements.hasFullAccess) {
+    return (
+      <AppShell>
+        <TabEmptyState
+          icon={Lock}
+          eyebrow="Premium feature"
+          title="Unlock savings tracking with Premium"
+          body="Set a savings goal for your trip and watch your progress grow. Upgrade to Premium to track every dollar toward your next adventure."
+          ctaLabel="Upgrade to Premium"
+          onCta={() => openUpgrade("save_limit")}
+        />
+      </AppShell>
+    );
   }
 
   return <SaveTabContent />;

@@ -1,0 +1,209 @@
+Build/update the premium Home dashboard for MyTravelPal and make sure the full user flow works correctly.
+
+Use the attached dashboard image as the visual direction.
+
+Main goal:
+Premium users should land on a clean Home dashboard that automatically shows their most recently saved trip, savings progress, and quick actions.
+
+1. Navigation behavior
+
+Free users:
+
+* Home tab should be labeled “Calculate.”
+* Free users can only access:
+
+  * Trip calculator
+  * Trip results
+  * Export/download PDF
+* Hide or lock:
+
+  * Home dashboard
+  * Save tab
+  * Saved trips
+  * Savings tracking
+  * Log savings
+
+Premium users:
+
+* Bottom navigation should show:
+
+  * Home
+  * Plan
+  * Save
+* Home should open the premium dashboard.
+* Plan should show the trip budget/blueprint.
+* Save should show savings progress only.
+
+2. Premium Home dashboard layout
+
+Home dashboard should show:
+
+Header:
+
+* Greeting
+* “Here’s your trip dashboard”
+* Subtitle: “All your trip info and savings at a glance.”
+
+Hero trip card:
+
+* Destination
+* Trip dates
+* Traveler count
+* Days remaining
+* Button: “View trip details”
+* This button should take the user to the Plan tab.
+
+Trip overview cards:
+
+* Total Trip Cost
+* Your Share
+* Left to Save
+* Daily Budget
+
+Savings Progress card:
+
+* Saved so far
+* Progress percentage
+* Left to save
+* Progress bar
+* Goal label
+* Make sure the goal label clearly says either:
+
+  * “Goal: your share”
+  * or “Goal: full group”
+
+Quick Actions:
+
+* Continue Planning → opens Plan tab
+* Log Savings → opens Save tab and focuses Log Savings
+* Export PDF → downloads/exports the Travel Blueprint PDF
+* Calculate New Trip → opens calculator flow
+
+Recent Savings:
+
+* Show last 3 savings deposits
+* Include date, label, and amount
+* If there are no deposits, show empty state: “No savings logged yet.”
+
+3. Plan tab
+
+Plan should answer: “What will this trip cost?”
+
+Keep:
+
+* Destination card
+* Trip dates
+* Traveler count
+* Budget Overview
+* Cost Breakdown
+* Daily spending budget
+* Export Travel Blueprint PDF button
+* Update Saved Trip button
+
+Plan must clearly show:
+
+* Your Estimated Share
+* Group Total, if multiple travelers
+* Amount saved so far
+* Left to save
+
+Do not let Plan and Save show conflicting totals.
+
+4. Save tab
+
+Save should answer: “Am I on track to afford this trip?”
+
+Keep Save simple.
+
+Show:
+
+* Small trip snapshot card
+* Savings goal
+* Saved so far
+* Remaining
+* Progress bar
+* Daily savings goal
+* Weekly savings goal
+* Monthly savings goal
+* Log Savings button
+* Recent Savings Deposits
+
+Remove Cost Breakdown from Save because Cost Breakdown belongs in Plan.
+
+5. Savings goal logic
+
+Add a simple savings goal mode:
+
+Saving for:
+
+* My share
+* Full group
+
+If “My share” is selected:
+
+* Savings goal = user’s individual trip share.
+
+If “Full group” is selected:
+
+* Savings goal = full group trip total.
+
+This selection should update:
+
+* Home dashboard
+* Plan tab
+* Save tab
+* Progress percentage
+* Left to save
+* Required daily/weekly/monthly savings pace
+
+6. Data sync requirements
+
+Use one source of truth for saved trip data.
+
+When a user calculates and saves a trip:
+
+* Save the latest trip data.
+* Make it the default active trip.
+* Update Home immediately.
+* Update Plan immediately.
+* Update Save immediately.
+* Do not pull from stale cached values.
+
+When a user logs savings:
+
+* Update saved amount immediately.
+* Recalculate remaining amount.
+* Recalculate progress percentage.
+* Recalculate savings pace.
+* Update Home, Plan, and Save immediately.
+
+7. Edge cases
+
+If no saved trip exists:
+
+* Home should show an empty state:
+
+  * “No saved trip yet”
+  * Button: “Calculate your first trip”
+* Save should show:
+
+  * “Save a trip first to start tracking progress.”
+* Plan should show the calculator/results flow instead of blank data.
+
+If saved amount is greater than or equal to goal:
+
+* Remaining should show $0.
+* Progress should cap at 100%.
+* Show status: “Goal reached 🎉”
+
+8. Keep it simple
+
+Do not add extra tabs, AI features, booking timelines, smart suggestions, or complicated planning tools right now.
+
+The core app flow should be:
+
+Free user:
+Calculate → View results → Export PDF → Upgrade prompt
+
+Premium user:
+Calculate → Save trip → Home dashboard updates → Plan trip → Track savings

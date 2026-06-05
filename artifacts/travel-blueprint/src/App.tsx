@@ -19,6 +19,7 @@ const AdminPage = lazy(() => import("@/pages/AdminPage"));
 const PlanTab = lazy(() => import("@/pages/PlanTab"));
 const SaveTab = lazy(() => import("@/pages/SaveTab"));
 const Calculate = lazy(() => import("@/pages/Calculate"));
+const Compare = lazy(() => import("@/pages/Compare"));
 const BillingPage = lazy(() => import("@/pages/BillingPage"));
 const UpgradeSuccessPage = lazy(() => import("@/pages/UpgradeSuccessPage"));
 
@@ -62,6 +63,7 @@ function App() {
                     <Switch>
                       <Route path="/" component={Home} />
                       <Route path="/calculate" component={Calculate} />
+                      <Route path="/compare" component={Compare} />
                       <Route path="/plan" component={PlanTab} />
                       <Route path="/save" component={SaveTab} />
                       <Route path="/sign-in/*?" component={GuardedSignInPage} />

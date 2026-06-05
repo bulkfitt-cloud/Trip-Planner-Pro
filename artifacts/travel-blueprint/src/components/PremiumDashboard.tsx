@@ -19,6 +19,7 @@ import {
   DollarSign,
   FileText,
   Plane,
+  Scale,
   Loader2,
 } from "lucide-react";
 import type { TripFormData } from "@/lib/schema";
@@ -289,7 +290,7 @@ export function PremiumDashboard({
           <h3 className="mb-2 px-1 text-base font-semibold text-foreground">
             Quick Actions
           </h3>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <QuickAction
               icon={Map}
               tint="--primary"
@@ -297,8 +298,14 @@ export function PremiumDashboard({
               onClick={() => setLocation("/plan")}
             />
             <QuickAction
-              icon={DollarSign}
+              icon={Scale}
               tint="--secondary"
+              label="Compare Trips"
+              onClick={() => setLocation("/compare")}
+            />
+            <QuickAction
+              icon={DollarSign}
+              tint="--chart-2"
               label="Log Savings"
               onClick={() => setLocation("/save?log=1")}
             />
@@ -311,7 +318,7 @@ export function PremiumDashboard({
             />
             <QuickAction
               icon={Plane}
-              tint="--chart-2"
+              tint="--primary"
               label="Calculate New Trip"
               onClick={() => setLocation("/calculate")}
             />

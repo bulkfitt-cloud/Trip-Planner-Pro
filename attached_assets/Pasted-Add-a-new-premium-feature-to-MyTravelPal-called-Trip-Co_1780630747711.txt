@@ -1,0 +1,149 @@
+Add a new premium feature to MyTravelPal called **Trip Comparison**.
+
+Use the attached/reference screenshot of the Compare Trips screen as the design direction. Match the current MyTravelPal branding from the app: cream/off-white background, terracotta buttons, teal savings accents, rounded cards, soft shadows, serif-style headings, clean icons, and the existing bottom navigation.
+
+Feature placement:
+
+1. Add **Compare Trips** to the Home tab under Quick Actions.
+
+   * It should appear as a new quick action card.
+   * Use a scales icon, split arrows icon, or comparison-style icon.
+   * Label: **Compare Trips**
+   * Keep the same card style as Continue Planning, Log Savings, Export PDF, and Calculate New Trip.
+
+2. Add **Compare this trip** to the Plan tab.
+
+   * Place it near the existing **Export Travel Blueprint PDF** and **Update saved trip** buttons.
+   * When clicked from the Plan tab, the current trip should already be pre-selected in the comparison flow.
+   * The user should only need to choose one more saved trip.
+
+Trip Comparison flow:
+
+Screen 1: Select Trips
+
+* Title: **Compare Trips**
+* Premium badge in the top right.
+* Header text: **Let’s compare your trips**
+* Subtitle: **Select 2 saved trips and we’ll analyze which one makes the most financial sense for you.**
+* Add an info card:
+  **How it works**
+  “We’ll analyze your trips based on cost, savings timeline, affordability, and your preferences.”
+* Show saved trips as selectable cards.
+* Each trip card should pull real saved trip data from the app:
+
+  * Destination
+  * Dates
+  * Trip length
+  * Number of travelers
+  * User’s estimated share
+  * Total trip cost
+  * Optional image/flag if already available
+* User must select exactly 2 trips.
+* Selected cards should have a terracotta border and checkmark.
+* Add a bottom button:
+  **Compare These Trips**
+* Under the button, show small text: **Premium feature**
+
+Screen 2: Preference Survey
+After the user selects 2 trips, show a short survey before analysis.
+
+Questions:
+
+1. What matters most to you?
+
+   * Lowest total cost
+   * Easiest to save for
+   * Best value for the experience
+   * Lowest financial stress
+
+2. How comfortable are you with aggressive saving?
+
+   * Not comfortable
+   * Somewhat comfortable
+   * Very comfortable
+
+3. Do you want to prioritize:
+
+   * Traveling sooner
+   * Having more time to save
+   * No preference
+
+4. How important is having extra money left over after saving?
+
+   * Very important
+   * Somewhat important
+   * Not important
+
+Add button:
+**Analyze My Trips**
+
+Screen 3: Loading Analysis
+Show a branded loading screen using the same cream/terracotta/teal style.
+
+Text:
+**Analyzing your trips...**
+
+Animated checklist:
+
+* Comparing total costs
+* Checking savings timelines
+* Calculating affordability
+* Measuring financial pressure
+* Reviewing your preferences
+* Finding the smarter trip
+
+Screen 4: Recommendation Results
+Render a final results screen with one clear recommendation.
+
+Show:
+
+* Recommended trip
+* Financial Fit Score out of 100
+* Badge such as **Best Financial Choice**, **Easiest to Save For**, or **Best Value**
+* Short explanation in plain English explaining why that trip is better financially
+
+Example:
+“Based on your saved trip data and preferences, Phuket, Thailand is the better financial choice. It has a lower estimated share, a lower total trip cost, and gives you more time to save compared to Kyoto, Japan.”
+
+Also show:
+
+* Trip ranking cards
+* Side-by-side comparison table/card with:
+
+  * User’s estimated share
+  * Total trip cost
+  * Left to save
+  * Already saved
+  * Days until trip
+  * Monthly savings needed
+  * Daily spending budget
+  * Financial pressure level
+
+Logic:
+The recommendation should not simply pick the cheapest trip. It should combine saved trip metrics with the user’s survey answers.
+
+Use these factors:
+
+* Lower user estimated share
+* Lower total trip cost
+* Lower left-to-save amount
+* More days until trip
+* Lower weekly/monthly savings required
+* Better affordability score
+* Lower financial pressure
+* User’s stated preference from the survey
+
+Premium logic:
+
+* This feature is premium-only.
+* Free users can see the locked Compare Trips card, but when they tap it, show a premium upgrade message:
+  “Compare saved trips and see which one makes the most financial sense with Premium.”
+* Do not let free users complete the comparison.
+
+Important:
+
+* Do not remove or break the current Home, Plan, or Save tabs.
+* Do not break Calculate New Trip, Log Savings, Export PDF, Update Saved Trip, or existing saved trip functionality.
+* Use existing saved trip data only. Do not ask users to re-enter trip costs manually.
+* Make sure the Plan tab version pre-selects the current trip automatically.
+* Keep everything mobile responsive.

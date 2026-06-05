@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
-import { Loader2, Map, Bookmark, BookmarkCheck } from "lucide-react";
+import { Loader2, Map, Bookmark, BookmarkCheck, Scale } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AppShell } from "@/components/AppShell";
 import { Dashboard } from "@/components/Dashboard";
@@ -9,6 +9,7 @@ import { ExportPDFButton } from "@/components/ExportPDFButton";
 import { SavingForToggle } from "@/components/SavingForToggle";
 import { Button } from "@/components/ui/button";
 import { useActiveTrip } from "@/lib/useActiveTrip";
+import { useEntitlements } from "@/hooks/useEntitlements";
 import { useToast } from "@/hooks/use-toast";
 import { useUpgradeModal } from "@/lib/upgradeModal";
 import { useSavingsGoal } from "@/lib/savingsGoal";
@@ -33,8 +34,20 @@ export default function PlanTab() {
   const [workingData, setWorkingData] = useState<TripFormData | null>(null);
   const { toast } = useToast();
   const { open: openUpgrade } = useUpgradeModal();
+  const { entitlements, loaded: entLoaded } = useEntitlements();
   const { basis } = useSavingsGoal();
   const queryClient = useQueryClient();
+
+  function handleCompare() {
+    // Wait for entitlements to resolve so premium users don't get a transient
+    // upgrade prompt on a fast click.
+    if (!entLoaded) return;
+    if (!entitlements.hasFullAccess) {
+      openUpgrade("save_limit");
+      return;
+    }
+    setLocation(activeTripId ? `/compare?trip=${activeTripId}` : "/compare");
+  }
 
   // Live savings balance for the active trip — keeps Plan's "saved so far" /
   // "left to save" in lockstep with the Save tab (one source of truth).
@@ -141,6 +154,18 @@ export default function PlanTab() {
           </div>
           <div className="flex items-center gap-2">
             <ExportPDFButton data={workingData} />
+            {isSignedIn && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={handleCompare}
+                data-testid="button-compare-this-trip"
+                className="gap-1.5"
+              >
+                <Scale className="w-3.5 h-3.5" />
+                Compare this trip
+              </Button>
+            )}
             {isSignedIn && (
               <Button
                 size="sm"

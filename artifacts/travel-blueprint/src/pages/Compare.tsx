@@ -15,22 +15,30 @@ import {
   Calculator,
   CalendarDays,
   Check,
+  CircleDollarSign,
   Clock,
   Crown,
+  DollarSign,
+  FileText,
   Globe,
   Info,
+  Lightbulb,
   Lock,
   Loader2,
   Luggage,
   MapPin,
   PieChart,
+  PiggyBank,
   Scale,
   Search,
+  Shield,
   Signpost,
   Sparkles,
   Star,
+  TrendingUp,
   Trophy,
   Users,
+  Wallet,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { TabEmptyState } from "@/components/TabEmptyState";
@@ -40,10 +48,12 @@ import { useEntitlements } from "@/hooks/useEntitlements";
 import { useUpgradeModal } from "@/lib/upgradeModal";
 import { listSavedTrips, fetchTripSavings, type SavingsState } from "@/lib/api";
 import { tripFormSchema, type TripFormData } from "@/lib/schema";
-import { calculateTripFinances } from "@/lib/calculations";
+import { saveLocalDraft } from "@/lib/localDraft";
+import { calculateTripFinances, type RealityCheck } from "@/lib/calculations";
 import {
   computeTripMetrics,
   computeComparison,
+  type TripMetrics,
   DEFAULT_COMPARE_ANSWERS,
   type CompareAnswers,
   type ComparePriority,
@@ -62,6 +72,26 @@ const fmt = (n: number) =>
 
 function toTitleCase(str: string): string {
   return str.replace(/\S+/g, (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
+}
+
+const PRESSURE_LABEL: Record<RealityCheck, string> = {
+  funded: "Fully funded",
+  affordable: "Low",
+  stretch: "Moderate",
+  high_pressure: "High",
+};
+
+const PRESSURE_RANK: Record<RealityCheck, number> = {
+  funded: 0,
+  affordable: 1,
+  stretch: 2,
+  high_pressure: 3,
+};
+
+/** First segment of a destination ("Phuket, Thailand" → "Phuket"). */
+function shortPlace(destination: string): string {
+  const head = destination.split(",")[0]?.trim();
+  return toTitleCase(head && head.length > 0 ? head : destination);
 }
 
 function deserialize(raw: Record<string, unknown>): TripFormData | null {
@@ -335,7 +365,11 @@ function CompareContent() {
                 key="results"
                 result={result}
                 onRestart={restart}
-                onHome={() => setLocation("/")}
+                onOpenTrip={(tripId, dest) => {
+                  const t = selectedTrips.find((x) => x.id === tripId);
+                  if (t) saveLocalDraft(t.data, t.id);
+                  setLocation(dest === "save" ? "/save" : "/plan");
+                }}
               />
             )}
           </AnimatePresence>
@@ -902,14 +936,170 @@ function LoadingScreen({ onBack }: { onBack: () => void }) {
 function ResultsScreen({
   result,
   onRestart,
-  onHome,
+  onOpenTrip,
 }: {
   result: ComparisonResult;
   onRestart: () => void;
-  onHome: () => void;
+  onOpenTrip: (tripId: string, dest: "save" | "plan") => void;
 }) {
-  const { recommended, runnerUp, badge, explanation, rows, ranked } = result;
-  const labels = ranked.map((r) => toTitleCase(r.metrics.destination));
+  const { recommended, runnerUp, badge, explanation, ranked } = result;
+  const rec = recommended.metrics;
+  const run = runnerUp.metrics;
+  const recName = toTitleCase(rec.destination);
+  const recShort = shortPlace(rec.destination);
+
+  // Reason chips — recommended trip's advantages vs. the runner-up.
+  const costDiff = run.totalCost - rec.totalCost;
+  const monthlyDiff = run.monthlySavingsNeeded - rec.monthlySavingsNeeded;
+  const daysDiff = rec.daysUntil - run.daysUntil;
+  const pressureBetter = PRESSURE_RANK[rec.pressure] < PRESSURE_RANK[run.pressure];
+
+  const chips: {
+    icon: typeof DollarSign;
+    title: string;
+    value: string;
+    positive: boolean;
+  }[] = [
+    {
+      icon: DollarSign,
+      title: costDiff > 0 ? "Lower total cost" : costDiff < 0 ? "Higher total cost" : "Same total cost",
+      value: costDiff === 0 ? "Even" : `${fmt(Math.abs(costDiff))} ${costDiff > 0 ? "less" : "more"}`,
+      positive: costDiff > 0,
+    },
+    {
+      icon: CalendarDays,
+      title: daysDiff > 0 ? "More time to save" : daysDiff < 0 ? "Travels sooner" : "Same timing",
+      value:
+        daysDiff > 0
+          ? `${daysDiff} more days`
+          : daysDiff < 0
+            ? `${Math.abs(daysDiff)} days sooner`
+            : "Same dates",
+      positive: daysDiff > 0,
+    },
+    {
+      icon: TrendingUp,
+      title:
+        monthlyDiff > 0
+          ? "Lower monthly savings needed"
+          : monthlyDiff < 0
+            ? "Higher monthly savings needed"
+            : "Same monthly savings",
+      value: monthlyDiff === 0 ? "Even" : `${fmt(Math.abs(monthlyDiff))} ${monthlyDiff > 0 ? "less" : "more"}`,
+      positive: monthlyDiff > 0,
+    },
+    {
+      icon: Shield,
+      title: pressureBetter
+        ? "Lower financial pressure"
+        : PRESSURE_RANK[rec.pressure] === PRESSURE_RANK[run.pressure]
+          ? "Similar financial pressure"
+          : "Higher financial pressure",
+      value: PRESSURE_LABEL[rec.pressure],
+      positive: pressureBetter,
+    },
+  ];
+
+  // Bottom-line one-liner — recommended trip's top strengths in plain English.
+  const advantages: string[] = [];
+  if (daysDiff > 0) advantages.push("more time to save");
+  if (monthlyDiff > 0) advantages.push("lower monthly savings");
+  if (pressureBetter) advantages.push("less financial stress");
+  if (costDiff > 0) advantages.push("a lower total cost");
+  if (rec.estimatedShare < run.estimatedShare) advantages.push("a smaller share to cover");
+  const topAdvantages = advantages.slice(0, 3);
+  const bottomLine =
+    topAdvantages.length > 0
+      ? `${recName} gives you ${
+          topAdvantages.length === 1
+            ? topAdvantages[0]
+            : `${topAdvantages.slice(0, -1).join(", ")} and ${topAdvantages[topAdvantages.length - 1]}`
+        } — making it the smarter choice right now.`
+      : `${recName} strikes the best balance of cost, savings pace, and timing for your numbers.`;
+
+  // Key Comparison rows — columns follow ranked order (recommended first).
+  type RowTone = "good" | "warn" | "plain";
+  type RowDef = {
+    label: string;
+    icon: typeof DollarSign;
+    value: (m: TripMetrics) => string;
+    raw: (m: TripMetrics) => number;
+    lowerBetter: boolean;
+    tone: RowTone;
+  };
+  const rowDefs: RowDef[] = [
+    {
+      label: "Your estimated share",
+      icon: Users,
+      value: (m) => fmt(m.estimatedShare),
+      raw: (m) => m.estimatedShare,
+      lowerBetter: true,
+      tone: "good",
+    },
+    {
+      label: "Total trip cost",
+      icon: Wallet,
+      value: (m) => fmt(m.totalCost),
+      raw: (m) => m.totalCost,
+      lowerBetter: true,
+      tone: "good",
+    },
+    {
+      label: "Left to save",
+      icon: PiggyBank,
+      value: (m) => fmt(m.leftToSave),
+      raw: (m) => m.leftToSave,
+      lowerBetter: true,
+      tone: "warn",
+    },
+    {
+      label: "Already saved",
+      icon: CircleDollarSign,
+      value: (m) => fmt(m.saved),
+      raw: (m) => m.saved,
+      lowerBetter: false,
+      tone: "plain",
+    },
+    {
+      label: "Days until trip",
+      icon: CalendarDays,
+      value: (m) => `${m.daysUntil} days`,
+      raw: (m) => m.daysUntil,
+      lowerBetter: false,
+      tone: "warn",
+    },
+    {
+      label: "Monthly savings needed",
+      icon: TrendingUp,
+      value: (m) => `${fmt(m.monthlySavingsNeeded)}`,
+      raw: (m) => m.monthlySavingsNeeded,
+      lowerBetter: true,
+      tone: "warn",
+    },
+    {
+      label: "Daily spending budget",
+      icon: DollarSign,
+      value: (m) => `${fmt(m.dailyBudget)} / day`,
+      raw: (m) => m.dailyBudget,
+      lowerBetter: true,
+      tone: "warn",
+    },
+  ];
+
+  function bestIndexFor(raw: (m: TripMetrics) => number, lowerBetter: boolean): number | null {
+    const vals = ranked.map((r) => raw(r.metrics));
+    const min = Math.min(...vals);
+    const max = Math.max(...vals);
+    if (min === max) return null;
+    const target = lowerBetter ? min : max;
+    return vals.findIndex((v) => v === target);
+  }
+
+  const pressurePill = (p: RealityCheck) => {
+    if (PRESSURE_RANK[p] <= 1) return "bg-secondary/15 text-secondary";
+    if (PRESSURE_RANK[p] === 2) return "bg-amber-100 text-amber-700";
+    return "bg-primary/15 text-primary";
+  };
 
   return (
     <motion.div
@@ -918,153 +1108,286 @@ function ResultsScreen({
       animate="animate"
       exit="exit"
     >
-      <header className="mb-4 text-center">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-          Your recommendation
-        </p>
-      </header>
+      {/* Header */}
+      <div className="mb-3 flex items-center justify-between">
+        <button
+          type="button"
+          onClick={onRestart}
+          aria-label="Back"
+          className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        >
+          <ArrowLeft className="h-5 w-5" />
+        </button>
+        <h1 className="font-serif text-xl font-bold text-foreground">
+          Comparison Results
+        </h1>
+        <PremiumBadge />
+      </div>
 
-      {/* Winner card */}
+      <p className="mb-3 flex items-center gap-1.5 px-1 text-sm font-semibold text-primary">
+        <Sparkles className="h-4 w-4" /> Here's our recommendation
+      </p>
+
+      {/* Recommendation card */}
       <motion.section
-        initial={{ scale: 0.96, opacity: 0 }}
+        initial={{ scale: 0.97, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ type: "spring", stiffness: 220, damping: 22 }}
-        className="overflow-hidden rounded-3xl border border-primary/30 bg-card shadow-md"
+        className="rounded-3xl border border-secondary/30 bg-card p-5 shadow-md"
+        data-testid="recommendation-card"
       >
-        <div className="bg-gradient-to-br from-primary to-primary/80 p-5 text-primary-foreground">
-          <div className="flex items-center justify-between gap-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em]">
-              <Trophy className="h-3.5 w-3.5" /> {badge}
+        <div className="flex items-start gap-3">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <Trophy className="h-6 w-6" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <span className="inline-flex items-center rounded-full bg-secondary/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em] text-secondary">
+              Recommended Trip
             </span>
-            <ScoreRing score={recommended.fitScore} />
+            <h2 className="mt-1.5 font-serif text-2xl font-bold leading-tight text-foreground">
+              {recName}
+            </h2>
+            <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-secondary">
+              <Star className="h-4 w-4 fill-current" /> {badge}
+            </p>
           </div>
-          <h2 className="mt-3 font-serif text-3xl font-bold leading-tight">
-            {toTitleCase(recommended.metrics.destination)}
-          </h2>
-          <p className="mt-1 text-sm text-primary-foreground/90">
-            Recommended trip · Financial Fit Score {recommended.fitScore}/100
-          </p>
+          <div className="flex shrink-0 flex-col items-center text-center">
+            <ScoreRing score={recommended.fitScore} />
+            <span className="mt-1 max-w-[68px] text-[10px] leading-tight text-muted-foreground">
+              Financial Fit Score
+            </span>
+          </div>
         </div>
-        <div className="p-5">
-          <p className="text-sm leading-relaxed text-foreground">{explanation}</p>
+
+        <p className="mt-4 text-sm leading-relaxed text-foreground">
+          {explanation}
+        </p>
+
+        {/* Reason chips */}
+        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          {chips.map((chip) => {
+            const Icon = chip.icon;
+            return (
+              <div
+                key={chip.title}
+                className="flex flex-col items-center rounded-2xl border border-border bg-background/60 px-2 py-3 text-center"
+              >
+                <Icon
+                  className={`h-4 w-4 ${chip.positive ? "text-secondary" : "text-muted-foreground"}`}
+                />
+                <span className="mt-1.5 text-[11px] font-medium leading-tight text-foreground">
+                  {chip.title}
+                </span>
+                <span
+                  className={`mt-0.5 text-[11px] font-bold tabular-nums ${
+                    chip.positive ? "text-secondary" : "text-muted-foreground"
+                  }`}
+                >
+                  {chip.value}
+                </span>
+              </div>
+            );
+          })}
         </div>
       </motion.section>
 
-      {/* Ranking */}
-      <section className="mt-5">
-        <h3 className="mb-2 px-1 text-base font-semibold text-foreground">
-          How they ranked
-        </h3>
-        <div className="space-y-2.5">
-          {ranked.map((r, i) => (
-            <div
-              key={r.metrics.id}
-              data-testid={`rank-card-${i}`}
-              className={`flex items-center gap-3 rounded-2xl border bg-card p-3.5 shadow-sm ${
-                i === 0 ? "border-primary/40" : "border-border"
-              }`}
-            >
-              <span
-                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
-                  i === 0
-                    ? "bg-primary/15 text-primary"
-                    : "bg-muted text-muted-foreground"
+      {/* Trip Ranking */}
+      <section className="mt-6">
+        <div className="mb-2.5 flex items-center justify-between px-1">
+          <h3 className="flex items-center gap-1.5 font-serif text-lg font-bold text-foreground">
+            <BarChart3 className="h-4 w-4 text-primary" /> Trip Ranking
+          </h3>
+          <span className="text-[11px] text-muted-foreground">
+            Ranked by fit score
+          </span>
+        </div>
+        <div
+          className="grid gap-3"
+          style={{
+            gridTemplateColumns: `repeat(${ranked.length}, minmax(0, 1fr))`,
+          }}
+        >
+          {ranked.map((r, i) => {
+            const isTop = i === 0;
+            const label = isTop
+              ? badge
+              : r.metrics.pressure === "high_pressure"
+                ? "Higher pressure"
+                : "Still a great option";
+            return (
+              <div
+                key={r.metrics.id}
+                data-testid={`rank-card-${i}`}
+                className={`relative flex flex-col items-center rounded-2xl border bg-card p-3.5 text-center shadow-sm ${
+                  isTop ? "border-secondary/40" : "border-border"
                 }`}
               >
-                {i + 1}
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-foreground">
+                {isTop && (
+                  <Trophy className="absolute right-2.5 top-2.5 h-4 w-4 text-secondary" />
+                )}
+                <span
+                  className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold text-white ${
+                    isTop ? "bg-secondary" : "bg-primary"
+                  }`}
+                >
+                  {i + 1}
+                </span>
+                <p className="mt-2 font-serif text-sm font-bold leading-tight text-foreground">
                   {toTitleCase(r.metrics.destination)}
                 </p>
-                <p className="text-xs text-muted-foreground">
-                  Your share {fmt(r.metrics.estimatedShare)} ·{" "}
-                  {fmt(r.metrics.monthlySavingsNeeded)}/mo to save
+                <p className="mt-1.5">
+                  <span
+                    className={`text-xl font-bold tabular-nums ${isTop ? "text-secondary" : "text-primary"}`}
+                  >
+                    {r.fitScore}
+                  </span>
+                  <span className="text-xs text-muted-foreground">/100</span>
                 </p>
-              </div>
-              <div className="text-right">
-                <p
-                  className={`text-lg font-bold tabular-nums ${i === 0 ? "text-primary" : "text-foreground"}`}
+                <span
+                  className={`mt-2 inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold leading-tight ${
+                    isTop ? "bg-secondary/15 text-secondary" : "bg-primary/10 text-primary"
+                  }`}
                 >
-                  {r.fitScore}
-                </p>
-                <p className="text-[10px] text-muted-foreground">/ 100</p>
+                  {label}
+                </span>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </section>
 
-      {/* Side-by-side comparison */}
-      <section className="mt-5">
-        <h3 className="mb-2 px-1 text-base font-semibold text-foreground">
-          Side-by-side comparison
-        </h3>
-        <div className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
-          <div className="grid grid-cols-[1.2fr_1fr_1fr] gap-2 border-b border-border bg-muted/50 px-3 py-2.5">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-              Metric
-            </span>
-            {labels.map((name, i) => (
-              <span
-                key={i}
-                className={`truncate text-right text-[11px] font-bold ${i === 0 ? "text-primary" : "text-foreground"}`}
-              >
-                {name}
-              </span>
-            ))}
-          </div>
-          {rows.map((row, ri) => (
-            <div
-              key={row.label}
-              className={`grid grid-cols-[1.2fr_1fr_1fr] items-center gap-2 px-3 py-2.5 ${
-                ri % 2 === 1 ? "bg-muted/20" : ""
-              }`}
-            >
-              <span className="text-xs text-muted-foreground">{row.label}</span>
-              {ranked.map((r, ci) => {
-                const mIdx = result.order.indexOf(r.metrics.id);
-                const isBest = row.bestIndex === mIdx;
-                return (
-                  <span
-                    key={ci}
-                    className={`text-right text-xs tabular-nums ${
-                      isBest ? "font-bold text-secondary" : "font-medium text-foreground"
+      {/* Key Comparison */}
+      <section className="mt-6">
+        <div className="mb-2.5 flex items-center justify-between px-1">
+          <h3 className="flex items-center gap-1.5 font-serif text-lg font-bold text-foreground">
+            <Scale className="h-4 w-4 text-primary" /> Key Comparison
+          </h3>
+          <span className="text-[11px] text-muted-foreground">
+            All amounts are your share
+          </span>
+        </div>
+        <div className="overflow-x-auto rounded-3xl border border-border bg-card shadow-sm">
+          <table className="w-full min-w-[420px] border-collapse text-sm">
+            <thead>
+              <tr className="border-b border-border">
+                <th className="px-3 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  Metric
+                </th>
+                {ranked.map((r, i) => (
+                  <th
+                    key={r.metrics.id}
+                    className={`px-3 py-3 text-right font-serif text-xs font-bold ${
+                      i === 0 ? "bg-secondary/5 text-secondary" : "text-foreground"
                     }`}
                   >
-                    {row.values[mIdx]}
-                  </span>
+                    {toTitleCase(r.metrics.destination)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rowDefs.map((def, ri) => {
+                const best = bestIndexFor(def.raw, def.lowerBetter);
+                const Icon = def.icon;
+                return (
+                  <tr
+                    key={def.label}
+                    className={ri % 2 === 1 ? "bg-muted/20" : ""}
+                  >
+                    <td className="px-3 py-2.5 text-left text-xs text-muted-foreground">
+                      <span className="flex items-center gap-1.5">
+                        <Icon className="h-3.5 w-3.5 shrink-0" />
+                        {def.label}
+                      </span>
+                    </td>
+                    {ranked.map((r, ci) => {
+                      const isBest = best === ci;
+                      const color = isBest
+                        ? "text-secondary font-bold"
+                        : def.tone === "warn"
+                          ? "text-primary font-semibold"
+                          : "text-foreground font-medium";
+                      return (
+                        <td
+                          key={r.metrics.id}
+                          className={`px-3 py-2.5 text-right text-xs tabular-nums ${color} ${
+                            ci === 0 ? "bg-secondary/5" : ""
+                          }`}
+                        >
+                          {def.value(r.metrics)}
+                        </td>
+                      );
+                    })}
+                  </tr>
                 );
               })}
-            </div>
-          ))}
+              {/* Financial pressure row (pills) */}
+              <tr className={rowDefs.length % 2 === 1 ? "bg-muted/20" : ""}>
+                <td className="px-3 py-2.5 text-left text-xs text-muted-foreground">
+                  <span className="flex items-center gap-1.5">
+                    <Shield className="h-3.5 w-3.5 shrink-0" />
+                    Financial pressure
+                  </span>
+                </td>
+                {ranked.map((r, ci) => (
+                  <td
+                    key={r.metrics.id}
+                    className={`px-3 py-2.5 text-right ${ci === 0 ? "bg-secondary/5" : ""}`}
+                  >
+                    <span
+                      className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${pressurePill(r.metrics.pressure)}`}
+                    >
+                      {PRESSURE_LABEL[r.metrics.pressure]}
+                    </span>
+                  </td>
+                ))}
+              </tr>
+            </tbody>
+          </table>
         </div>
-        <p className="mt-2 px-1 text-[11px] text-muted-foreground">
-          <span className="font-semibold text-secondary">Teal</span> marks the stronger
-          value in each row.
-        </p>
       </section>
 
-      <div className="mt-6 grid grid-cols-2 gap-3">
-        <Button
-          type="button"
-          variant="outline"
-          size="lg"
-          onClick={onRestart}
-          data-testid="button-compare-again"
-          className="gap-2 rounded-2xl"
-        >
-          <Scale className="h-4 w-4" /> Compare again
-        </Button>
-        <Button
-          type="button"
-          size="lg"
-          onClick={onHome}
-          className="gap-2 rounded-2xl"
-        >
-          Done <ArrowRight className="h-4 w-4" />
-        </Button>
-      </div>
+      {/* Bottom line */}
+      <section className="mt-6 rounded-3xl border border-secondary/30 bg-secondary/5 p-4">
+        <div className="flex gap-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-secondary/15 text-secondary">
+            <Lightbulb className="h-5 w-5" />
+          </span>
+          <p className="text-sm leading-relaxed text-foreground">
+            <span className="font-bold">Bottom line:</span> {bottomLine}
+          </p>
+        </div>
+        <div className="mt-4 space-y-2.5">
+          <Button
+            type="button"
+            size="lg"
+            onClick={() => onOpenTrip(rec.id, "save")}
+            data-testid="button-start-saving"
+            className="w-full gap-2 rounded-2xl"
+          >
+            <PiggyBank className="h-4 w-4" /> Start Saving for {recShort}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            onClick={() => onOpenTrip(rec.id, "plan")}
+            data-testid="button-view-breakdown"
+            className="w-full gap-2 rounded-2xl"
+          >
+            <FileText className="h-4 w-4" /> View Full Breakdown
+          </Button>
+        </div>
+      </section>
+
+      <button
+        type="button"
+        onClick={onRestart}
+        data-testid="button-compare-again"
+        className="mx-auto mt-4 block text-xs font-semibold text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+      >
+        Compare different trips
+      </button>
     </motion.div>
   );
 }
@@ -1073,17 +1396,20 @@ function ScoreRing({ score }: { score: number }) {
   const clamped = Math.max(0, Math.min(100, score));
   return (
     <div
-      className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-full"
+      className="relative flex h-[78px] w-[78px] shrink-0 items-center justify-center rounded-full"
       style={{
-        background: `conic-gradient(rgba(255,255,255,0.95) ${clamped * 3.6}deg, rgba(255,255,255,0.25) 0deg)`,
+        background: `conic-gradient(hsl(var(--secondary)) ${clamped * 3.6}deg, hsl(var(--muted)) 0deg)`,
       }}
     >
-      <div className="flex h-[52px] w-[52px] flex-col items-center justify-center rounded-full bg-primary text-center">
-        <span className="text-lg font-bold leading-none text-primary-foreground tabular-nums">
+      <div className="flex h-[62px] w-[62px] flex-col items-center justify-center rounded-full bg-card">
+        <span className="font-serif text-2xl font-bold leading-none text-foreground tabular-nums">
           {clamped}
         </span>
-        <span className="text-[9px] text-primary-foreground/80">/ 100</span>
+        <span className="mt-0.5 text-[10px] leading-none text-muted-foreground">
+          /100
+        </span>
       </div>
     </div>
   );
 }
+

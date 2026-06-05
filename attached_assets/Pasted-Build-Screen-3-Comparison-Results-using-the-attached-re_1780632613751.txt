@@ -1,0 +1,96 @@
+Build **Screen 3: Comparison Results** using the attached/reference screenshot for the results screen, especially the version with **no travel image**.
+
+Make this screen more mobile-friendly than a full desktop-style table. Keep it clean, readable, and scrollable.
+
+Match the MyTravelPal branding:
+
+* Cream/off-white background
+* Terracotta buttons and warning/high-pressure values
+* Teal for recommended/positive values
+* Rounded cards
+* Soft shadows
+* Serif-style headings
+* Existing bottom navigation: Home, Plan, Save
+
+Screen requirements:
+
+* Page title: **Comparison Results**
+* Add a small **Premium** badge in the top right.
+* Small intro text: **Here’s our recommendation**
+
+Top recommendation card:
+
+* No large travel image.
+* Use an icon instead, such as trophy, scales, or shield.
+* Show badge: **Recommended Trip**
+* Show destination name, example: **Phuket, Thailand**
+* Show label: **Best Financial Choice**
+* Show Financial Fit Score out of 100 using a circular score graphic.
+* Include a short plain-English explanation:
+  **Based on your saved trip data and preferences, [Trip Name] is the better financial choice. It has a lower estimated share, lower total cost, and gives you more time to save.**
+
+Show 4 quick reason chips/cards:
+
+* Lower total cost
+* More time to save
+* Lower monthly savings needed
+* Lower financial pressure
+
+Trip Ranking section:
+
+* Show selected trips ranked as compact cards.
+* Each card should include:
+
+  * Rank number
+  * Destination
+  * Financial Fit Score
+  * Short label such as **Best Financial Choice**, **Still a great option**, or **Higher pressure**
+
+Key Comparison section:
+Instead of making this feel like a cramped spreadsheet, make it mobile-friendly.
+Use either:
+
+* Expandable comparison rows, or
+* Metric cards, or
+* A horizontally scrollable comparison table
+
+Compare:
+
+* User’s estimated share
+* Total trip cost
+* Left to save
+* Already saved
+* Days until trip
+* Monthly savings needed
+* Daily spending budget
+* Financial pressure
+
+Bottom summary card:
+
+* Title: **Bottom line**
+* Explain why the recommended trip is smarter financially.
+* Add buttons:
+
+  * **Start Saving for [Trip Name]**
+  * **View Full Breakdown**
+
+Recommendation logic:
+Do not simply choose the cheapest trip.
+Score each trip using:
+
+* Lower user estimated share
+* Lower total trip cost
+* Lower left-to-save amount
+* More days until trip
+* Lower weekly/monthly savings needed
+* Better affordability score
+* Lower financial pressure
+* User’s survey preferences
+
+Important:
+
+* Use real saved trip data.
+* If opened from the Plan tab, the current trip should remain part of the comparison.
+* Do not ask users to manually re-enter trip costs.
+* Keep the screen mobile responsive and easy to read.
+* Do not remove or break Home, Plan, Save, calculator, PDF export, saved trips, or savings functionality.

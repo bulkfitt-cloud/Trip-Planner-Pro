@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Download, Loader2 } from "lucide-react";
 import type { TripFormData } from "@/lib/schema";
 
-async function generateAndDownload(data: TripFormData) {
+export async function generateAndDownloadBlueprint(data: TripFormData) {
   // Lazy-load the heavy PDF chunk only when the user clicks.
   const [{ pdf }, { TravelBlueprintPDF }] = await Promise.all([
     import("@react-pdf/renderer"),
@@ -41,7 +41,7 @@ export function ExportPDFButton({ data }: ExportPDFButtonProps) {
     setError(null);
     setLoading(true);
     try {
-      await generateAndDownload(data);
+      await generateAndDownloadBlueprint(data);
     } catch (err) {
       console.error("PDF export failed", err);
       setError("Something went wrong — please try again.");

@@ -4,9 +4,11 @@ import {
   Home as HomeIcon,
   Map,
   PiggyBank,
+  Calculator,
   type LucideIcon,
 } from "lucide-react";
 import { BrandIcon } from "@/components/Logo";
+import { useEntitlements } from "@/hooks/useEntitlements";
 
 type TabDef = {
   href: string;
@@ -15,7 +17,8 @@ type TabDef = {
   matches: (path: string) => boolean;
 };
 
-const TABS: TabDef[] = [
+// Premium users get the full dashboard experience: Home, Plan, Save.
+const PREMIUM_TABS: TabDef[] = [
   {
     href: "/",
     label: "Home",
@@ -36,18 +39,47 @@ const TABS: TabDef[] = [
   },
 ];
 
+// Free / signed-out users get the calculator + results only — no Home
+// dashboard, no Save tab. The first tab is the calculator, labeled "Calculate".
+const FREE_TABS: TabDef[] = [
+  {
+    href: "/",
+    label: "Calculate",
+    icon: Calculator,
+    matches: (p) => p === "/" || p === "" || p.startsWith("/calculate"),
+  },
+  {
+    href: "/plan",
+    label: "Plan",
+    icon: Map,
+    matches: (p) => p.startsWith("/plan"),
+  },
+];
+
+function useTabs(): TabDef[] {
+  const { entitlements } = useEntitlements();
+  return entitlements.hasFullAccess ? PREMIUM_TABS : FREE_TABS;
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const [location] = useLocation();
+  const tabs = useTabs();
   return (
     <div className="min-h-screen bg-background sm:pl-60">
-      <DesktopSidebar location={location} />
+      <DesktopSidebar location={location} tabs={tabs} />
       <div className="pb-20 sm:pb-0">{children}</div>
-      <MobileBottomNav location={location} />
+      <MobileBottomNav location={location} tabs={tabs} />
     </div>
   );
 }
 
-function DesktopSidebar({ location }: { location: string }) {
+function DesktopSidebar({
+  location,
+  tabs,
+}: {
+  location: string;
+  tabs: TabDef[];
+}) {
   return (
     <aside
       aria-label="Primary navigation"
@@ -70,7 +102,7 @@ function DesktopSidebar({ location }: { location: string }) {
       </Link>
 
       <nav className="flex flex-col gap-1">
-        {TABS.map((tab) => {
+        {tabs.map((tab) => {
           const Icon = tab.icon;
           const active = tab.matches(location);
           return (
@@ -94,14 +126,23 @@ function DesktopSidebar({ location }: { location: string }) {
   );
 }
 
-function MobileBottomNav({ location }: { location: string }) {
+function MobileBottomNav({
+  location,
+  tabs,
+}: {
+  location: string;
+  tabs: TabDef[];
+}) {
   return (
     <nav
       aria-label="Primary navigation"
       className="sm:hidden fixed bottom-0 inset-x-0 z-50 bg-card border-t border-border pb-[env(safe-area-inset-bottom,0)] print:hidden"
     >
-      <ul className="grid grid-cols-3">
-        {TABS.map((tab) => {
+      <ul
+        className="grid"
+        style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
+      >
+        {tabs.map((tab) => {
           const Icon = tab.icon;
           const active = tab.matches(location);
           return (

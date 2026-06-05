@@ -1,16 +1,23 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { Loader2, Map, Bookmark, BookmarkCheck } from "lucide-react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AppShell } from "@/components/AppShell";
 import { Dashboard } from "@/components/Dashboard";
 import { TabEmptyState } from "@/components/TabEmptyState";
 import { ExportPDFButton } from "@/components/ExportPDFButton";
+import { SavingForToggle } from "@/components/SavingForToggle";
 import { Button } from "@/components/ui/button";
 import { useActiveTrip } from "@/lib/useActiveTrip";
 import { useToast } from "@/hooks/use-toast";
 import { useUpgradeModal } from "@/lib/upgradeModal";
-import { createSavedTrip, updateSavedTrip } from "@/lib/api";
+import { useSavingsGoal } from "@/lib/savingsGoal";
+import {
+  createSavedTrip,
+  updateSavedTrip,
+  fetchTripSavings,
+  type SavingsState,
+} from "@/lib/api";
 import { saveLocalDraft } from "@/lib/localDraft";
 import type { TripFormData } from "@/lib/schema";
 
@@ -21,11 +28,24 @@ import type { TripFormData } from "@/lib/schema";
  */
 export default function PlanTab() {
   const [, setLocation] = useLocation();
-  const { isLoaded, isLoading, primary, parsed, isSignedIn } = useActiveTrip();
+  const { isLoaded, isLoading, primary, parsed, activeTripId, isSignedIn } =
+    useActiveTrip();
   const [workingData, setWorkingData] = useState<TripFormData | null>(null);
   const { toast } = useToast();
   const { open: openUpgrade } = useUpgradeModal();
+  const { basis } = useSavingsGoal();
   const queryClient = useQueryClient();
+
+  // Live savings balance for the active trip — keeps Plan's "saved so far" /
+  // "left to save" in lockstep with the Save tab (one source of truth).
+  const savingsQuery = useQuery<SavingsState>({
+    queryKey: ["trip-savings", activeTripId],
+    queryFn: () => fetchTripSavings(activeTripId as string),
+    enabled: !!activeTripId,
+  });
+  const savedAmount = activeTripId
+    ? savingsQuery.data?.currentAmount
+    : undefined;
 
   useEffect(() => {
     if (parsed) setWorkingData(parsed);
@@ -110,6 +130,14 @@ export default function PlanTab() {
             <p className="text-sm text-muted-foreground mt-1">
               Overview, budget, and costs — all in one place.
             </p>
+            {workingData.travelers > 1 && (
+              <div className="mt-3 flex items-center gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                  Saving for
+                </span>
+                <SavingForToggle travelers={workingData.travelers} size="sm" />
+              </div>
+            )}
           </div>
           <div className="flex items-center gap-2">
             <ExportPDFButton data={workingData} />
@@ -138,6 +166,8 @@ export default function PlanTab() {
           data={workingData}
           onUpdateData={handleUpdateData}
           sections={["hero", "budget", "cost-breakdown"]}
+          savedAmount={savedAmount}
+          goalBasis={basis}
         />
       </div>
     </AppShell>

@@ -1,4 +1,2 @@
-- [Deferred Clerk auth + e2e testing](deferred-clerk-testing.md) — travel-blueprint lazy-loads ClerkProvider; programmatic test sign-in isn't recognized, so authed-only UI can't be driven by the test harness.
-- [Savings seeding model](savings-seeding-model.md) — Save tab seeds starting balance once per trip; goal = live trip cost (not persisted); backend writes a synthetic 0-amount "Balance adjusted" entry that must be filtered from history.
-- [One-shot celebration gating](celebration-gating.md) — to fire a "once per event" modal StrictMode-safely, only READ the persisted flag in the detection effect; WRITE it in a separate effect tied to the modal being shown.
-- [Trip draft↔saved-trip identity link](trip-identity-link.md) — local draft carries a stable tripId; when present it's authoritative for updates/resolution (404→create), destination match only for unlinked drafts. Never identify trips by destination.
+- [Tier gating pattern](tier-gating.md) — gate premium/auth routes with a render-path wrapper component, not a useEffect redirect, so gated content/queries never mount.
+- [Savings goal one source of truth](savings-goal-basis.md) — goal basis (share|group) + live savings must stay synced across Home/Plan/Save via useSavingsGoal + savingsGoalAmount.

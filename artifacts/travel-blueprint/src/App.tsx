@@ -10,6 +10,7 @@ import Home from "@/pages/Home";
 import { DeferredAuthProvider, RequireClerk } from "@/lib/auth";
 import { UpgradeModalProvider } from "@/lib/upgradeModal";
 import { CostViewProvider } from "@/lib/costView";
+import { SavingsGoalProvider } from "@/lib/savingsGoal";
 import { SectionsProvider } from "@/lib/sections";
 
 const SignInPage = lazy(() => import("@/pages/SignInPage"));
@@ -17,6 +18,7 @@ const SignUpPage = lazy(() => import("@/pages/SignUpPage"));
 const AdminPage = lazy(() => import("@/pages/AdminPage"));
 const PlanTab = lazy(() => import("@/pages/PlanTab"));
 const SaveTab = lazy(() => import("@/pages/SaveTab"));
+const Calculate = lazy(() => import("@/pages/Calculate"));
 const BillingPage = lazy(() => import("@/pages/BillingPage"));
 const UpgradeSuccessPage = lazy(() => import("@/pages/UpgradeSuccessPage"));
 
@@ -54,10 +56,12 @@ function App() {
           <DeferredAuthProvider>
             <UpgradeModalProvider>
               <CostViewProvider>
+                <SavingsGoalProvider>
                 <SectionsProvider>
                   <Suspense fallback={<AuthPageFallback />}>
                     <Switch>
                       <Route path="/" component={Home} />
+                      <Route path="/calculate" component={Calculate} />
                       <Route path="/plan" component={PlanTab} />
                       <Route path="/save" component={SaveTab} />
                       <Route path="/sign-in/*?" component={GuardedSignInPage} />
@@ -76,6 +80,7 @@ function App() {
                   </Suspense>
                   <Toaster />
                 </SectionsProvider>
+                </SavingsGoalProvider>
               </CostViewProvider>
             </UpgradeModalProvider>
           </DeferredAuthProvider>

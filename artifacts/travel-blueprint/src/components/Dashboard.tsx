@@ -2,6 +2,11 @@ import { useState, type ReactNode } from "react";
 import { TripFormData } from "@/lib/schema";
 import { calculateTripFinances } from "@/lib/calculations";
 import { useCostView, perTraveler } from "@/lib/costView";
+import {
+  savingsGoalAmount,
+  goalBasisLabel,
+  type GoalBasis,
+} from "@/lib/savingsGoal";
 import { Section } from "./Section";
 import { format, isPast } from "date-fns";
 import { motion } from "framer-motion";
@@ -38,6 +43,14 @@ interface DashboardProps {
    * only the listed sections render, in the exact order given.
    */
   sections?: DashboardSectionKey[];
+  /**
+   * Live savings balance for the active trip. When provided, the budget's
+   * "saved so far" / "left to save" / "% funded" track this instead of the
+   * calculator's static `amountSaved`, keeping Plan in sync with Save.
+   */
+  savedAmount?: number;
+  /** Whether the savings goal tracks the user's share or the full group. */
+  goalBasis?: GoalBasis;
 }
 
 const fmt = (val: number) =>
@@ -62,7 +75,13 @@ const container = {
   show: { opacity: 1, transition: { staggerChildren: 0.08 } },
 };
 
-export function Dashboard({ data, onUpdateData: _onUpdateData, sections }: DashboardProps) {
+export function Dashboard({
+  data,
+  onUpdateData: _onUpdateData,
+  sections,
+  savedAmount,
+  goalBasis = "share",
+}: DashboardProps) {
   void _onUpdateData;
   const stats = calculateTripFinances(data);
   const { mode: costMode } = useCostView();
@@ -72,14 +91,19 @@ export function Dashboard({ data, onUpdateData: _onUpdateData, sections }: Dashb
   // ratios (progress %, income %, etc.) remain accurate.
   const showShare = costMode === "individual" && data.travelers > 1;
   const per = (n: number) => perTraveler(n, data.travelers, costMode);
-  const groupNote = (n: number) =>
-    showShare
-      ? `${fmt(n)} total for ${data.travelers} travelers`
-      : data.travelers > 1
-        ? `~${fmt(n / data.travelers)} per traveler`
-        : null;
-  // Both vendor payments and savings count toward "funded"
-  const savingsProgress = Math.min(100, ((data.amountSaved + stats.totalPaid) / stats.totalCost) * 100);
+
+  // Estimated share = the user's even split of the group total. Always shown
+  // alongside the group total so Plan answers "what will this cost me / us?".
+  const shareCost =
+    data.travelers > 1 ? stats.totalCost / data.travelers : stats.totalCost;
+
+  // Savings figures use the SAME basis + live balance as the Save tab, so the
+  // two tabs never show conflicting totals (one source of truth).
+  const goal = savingsGoalAmount(stats.totalCost, data.travelers, goalBasis);
+  const saved = Math.max(0, savedAmount ?? data.amountSaved);
+  const leftToSave = Math.max(0, goal - saved);
+  const savingsProgress = goal > 0 ? Math.min(100, (saved / goal) * 100) : 0;
+  const goalReached = goal > 0 && saved >= goal;
 
   const heroNode: ReactNode = (
     <motion.div
@@ -113,40 +137,68 @@ export function Dashboard({ data, onUpdateData: _onUpdateData, sections }: Dashb
 
   const budgetNode: ReactNode = (
     <Section id="budget" title="Budget Overview" icon={Target} defaultOpen>
-          <div className="flex justify-between items-end mb-3">
+          {/* What will this trip cost? — share + group, shown side by side. */}
+          <div className="grid grid-cols-2 gap-3 mb-3">
             <div>
               <p className="text-xs text-muted-foreground mb-0.5">
-                {showShare ? "Your Estimated Share" : "Total Trip Cost"}
+                Your Estimated Share
               </p>
               <p className="text-2xl sm:text-3xl font-bold font-serif text-foreground tabular-nums">
-                {fmt(per(stats.totalCost))}
+                {fmt(shareCost)}
               </p>
-              {groupNote(stats.totalCost) && (
+              <p className="text-[11px] text-muted-foreground mt-0.5">
+                Per person
+              </p>
+            </div>
+            {data.travelers > 1 && (
+              <div>
+                <p className="text-xs text-muted-foreground mb-0.5">
+                  Group Total
+                </p>
+                <p className="text-2xl sm:text-3xl font-bold font-serif text-foreground tabular-nums">
+                  {fmt(stats.totalCost)}
+                </p>
                 <p className="text-[11px] text-muted-foreground mt-0.5">
-                  {groupNote(stats.totalCost)}
+                  {data.travelers} travelers
                 </p>
-              )}
-              {data.emergencyBuffer > 0 && (
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  includes {fmt(per(stats.bufferAmount))} buffer ({data.emergencyBuffer}%)
-                </p>
-              )}
-            </div>
-            <div className="text-right">
-              <p className="text-xs text-muted-foreground mb-0.5">Left to Save</p>
-              <p className="text-2xl sm:text-3xl font-bold font-serif text-primary tabular-nums">
-                {fmt(per(stats.remainingNeeded))}
-              </p>
-            </div>
+              </div>
+            )}
           </div>
-          <div className="mb-2">
-            <div className="flex justify-between text-xs mb-1.5">
-              <span className="font-medium text-foreground">{savingsProgress.toFixed(0)}% funded</span>
-              <span className="text-muted-foreground tabular-nums">
-                {fmt(per(data.amountSaved))} saved so far
-              </span>
+          {data.emergencyBuffer > 0 && (
+            <p className="text-xs text-muted-foreground mb-3 -mt-1">
+              Includes {fmt(stats.bufferAmount)} emergency buffer (
+              {data.emergencyBuffer}%)
+            </p>
+          )}
+          {/* Savings toward the goal — same basis + live balance as Save. */}
+          <div className="rounded-xl border border-border p-3 mb-1">
+            <div className="flex justify-between items-end mb-2">
+              <div>
+                <p className="text-xs text-muted-foreground mb-0.5">
+                  Saved so far
+                </p>
+                <p className="text-xl font-bold text-secondary tabular-nums">
+                  {fmt(saved)}
+                </p>
+              </div>
+              <div className="text-right">
+                <p className="text-xs text-muted-foreground mb-0.5">
+                  Left to Save
+                </p>
+                <p className="text-xl font-bold text-primary tabular-nums">
+                  {fmt(leftToSave)}
+                </p>
+              </div>
             </div>
             <Progress value={savingsProgress} className="h-2.5" />
+            <div className="flex justify-between text-xs mt-1.5">
+              <span className="font-medium text-foreground">
+                {goalReached ? "Goal reached 🎉" : `${savingsProgress.toFixed(0)}% funded`}
+              </span>
+              <span className="text-muted-foreground">
+                Goal: {goalBasisLabel(goalBasis)}
+              </span>
+            </div>
           </div>
           <div className="mt-3 bg-muted rounded-xl p-3">
             <p className="text-xs font-medium text-muted-foreground mb-2">

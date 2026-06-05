@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useLocation } from "wouter";
+import { useLocation, Redirect } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -29,7 +29,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useActiveTrip } from "@/lib/useActiveTrip";
+import { useEntitlements } from "@/hooks/useEntitlements";
 import { calculateTripFinances } from "@/lib/calculations";
+import {
+  useSavingsGoal,
+  savingsGoalAmount,
+  goalBasisLabel,
+} from "@/lib/savingsGoal";
+import { SavingForToggle } from "@/components/SavingForToggle";
 import {
   fetchTripSavings,
   listSavedTrips,
@@ -66,7 +73,38 @@ function deserialize(raw: Record<string, unknown>): TripFormData | null {
   }
 }
 
+/**
+ * Premium gate for the Save tab. Savings tracking is premium-only, so we resolve
+ * auth + entitlements here and only mount the savings content (and its queries)
+ * for premium users. Free / signed-out users — including direct navigation to
+ * `/save` — are redirected to the calculator before any Save UI renders.
+ */
 export default function SaveTab() {
+  const {
+    entitlements,
+    loaded: entLoaded,
+    isAuthLoaded,
+    isSignedIn,
+  } = useEntitlements();
+
+  if (!isAuthLoaded || (isSignedIn && !entLoaded)) {
+    return (
+      <AppShell>
+        <div className="flex min-h-[60dvh] items-center justify-center">
+          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+        </div>
+      </AppShell>
+    );
+  }
+
+  if (!isSignedIn || !entitlements.hasFullAccess) {
+    return <Redirect to="/" />;
+  }
+
+  return <SaveTabContent />;
+}
+
+function SaveTabContent() {
   const [, setLocation] = useLocation();
   const { isLoaded, isLoading, isSignedIn, primary, parsed, activeTripId } =
     useActiveTrip();
@@ -179,13 +217,33 @@ function SaveBoard({
   onViewPlan: () => void;
 }) {
   const qc = useQueryClient();
+  const { basis } = useSavingsGoal();
   const [logOpen, setLogOpen] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
   const [runConfetti, setRunConfetti] = useState(false);
   const seededTripIds = useRef(new Set<string>());
 
   const stats = calculateTripFinances(data);
-  const target = stats.totalCost;
+  // The savings goal tracks either the user's share or the full group total,
+  // per the shared basis selector (one source of truth across Home/Plan/Save).
+  const target = savingsGoalAmount(stats.totalCost, data.travelers, basis);
+
+  // Open the Log Savings modal automatically when arrived via /save?log=1
+  // (the dashboard's "Log Savings" quick action).
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("log") !== "1") return;
+    if (!tripId) return;
+    setLogOpen(true);
+    params.delete("log");
+    const qs = params.toString();
+    window.history.replaceState(
+      {},
+      "",
+      window.location.pathname + (qs ? `?${qs}` : ""),
+    );
+  }, [tripId]);
 
   // Seed the live savings balance from the calculator's "already saved"
   // amount the first time each trip is opened, so the Save tab starts in
@@ -351,6 +409,9 @@ function SaveBoard({
               <p className="mt-1 font-serif text-4xl font-bold tracking-tight text-foreground tabular-nums sm:text-5xl">
                 {fmt0(target)}
               </p>
+              <p className="mt-1 text-xs font-medium text-muted-foreground">
+                Goal: {goalBasisLabel(basis)}
+              </p>
               <p className="mt-2 text-sm font-medium text-foreground">
                 {daysRemaining} days remaining
               </p>
@@ -367,6 +428,14 @@ function SaveBoard({
               />
             </div>
           </div>
+          {data.travelers > 1 && (
+            <div className="mt-4 flex items-center justify-between gap-3 border-t border-border pt-4">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                Saving for
+              </p>
+              <SavingForToggle travelers={data.travelers} size="sm" />
+            </div>
+          )}
         </Card>
 
         {/* Savings Progress */}
@@ -400,7 +469,7 @@ function SaveBoard({
               </span>
             )}
             <span className="text-muted-foreground tabular-nums">
-              Goal: {fmt0(target)}
+              Goal: {fmt0(target)} · {goalBasisLabel(basis)}
             </span>
           </div>
           {isComplete && (

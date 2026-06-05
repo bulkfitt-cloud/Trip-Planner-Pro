@@ -8,18 +8,27 @@ import {
   format,
 } from "date-fns";
 import {
+  Activity,
   ArrowLeft,
   ArrowRight,
+  BarChart3,
+  Calculator,
   CalendarDays,
   Check,
-  CheckCircle2,
   Clock,
   Crown,
+  Globe,
   Info,
   Lock,
   Loader2,
+  Luggage,
+  MapPin,
+  PieChart,
   Scale,
+  Search,
+  Signpost,
   Sparkles,
+  Star,
   Trophy,
   Users,
 } from "lucide-react";
@@ -140,7 +149,7 @@ export default function Compare() {
 
 type Step = "select" | "survey" | "loading" | "results";
 
-const MIN_LOADING_MS = 2600;
+const MIN_LOADING_MS = 3000;
 
 function CompareContent() {
   const [, setLocation] = useLocation();
@@ -319,10 +328,7 @@ function CompareContent() {
               />
             )}
             {step === "loading" && (
-              <LoadingScreen
-                key="loading"
-                names={selectedTrips.map((t) => toTitleCase(t.data.destination))}
-              />
+              <LoadingScreen key="loading" onBack={() => setStep("survey")} />
             )}
             {step === "results" && result && (
               <ResultsScreen
@@ -718,23 +724,72 @@ function SurveyQuestion<T extends string>({
 /* Screen 3 — Loading                                                  */
 /* ================================================================== */
 
-function LoadingScreen({ names }: { names: string[] }) {
-  const steps = [
-    "Reading your saved trip numbers",
-    "Calculating each trip's savings pace",
-    "Weighing your preferences",
-    "Scoring the financial fit",
-  ];
-  const [done, setDone] = useState(0);
+const LOADING_STEPS: { label: string; icon: typeof Calculator }[] = [
+  { label: "Comparing total costs", icon: Calculator },
+  { label: "Checking savings timelines", icon: CalendarDays },
+  { label: "Calculating affordability", icon: PieChart },
+  { label: "Measuring financial pressure", icon: Activity },
+  { label: "Reviewing your preferences", icon: Star },
+  { label: "Finding the smarter trip", icon: Trophy },
+];
 
+function LoadingIllustration() {
+  return (
+    <div className="relative mx-auto mb-5 h-28 w-full max-w-[280px]" aria-hidden>
+      {/* soft cloud backdrop */}
+      <div className="absolute left-1/2 top-1/2 h-24 w-56 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/5 blur-xl" />
+
+      {/* location pin + sparkle accents */}
+      <MapPin className="absolute right-9 top-0 h-6 w-6 fill-primary/20 text-primary" />
+      <Sparkles className="absolute right-1 top-9 h-4 w-4 text-secondary" />
+
+      {/* signpost (left) */}
+      <span className="absolute left-1 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-2xl bg-card shadow-sm">
+        <Signpost className="h-6 w-6 text-muted-foreground" />
+      </span>
+
+      {/* globe under a magnifier (center) */}
+      <span className="absolute left-1/2 top-1/2 flex h-[88px] w-[88px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-secondary/10 ring-4 ring-secondary/15">
+        <Globe className="h-11 w-11 text-secondary" />
+        <motion.span
+          className="absolute -bottom-1 -right-1 flex h-9 w-9 items-center justify-center rounded-full bg-card shadow-md"
+          animate={{ rotate: [0, -8, 0, 8, 0] }}
+          transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
+        >
+          <Search className="h-4 w-4 text-primary" />
+        </motion.span>
+      </span>
+
+      {/* luggage + chart (right) */}
+      <span className="absolute bottom-1 right-1 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 shadow-sm">
+        <Luggage className="h-6 w-6 text-primary" />
+      </span>
+      <span className="absolute bottom-0 right-9 flex h-8 w-8 items-center justify-center rounded-full bg-card shadow-md">
+        <BarChart3 className="h-4 w-4 text-primary" />
+      </span>
+    </div>
+  );
+}
+
+function LoadingScreen({ onBack }: { onBack: () => void }) {
+  const steps = LOADING_STEPS;
+  const [done, setDone] = useState(0);
+  const [progress, setProgress] = useState(0);
+
+  // Drive the checklist + progress bar from a single elapsed-time clock so they
+  // stay in lockstep and finish right as the screen auto-advances.
   useEffect(() => {
-    const per = MIN_LOADING_MS / (steps.length + 1);
-    const timers = steps.map((_, i) =>
-      setTimeout(() => setDone(i + 1), Math.round(per * (i + 1))),
-    );
-    return () => timers.forEach(clearTimeout);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    const start = performance.now();
+    let raf = 0;
+    const tick = (now: number) => {
+      const frac = Math.min(1, (now - start) / MIN_LOADING_MS);
+      setProgress(Math.round(frac * 100));
+      setDone(Math.min(steps.length, Math.floor(frac * steps.length)));
+      if (frac < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [steps.length]);
 
   return (
     <motion.div
@@ -742,56 +797,100 @@ function LoadingScreen({ names }: { names: string[] }) {
       initial="initial"
       animate="animate"
       exit="exit"
-      className="flex min-h-[60dvh] flex-col items-center justify-center text-center"
     >
-      <div className="relative mb-6 flex h-20 w-20 items-center justify-center">
-        <span className="absolute inset-0 animate-ping rounded-full bg-primary/15" />
-        <span className="flex h-20 w-20 items-center justify-center rounded-full bg-primary/10">
-          <Scale className="h-9 w-9 text-primary" />
+      {/* Header */}
+      <div className="mb-5 flex items-center justify-between">
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="Back"
+          className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        >
+          <ArrowLeft className="h-5 w-5" />
+        </button>
+        <h1 className="font-serif text-xl font-bold text-foreground">Compare Trips</h1>
+        <PremiumBadge />
+      </div>
+
+      <LoadingIllustration />
+
+      <div className="text-center">
+        <h2 className="font-serif text-3xl font-bold tracking-tight text-foreground">
+          Analyzing your trips...
+        </h2>
+        <p className="mx-auto mt-1.5 max-w-sm text-sm text-muted-foreground">
+          We're crunching the numbers and evaluating what matters most to you.
+        </p>
+      </div>
+
+      {/* Checklist */}
+      <div className="relative mx-auto mt-7 w-full max-w-md">
+        {/* dotted connector running behind the icon badges */}
+        <span
+          aria-hidden
+          className="absolute bottom-7 left-[35px] top-7 border-l-2 border-dashed border-primary/25"
+        />
+        <ul className="relative space-y-2.5">
+          {steps.map((s, i) => {
+            const complete = i < done;
+            const active = i === done;
+            const Icon = s.icon;
+            return (
+              <li
+                key={s.label}
+                className="flex items-center gap-3 rounded-2xl border border-border/70 bg-card px-3 py-3 shadow-sm"
+              >
+                <span
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors ${
+                    complete
+                      ? "bg-primary text-primary-foreground"
+                      : active
+                        ? "bg-primary/15 text-primary"
+                        : "bg-muted text-muted-foreground"
+                  }`}
+                >
+                  <Icon className="h-5 w-5" />
+                </span>
+                <span
+                  className={`flex-1 text-sm font-semibold ${
+                    complete || active ? "text-foreground" : "text-muted-foreground"
+                  }`}
+                >
+                  {s.label}
+                </span>
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center">
+                  {complete ? (
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-secondary text-secondary-foreground">
+                      <Check className="h-3.5 w-3.5" strokeWidth={3} />
+                    </span>
+                  ) : active ? (
+                    <span className="h-5 w-5 animate-spin rounded-full border-2 border-primary/20 border-t-primary" />
+                  ) : (
+                    <span className="h-5 w-5 rounded-full border-2 border-border" />
+                  )}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
+      {/* Progress bar */}
+      <div className="mx-auto mt-6 flex w-full max-w-md items-center gap-3">
+        <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-muted">
+          <div
+            className="h-full rounded-full bg-primary transition-[width] duration-150 ease-linear"
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+        <span className="w-10 text-right text-sm font-bold tabular-nums text-primary">
+          {progress}%
         </span>
       </div>
-      <h2 className="font-serif text-2xl font-bold text-foreground">
-        Analyzing your trips
-      </h2>
-      <p className="mt-1 max-w-xs text-sm text-muted-foreground">
-        {names.length === 2
-          ? `Comparing ${names[0]} and ${names[1]}…`
-          : "Crunching the numbers…"}
-      </p>
 
-      <ul className="mt-7 w-full max-w-sm space-y-2.5 text-left">
-        {steps.map((s, i) => {
-          const complete = i < done;
-          const active = i === done;
-          return (
-            <li
-              key={s}
-              className={`flex items-center gap-3 rounded-2xl border px-4 py-3 transition-colors ${
-                complete
-                  ? "border-secondary/30 bg-secondary/5"
-                  : active
-                    ? "border-primary/30 bg-primary/5"
-                    : "border-border bg-card"
-              }`}
-            >
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center">
-                {complete ? (
-                  <CheckCircle2 className="h-5 w-5 text-secondary" />
-                ) : active ? (
-                  <Loader2 className="h-5 w-5 animate-spin text-primary" />
-                ) : (
-                  <span className="h-2.5 w-2.5 rounded-full bg-muted-foreground/30" />
-                )}
-              </span>
-              <span
-                className={`text-sm font-medium ${complete || active ? "text-foreground" : "text-muted-foreground"}`}
-              >
-                {s}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
+      <p className="mt-5 flex items-center justify-center gap-1.5 text-xs font-medium text-muted-foreground">
+        <Lock className="h-3.5 w-3.5" /> Premium feature
+      </p>
     </motion.div>
   );
 }

@@ -8,6 +8,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { BrandIcon } from "@/components/Logo";
+import { AccountMenu } from "@/components/AccountMenu";
 import { useEntitlements } from "@/hooks/useEntitlements";
 
 type TabDef = {
@@ -122,6 +123,10 @@ function DesktopSidebar({
           );
         })}
       </nav>
+
+      <div className="mt-auto pt-4 border-t border-border">
+        <AccountMenu variant="sidebar" />
+      </div>
     </aside>
   );
 }
@@ -140,7 +145,9 @@ function MobileBottomNav({
     >
       <ul
         className="grid"
-        style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
+        style={{
+          gridTemplateColumns: `repeat(${tabs.length + 1}, minmax(0, 1fr))`,
+        }}
       >
         {tabs.map((tab) => {
           const Icon = tab.icon;
@@ -162,6 +169,9 @@ function MobileBottomNav({
             </li>
           );
         })}
+        <li>
+          <AccountMenu variant="compact" />
+        </li>
       </ul>
     </nav>
   );

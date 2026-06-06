@@ -1,3 +1,1 @@
-- [Tier gating pattern](tier-gating.md) — gate premium/auth routes with a render-path wrapper component, not a useEffect redirect, so gated content/queries never mount.
-- [Savings goal one source of truth](savings-goal-basis.md) — goal basis (share|group) + live savings must stay synced across Home/Plan/Save via useSavingsGoal + savingsGoalAmount.
-- [Deferred Clerk auth](deferred-clerk-auth.md) — travel-blueprint lazy-mounts Clerk; testClerkAuth e2e looks signed-out after hard reload (harness limit, not a bug).
+- [Savings live-balance fallback](savings-live-balance-fallback.md) — gate live tracker balance on activity before trusting it over calculator amountSaved; 0 ?? x doesn't fall back.

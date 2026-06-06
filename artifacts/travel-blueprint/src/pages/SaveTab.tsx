@@ -367,8 +367,17 @@ function SaveBoard({
     }
   }, [tripId, savings, data.amountSaved, qc]);
 
+  // Until the live tracker has real activity (a positive balance or at least
+  // one logged entry), fall back to the calculator's "already saved" amount so
+  // a freshly entered starting balance shows right away — even before it's been
+  // seeded into the tracker on first visit.
+  const liveBalance = Math.max(0, savings?.currentAmount ?? 0);
+  const hasLiveActivity =
+    !!savings && (liveBalance > 0 || savings.entries.length > 0);
   const saved = tripId
-    ? Math.max(0, savings?.currentAmount ?? 0)
+    ? hasLiveActivity
+      ? liveBalance
+      : Math.max(0, data.amountSaved)
     : data.amountSaved;
   const remaining = Math.max(0, target - saved);
   const pctFunded = target > 0 ? Math.min(100, (saved / target) * 100) : 0;

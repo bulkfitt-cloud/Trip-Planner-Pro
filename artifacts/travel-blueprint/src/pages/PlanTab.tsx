@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
-import { Loader2, Map, Scale } from "lucide-react";
+import { Loader2, Map, Pencil, Scale } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { AppShell } from "@/components/AppShell";
 import { Dashboard } from "@/components/Dashboard";
@@ -48,9 +48,17 @@ export default function PlanTab() {
     queryFn: () => fetchTripSavings(activeTripId as string),
     enabled: !!activeTripId,
   });
-  const savedAmount = activeTripId
-    ? savingsQuery.data?.currentAmount
-    : undefined;
+  // Only surface the live balance once the tracker has real activity (a
+  // positive balance or at least one logged entry). A brand-new savings record
+  // reads as 0, which would otherwise mask the "already saved" amount the user
+  // entered in the calculator — so in that case we leave it undefined and let
+  // the dashboard fall back to data.amountSaved.
+  const liveSavings = activeTripId ? savingsQuery.data : undefined;
+  const savedAmount =
+    liveSavings &&
+    (liveSavings.currentAmount > 0 || liveSavings.entries.length > 0)
+      ? liveSavings.currentAmount
+      : undefined;
 
   useEffect(() => {
     if (parsed) setWorkingData(parsed);
@@ -111,6 +119,16 @@ export default function PlanTab() {
             )}
           </div>
           <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setLocation("/calculate")}
+              data-testid="button-edit-trip"
+              className="gap-1.5"
+            >
+              <Pencil className="w-3.5 h-3.5" />
+              Edit trip
+            </Button>
             <ExportPDFButton data={workingData} />
             {isSignedIn && (
               <Button

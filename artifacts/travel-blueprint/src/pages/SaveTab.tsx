@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "wouter";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   addDays,
@@ -18,11 +18,23 @@ import {
   PartyPopper,
   PiggyBank,
   Plus,
+  Trash2,
   TrendingUp,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { TabEmptyState } from "@/components/TabEmptyState";
 import { LogSavingsModal } from "@/components/LogSavingsModal";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { useToast } from "@/hooks/use-toast";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -40,6 +52,7 @@ import {
 } from "@/lib/savingsGoal";
 import { SavingForToggle } from "@/components/SavingForToggle";
 import {
+  deleteSavedTrip,
   fetchTripSavings,
   listSavedTrips,
   updateTripSavingsPlan,
@@ -183,12 +196,30 @@ function SaveTabContent() {
     enabled: !!tripId,
   });
 
-  if (!isLoaded || isLoading) {
+  if (!isLoaded || isLoading || tripsQuery.isLoading) {
     return (
       <AppShell>
         <div className="flex min-h-[60dvh] items-center justify-center">
           <Loader2 className="h-6 w-6 animate-spin text-primary" />
         </div>
+      </AppShell>
+    );
+  }
+
+  // No saved trips remain (e.g. the user deleted them all) — point them back to
+  // the calculator. Savings tracking lives on saved trips, so there is nothing
+  // to show here without one.
+  if (trips.length === 0) {
+    return (
+      <AppShell>
+        <TabEmptyState
+          icon={PiggyBank}
+          eyebrow="Save"
+          title="No saved trips yet"
+          body="Calculate and save a trip to start tracking your savings."
+          ctaLabel="Open calculator"
+          onCta={() => setLocation("/")}
+        />
       </AppShell>
     );
   }
@@ -245,16 +276,49 @@ function SaveBoard({
   trips: SavedTripRecord[];
   activeTrip: SavedTripRecord | null;
   isSignedIn: boolean;
-  onSelectTrip: (id: string) => void;
+  onSelectTrip: (id: string | null) => void;
   onGoHome: () => void;
   onViewPlan: () => void;
 }) {
   const qc = useQueryClient();
+  const { toast } = useToast();
   const { basis } = useSavingsGoal();
   const [logOpen, setLogOpen] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
   const [runConfetti, setRunConfetti] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<SavedTripRecord | null>(
+    null,
+  );
   const seededTripIds = useRef(new Set<string>());
+
+  const deleteTripMutation = useMutation({
+    mutationFn: (id: string) => deleteSavedTrip(id),
+    onSuccess: (_void, deletedId) => {
+      // If the trip we removed was the one on screen, fall back to the next
+      // remaining trip (or nothing, which surfaces the empty state upstream).
+      if (activeTrip?.id === deletedId) {
+        const next = trips.find((t) => t.id !== deletedId);
+        onSelectTrip(next?.id ?? null);
+      }
+      // Drop the deleted trip's savings cache (the backend cascade already
+      // removed its progress + logs) and refresh the trip list.
+      qc.removeQueries({ queryKey: ["trip-savings", deletedId] });
+      void qc.invalidateQueries({ queryKey: ["saved-trips"] });
+      setPendingDelete(null);
+      toast({
+        title: "Trip deleted",
+        description: "The trip and its savings progress were removed.",
+      });
+    },
+    onError: (err: Error) => {
+      setPendingDelete(null);
+      toast({
+        title: "Could not delete trip",
+        description: err.message,
+        variant: "destructive",
+      });
+    },
+  });
 
   const stats = calculateTripFinances(data);
   // The savings goal tracks either the user's share or the full group total,
@@ -420,6 +484,7 @@ function SaveBoard({
           destination={data.destination}
           dateRange={dateRange}
           onSelectTrip={onSelectTrip}
+          onDeleteTrip={setPendingDelete}
         />
       </header>
 
@@ -582,6 +647,42 @@ function SaveBoard({
           suggested={weeklyReq}
         />
       )}
+
+      <AlertDialog
+        open={!!pendingDelete}
+        onOpenChange={(open) => {
+          if (!open && !deleteTripMutation.isPending) setPendingDelete(null);
+        }}
+      >
+        <AlertDialogContent className="rounded-3xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this saved trip?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will remove the trip from your saved trips and savings
+              tracker.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteTripMutation.isPending}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={deleteTripMutation.isPending}
+              onClick={(e) => {
+                e.preventDefault();
+                if (pendingDelete) deleteTripMutation.mutate(pendingDelete.id);
+              }}
+            >
+              {deleteTripMutation.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                "Delete Trip"
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AnimatePresence>
         {runConfetti && <Confetti key="confetti" />}
@@ -937,14 +1038,18 @@ function TripSelector({
   destination,
   dateRange,
   onSelectTrip,
+  onDeleteTrip,
 }: {
   activeTrip: SavedTripRecord | null;
   trips: SavedTripRecord[];
   destination: string;
   dateRange: string;
-  onSelectTrip: (id: string) => void;
+  onSelectTrip: (id: string | null) => void;
+  onDeleteTrip: (trip: SavedTripRecord) => void;
 }) {
-  const switchable = trips.length > 1 && !!activeTrip;
+  // Show the menu whenever there is at least one trip — even a single trip can
+  // be deleted from here, so the dropdown affordance always applies.
+  const hasMenu = trips.length > 0 && !!activeTrip;
 
   const chip = (
     <div className="flex items-center gap-2 rounded-2xl border border-border bg-card px-3 py-2 text-left shadow-sm">
@@ -961,20 +1066,20 @@ function TripSelector({
           {dateRange}
         </p>
       </div>
-      {switchable && (
+      {hasMenu && (
         <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
       )}
     </div>
   );
 
-  if (!switchable) return chip;
+  if (!hasMenu) return chip;
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="outline-none">
         {chip}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56 rounded-2xl">
+      <DropdownMenuContent align="end" className="w-64 rounded-2xl">
         {trips.map((t) => {
           const parsed = deserialize(t.data);
           const dest =
@@ -987,8 +1092,22 @@ function TripSelector({
             >
               <span className="truncate">{dest}</span>
               {t.id === activeTrip?.id && (
-                <Check className="ml-auto h-4 w-4 text-secondary" />
+                <Check className="ml-2 h-4 w-4 shrink-0 text-secondary" />
               )}
+              <button
+                type="button"
+                aria-label={`Delete ${dest}`}
+                onClick={(e) => {
+                  // Keep this from selecting the trip or just closing the menu —
+                  // it should open the confirm modal instead.
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onDeleteTrip(t);
+                }}
+                className="ml-auto rounded-lg p-1 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
             </DropdownMenuItem>
           );
         })}
@@ -1013,7 +1132,7 @@ function SaveGate({
       </p>
       <p className="mt-1 text-sm text-muted-foreground">
         {isSignedIn
-          ? "Open it from the Plan tab and tap Save trip — then your progress is tracked here."
+          ? "Calculate a trip and it's saved automatically — then your progress is tracked here."
           : "Logged savings are stored to your account so they sync across devices."}
       </p>
       <button

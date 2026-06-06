@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
-import { Loader2, Map, Bookmark, BookmarkCheck, Scale } from "lucide-react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Loader2, Map, Scale } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { AppShell } from "@/components/AppShell";
 import { Dashboard } from "@/components/Dashboard";
 import { TabEmptyState } from "@/components/TabEmptyState";
@@ -10,15 +10,9 @@ import { SavingForToggle } from "@/components/SavingForToggle";
 import { Button } from "@/components/ui/button";
 import { useActiveTrip } from "@/lib/useActiveTrip";
 import { useEntitlements } from "@/hooks/useEntitlements";
-import { useToast } from "@/hooks/use-toast";
 import { useUpgradeModal } from "@/lib/upgradeModal";
 import { useSavingsGoal } from "@/lib/savingsGoal";
-import {
-  createSavedTrip,
-  updateSavedTrip,
-  fetchTripSavings,
-  type SavingsState,
-} from "@/lib/api";
+import { fetchTripSavings, type SavingsState } from "@/lib/api";
 import { saveLocalDraft } from "@/lib/localDraft";
 import type { TripFormData } from "@/lib/schema";
 
@@ -32,11 +26,9 @@ export default function PlanTab() {
   const { isLoaded, isLoading, primary, parsed, activeTripId, isSignedIn } =
     useActiveTrip();
   const [workingData, setWorkingData] = useState<TripFormData | null>(null);
-  const { toast } = useToast();
   const { open: openUpgrade } = useUpgradeModal();
   const { entitlements, loaded: entLoaded } = useEntitlements();
   const { basis } = useSavingsGoal();
-  const queryClient = useQueryClient();
 
   function handleCompare() {
     // Wait for entitlements to resolve so premium users don't get a transient
@@ -63,40 +55,6 @@ export default function PlanTab() {
   useEffect(() => {
     if (parsed) setWorkingData(parsed);
   }, [parsed]);
-
-  const saveTripMutation = useMutation({
-    mutationFn: async (data: TripFormData) => {
-      if (primary?.id) {
-        await updateSavedTrip(primary.id, data, primary.title ?? undefined);
-        return { id: primary.id, created: false };
-      }
-      const r = await createSavedTrip(data);
-      // Link the draft to the new trip so future recalculations update it in
-      // place instead of creating duplicates.
-      saveLocalDraft(data, r.id);
-      return { id: r.id, created: true };
-    },
-    onSuccess: (r) => {
-      void queryClient.invalidateQueries({ queryKey: ["saved-trips"] });
-      toast({
-        title: r.created ? "Trip saved" : "Trip updated",
-        description: r.created
-          ? "Your trip is now saved to your account."
-          : "Your changes were saved.",
-      });
-    },
-    onError: (err: Error & { status?: number }) => {
-      if (err.status === 403) {
-        openUpgrade("save_limit");
-        return;
-      }
-      toast({
-        title: "Could not save trip",
-        description: err.message,
-        variant: "destructive",
-      });
-    },
-  });
 
   function handleUpdateData(data: TripFormData) {
     setWorkingData(data);
@@ -164,24 +122,6 @@ export default function PlanTab() {
               >
                 <Scale className="w-3.5 h-3.5" />
                 Compare this trip
-              </Button>
-            )}
-            {isSignedIn && (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => saveTripMutation.mutate(workingData)}
-                disabled={saveTripMutation.isPending}
-                className="gap-1.5"
-              >
-                {saveTripMutation.isPending ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : primary?.id ? (
-                  <BookmarkCheck className="w-3.5 h-3.5" />
-                ) : (
-                  <Bookmark className="w-3.5 h-3.5" />
-                )}
-                {primary?.id ? "Update saved trip" : "Save trip"}
               </Button>
             )}
           </div>

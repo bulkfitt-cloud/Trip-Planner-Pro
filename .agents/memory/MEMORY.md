@@ -1,1 +1,2 @@
 - [Savings live-balance fallback](savings-live-balance-fallback.md) — gate live tracker balance on activity before trusting it over calculator amountSaved; 0 ?? x doesn't fall back.
+- [Calculator new vs edit trip](calculator-new-vs-edit-trip.md) — /calculate?new=1 forces a new saved trip; plain /calculate edits the linked one; unlinked drafts must only create, never adopt by destination.

@@ -29,9 +29,8 @@ import {
   createSavedTrip,
   updateSavedTrip,
 } from "@/lib/api";
-import { sameTripIdentity } from "@/lib/useActiveTrip";
 import { useToast } from "@/hooks/use-toast";
-import { saveLocalDraft, loadLocalDraft } from "@/lib/localDraft";
+import { saveLocalDraft, loadLocalDraft, clearLocalDraft } from "@/lib/localDraft";
 import { format } from "date-fns";
 
 /**
@@ -96,6 +95,15 @@ export function Calculator() {
   // Run-once guard so the user typing into the form isn't fought by an
   // async hydrate that arrives a moment later.
   const hydratedRef = useRef(false);
+  // "Calculate New Trip" intent: the entry points that should start a brand-new
+  // trip (dashboard quick action, empty state, Compare) navigate here with
+  // `?new=1`. That tells us to ignore any existing draft/link and force a fresh
+  // saved record on submit, so calculating a second trip never overwrites the
+  // first. "Edit trip" navigates to plain /calculate and keeps the link.
+  const isNewTrip =
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).get("new") === "1";
+  const forceNewRef = useRef(false);
   const { data: serverDraft } = useQuery({
     queryKey: ["current-trip"],
     queryFn: fetchCurrentTrip,
@@ -105,6 +113,25 @@ export function Calculator() {
   useEffect(() => {
     if (hydratedRef.current) return;
     if (!isLoaded) return;
+    // New-trip intent: clear the slate so submitting creates a new saved trip
+    // instead of editing whatever the draft was last linked to.
+    if (isNewTrip) {
+      clearLocalDraft();
+      form.reset(defaultTripData);
+      forceNewRef.current = true;
+      hydratedRef.current = true;
+      if (typeof window !== "undefined") {
+        const params = new URLSearchParams(window.location.search);
+        params.delete("new");
+        const qs = params.toString();
+        window.history.replaceState(
+          {},
+          "",
+          window.location.pathname + (qs ? `?${qs}` : ""),
+        );
+      }
+      return;
+    }
     if (isSignedIn && serverDraft === undefined) return; // still loading
     try {
       if (isSignedIn && serverDraft) {
@@ -121,7 +148,7 @@ export function Calculator() {
       hydratedRef.current = true;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isLoaded, isSignedIn, serverDraft]);
+  }, [isLoaded, isSignedIn, serverDraft, isNewTrip]);
 
   // Server-side draft persistence (signed-in only). Local draft is always saved.
   const saveDraftMutation = useMutation({
@@ -167,6 +194,21 @@ export function Calculator() {
       const trips = tripsList?.trips ?? [];
       const draft = loadLocalDraft();
 
+      // New-trip intent (came from "Calculate New Trip"): always create a fresh
+      // record, even if it shares a destination with an existing trip, so the
+      // user ends up with two distinct saved trips.
+      if (forceNewRef.current) {
+        try {
+          const created = await createSavedTrip(data);
+          saveLocalDraft(data, created.id);
+        } catch (err) {
+          if ((err as { status?: number }).status !== 403) throw err;
+        } finally {
+          forceNewRef.current = false;
+        }
+        return;
+      }
+
       if (draft?.tripId) {
         // The draft is linked to a specific trip — that id is authoritative.
         // Update it directly (no list-membership precheck, so a stale cache
@@ -181,16 +223,13 @@ export function Calculator() {
           if ((err as { status?: number }).status !== 404) throw err;
           // Link is dead — fall through and create a fresh trip.
         }
-      } else {
-        // Unlinked draft (legacy): adopt an existing same-destination trip.
-        const byDest = trips.find((t) => sameTripIdentity(data, t));
-        if (byDest) {
-          await updateSavedTrip(byDest.id, data, byDest.title ?? undefined);
-          saveLocalDraft(data, byDest.id);
-          return;
-        }
       }
 
+      // Unlinked draft (no live link): always create a fresh record rather than
+      // adopting a same-destination trip. Adopting by destination risked
+      // silently overwriting an existing trip — e.g. after a capped (403)
+      // new-trip attempt left the draft unlinked. Creating (or hitting the cap
+      // again) never mutates a prior trip, so the user can't lose one.
       try {
         const created = await createSavedTrip(data);
         saveLocalDraft(data, created.id);

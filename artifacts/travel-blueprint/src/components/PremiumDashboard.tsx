@@ -320,7 +320,7 @@ export function PremiumDashboard({
               icon={Plane}
               tint="--primary"
               label="Calculate New Trip"
-              onClick={() => setLocation("/calculate")}
+              onClick={() => setLocation("/calculate?new=1")}
             />
           </div>
         </motion.section>

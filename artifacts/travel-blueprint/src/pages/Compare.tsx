@@ -336,7 +336,7 @@ function CompareContent() {
             <Loader2 className="h-6 w-6 animate-spin text-primary" />
           </div>
         ) : trips.length < 2 ? (
-          <NotEnoughTrips count={trips.length} onCalculate={() => setLocation("/calculate")} />
+          <NotEnoughTrips count={trips.length} onCalculate={() => setLocation("/calculate?new=1")} />
         ) : (
           <AnimatePresence mode="wait">
             {step === "select" && (

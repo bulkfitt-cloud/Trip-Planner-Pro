@@ -258,7 +258,7 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
     { name: "Transportation",  field: "transportationPaid"  as const, total: effectiveCosts.transportation, color: "#8C6A8C" },
     { name: "Activities",      field: "activitiesPaid"      as const, total: effectiveCosts.activities,     color: "#4A8070" },
     { name: "Shopping & Misc", field: "shoppingPaid"        as const, total: effectiveCosts.shopping,       color: "#A06050" },
-  ].filter(r => r.total > 0);
+  ];
 
   const totalPaidInForm = paymentRows.reduce(
     (sum, r) => sum + (Number(allFormValues[r.field]) || 0), 0
@@ -686,12 +686,6 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
 
           {showPayments && (
             <div className="rounded-xl border border-border overflow-hidden">
-              {paymentRows.length === 0 ? (
-                <p className="text-xs text-muted-foreground text-center py-4">
-                  Add estimated costs above to track payments.
-                </p>
-              ) : (
-                <>
                   {paymentRows.map(row => (
                     <div
                       key={row.field}
@@ -720,7 +714,7 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
                             <Input
                               type="number"
                               min="0"
-                              max={row.total}
+                              max={row.total > 0 ? row.total : undefined}
                               {...field}
                               value={field.value ?? 0}
                               className="pl-5 h-8 text-sm bg-background"
@@ -746,8 +740,6 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
                       </div>
                     </div>
                   )}
-                </>
-              )}
             </div>
           )}
         </div>

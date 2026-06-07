@@ -60,7 +60,7 @@ import {
   type SavingsState,
 } from "@/lib/api";
 import { tripFormSchema, type TripFormData } from "@/lib/schema";
-import heroImage from "@assets/IMG_5899_1780290410105.png";
+import { DestinationImage } from "@/components/DestinationImage";
 
 const fmt0 = (n: number) =>
   new Intl.NumberFormat("en-US", {
@@ -528,9 +528,8 @@ function SaveBoard({
               </p>
             </div>
             <div className="shrink-0">
-              <img
-                src={heroImage}
-                alt={data.destination}
+              <DestinationImage
+                destination={data.destination}
                 className="h-24 w-28 rounded-2xl object-cover shadow-sm sm:h-32 sm:w-40"
               />
             </div>
@@ -1062,8 +1061,8 @@ function TripSelector({
 
   const chip = (
     <div className="flex items-center gap-2 rounded-2xl border border-border bg-card px-3 py-2 text-left shadow-sm">
-      <img
-        src={heroImage}
+      <DestinationImage
+        destination={destination}
         alt=""
         className="h-9 w-9 rounded-xl object-cover"
       />

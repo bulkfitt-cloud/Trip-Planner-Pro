@@ -34,6 +34,7 @@ import { generateAndDownloadBlueprint } from "@/components/ExportPDFButton";
 import { fetchTripSavings, type SavingsState } from "@/lib/api";
 import { useAuthState } from "@/lib/auth";
 import heroImage from "@assets/IMG_5899_1780290410105.png";
+import { DestinationImage } from "@/components/DestinationImage";
 
 const fmt = (n: number) =>
   new Intl.NumberFormat("en-US", {
@@ -163,9 +164,11 @@ export function PremiumDashboard({
           variants={cardVariants}
           className="group relative block w-full overflow-hidden rounded-3xl text-left shadow-md"
         >
-          <img
-            src={heroImage}
+          <DestinationImage
+            destination={data.destination}
             alt={toTitleCase(data.destination)}
+            eager
+            fallbackSrc={heroImage}
             className="absolute inset-0 h-full w-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-black/20" />

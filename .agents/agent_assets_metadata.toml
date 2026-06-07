@@ -1,0 +1,182 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "HX_sUaTURT2HJuRv9ImGe"
+uri = "file://attached_assets/stock_images/kyoto-japan.jpg"
+type = "image"
+title = "Kyoto Japan temple torii gates autumn"
+
+[[outputs]]
+id = "6ZtVHWn1zLhQSNXVZiLsW"
+uri = "file://attached_assets/stock_images/tokyo-japan.jpg"
+type = "image"
+title = "Tokyo Japan city skyline at dusk"
+
+[[outputs]]
+id = "I_cXvUPBgaLA5lK5ZA0Yn"
+uri = "file://attached_assets/stock_images/osaka-japan.jpg"
+type = "image"
+title = "Osaka Japan castle cityscape"
+
+[[outputs]]
+id = "pA4hznfbKQVK263PJem72"
+uri = "file://attached_assets/stock_images/venice-italy.jpg"
+type = "image"
+title = "Venice Italy canals gondola"
+
+[[outputs]]
+id = "cq2InWdw2NhunFzBKjXwF"
+uri = "file://attached_assets/stock_images/rome-italy.jpg"
+type = "image"
+title = "Rome Italy Colosseum"
+
+[[outputs]]
+id = "-DYG9bWTXnDlVMZY4Znmx"
+uri = "file://attached_assets/stock_images/florence-italy.jpg"
+type = "image"
+title = "Florence Italy Duomo skyline"
+
+[[outputs]]
+id = "0iLhsIAVZccZE7oq8jkGg"
+uri = "file://attached_assets/stock_images/paris-france.jpg"
+type = "image"
+title = "Paris France Eiffel Tower"
+
+[[outputs]]
+id = "kWIk_vnm_v4AMWQ-DFX4R"
+uri = "file://attached_assets/stock_images/madrid-spain.jpg"
+type = "image"
+title = "Madrid Spain grand plaza architecture"
+
+[[outputs]]
+id = "9D9CYR5g_-Am27PjTw3jV"
+uri = "file://attached_assets/stock_images/lisbon-portugal.jpg"
+type = "image"
+title = "Lisbon Portugal colorful streets yellow tram"
+
+[[outputs]]
+id = "UwsyY7lDtTRTGhtWkjGqK"
+uri = "file://attached_assets/stock_images/bangkok-thailand.jpg"
+type = "image"
+title = "Bangkok Thailand golden temple skyline"
+
+[[outputs]]
+id = "dft5O9wA4cgznSBXtlSRx"
+uri = "file://attached_assets/stock_images/phuket-thailand.jpg"
+type = "image"
+title = "Phuket Thailand tropical beach turquoise water"
+
+[[outputs]]
+id = "Boz5nbBxLTympcSzFN-g9"
+uri = "file://attached_assets/stock_images/santorini-greece.jpg"
+type = "image"
+title = "Santorini Greece white buildings blue domes sunset"
+
+[[outputs]]
+id = "Cljbfijj9T0-M3FRe5Dn4"
+uri = "file://attached_assets/stock_images/athens-greece.jpg"
+type = "image"
+title = "Athens Greece Acropolis Parthenon"
+
+[[outputs]]
+id = "WgJlcVfhurVTrmAAmAjdi"
+uri = "file://attached_assets/stock_images/amsterdam-netherlands.jpg"
+type = "image"
+title = "Amsterdam Netherlands canals townhouses"
+
+[[outputs]]
+id = "rtXXCrwx5TYY9ixzDjS1Q"
+uri = "file://attached_assets/stock_images/cancun-mexico.jpg"
+type = "image"
+title = "Cancun Mexico turquoise caribbean beach"
+
+[[outputs]]
+id = "NO4wwcpj5f9Vv6VeKzjqF"
+uri = "file://attached_assets/stock_images/bali-indonesia.jpg"
+type = "image"
+title = "Bali Indonesia rice terraces temple"
+
+[[outputs]]
+id = "6_LIrX02W7uFmENmmHFF1"
+uri = "file://attached_assets/stock_images/dubai-uae.jpg"
+type = "image"
+title = "Dubai UAE skyline Burj Khalifa"
+
+[[outputs]]
+id = "XpOkhycP28Rz5SCmfG6vu"
+uri = "file://attached_assets/stock_images/los-angeles-united-states.jpg"
+type = "image"
+title = "Los Angeles California skyline palm trees"
+
+[[outputs]]
+id = "jji6VvLR7NfKzfQa4iAmT"
+uri = "file://attached_assets/stock_images/new-york-united-states.jpg"
+type = "image"
+title = "New York City skyline Manhattan"
+
+[[outputs]]
+id = "fiyBFhUsbUmeSoKrFh5vS"
+uri = "file://attached_assets/stock_images/miami-united-states.jpg"
+type = "image"
+title = "Miami Florida beach skyline"
+
+[[outputs]]
+id = "5M6Ez1VSyF-9gciY5znxv"
+uri = "file://attached_assets/stock_images/country-japan.jpg"
+type = "image"
+title = "Japan travel Mount Fuji cherry blossoms"
+
+[[outputs]]
+id = "17vRqOXa30KqedPculoZ1"
+uri = "file://attached_assets/stock_images/country-italy.jpg"
+type = "image"
+title = "Italy travel Tuscany countryside"
+
+[[outputs]]
+id = "2xMKGkGVOViMlVsLt152q"
+uri = "file://attached_assets/stock_images/country-spain.jpg"
+type = "image"
+title = "Spain travel Mediterranean architecture"
+
+[[outputs]]
+id = "2Ek9dw2TDamAY41utwbKI"
+uri = "file://attached_assets/stock_images/country-france.jpg"
+type = "image"
+title = "France travel French Riviera coast"
+
+[[outputs]]
+id = "566SBoR3O8CNYdLCIqjfg"
+uri = "file://attached_assets/stock_images/country-portugal.jpg"
+type = "image"
+title = "Portugal travel coastal town ocean"
+
+[[outputs]]
+id = "4ZYesiu9iREj1zwsT3Vrs"
+uri = "file://attached_assets/stock_images/country-thailand.jpg"
+type = "image"
+title = "Thailand travel tropical island beach"
+
+[[outputs]]
+id = "9YB-hW93SbNIUqUBdniDR"
+uri = "file://attached_assets/stock_images/country-greece.jpg"
+type = "image"
+title = "Greece travel island white architecture sea"
+
+[[outputs]]
+id = "HN0KNkG7qOCN-s3FTYM3s"
+uri = "file://attached_assets/stock_images/country-netherlands.jpg"
+type = "image"
+title = "Netherlands travel canals windmills tulips"
+
+[[outputs]]
+id = "KCGngX06fc381W_vxQg0L"
+uri = "file://attached_assets/stock_images/country-uae.jpg"
+type = "image"
+title = "United Arab Emirates desert modern skyline"
+
+[[outputs]]
+id = "Z0yY9yQ4yWMa-9z_IWe9s"
+uri = "file://attached_assets/stock_images/country-united-states.jpg"
+type = "image"
+title = "United States travel iconic city skyline"

@@ -3,3 +3,4 @@
 - [Payments Made always-render](payments-made-always-render.md) — TripForm Payments Made shows all 6 core categories unconditionally; never re-add a total>0 filter (it hid $0-estimate lodging).
 - [Deployed build can lag code](deployed-build-can-lag-code.md) — UI from a .replit.app screenshot may already be removed in current code; grep first, fix = republish not re-edit.
 - [Can I Do Both? group proxy](can-do-both-group-proxy.md) — /compare/both group totals use user's saved as group-saved proxy (no group data); buttons hand off the nearest-departure trip to /save or /plan.
+- [Destination image system](destination-image-system.md) — photos live in src/assets/destinations (not @assets/attached_assets), bundled via import.meta.glob; country detection uses word-boundary match to avoid usa/america false positives.

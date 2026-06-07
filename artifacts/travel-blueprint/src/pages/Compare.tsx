@@ -42,6 +42,7 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { TabEmptyState } from "@/components/TabEmptyState";
+import { DestinationImage } from "@/components/DestinationImage";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { useEntitlements } from "@/hooks/useEntitlements";
@@ -492,40 +493,54 @@ function SelectScreen({
               onClick={() => onToggle(t.id)}
               data-testid={`button-select-trip-${t.id}`}
               aria-pressed={selected}
-              className={`group relative block w-full rounded-3xl border-2 bg-card p-4 text-left shadow-sm transition-all active:scale-[0.99] ${
+              className={`group relative block w-full overflow-hidden rounded-3xl border-2 bg-card text-left shadow-sm transition-all active:scale-[0.99] ${
                 selected
                   ? "border-primary ring-2 ring-primary/15"
                   : "border-border hover:border-primary/40"
               }`}
             >
-              <span
-                className={`absolute right-4 top-4 flex h-7 w-7 items-center justify-center rounded-full border-2 transition-colors ${
-                  selected
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-transparent text-transparent"
-                }`}
-              >
-                <Check className="h-4 w-4" />
-              </span>
-              <h3 className="pr-10 font-serif text-xl font-bold text-foreground">
-                {toTitleCase(t.data.destination)}
-              </h3>
-              <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                <span className="flex items-center gap-1.5">
-                  <CalendarDays className="h-3.5 w-3.5" /> {dateRange}
+              <div className="relative h-28 w-full overflow-hidden sm:h-32">
+                <DestinationImage
+                  destination={t.data.destination}
+                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-black/5" />
+                <span
+                  className={`absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-full border-2 transition-colors ${
+                    selected
+                      ? "border-white bg-primary text-primary-foreground"
+                      : "border-white/80 bg-black/20 text-transparent"
+                  }`}
+                >
+                  <Check className="h-4 w-4" />
                 </span>
-                <span className="flex items-center gap-1.5">
-                  <Clock className="h-3.5 w-3.5" /> {t.data.tripLength} days
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <Users className="h-3.5 w-3.5" /> {t.data.travelers} traveler
-                  {t.data.travelers > 1 ? "s" : ""}
-                </span>
+                <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3">
+                  <h3 className="font-serif text-xl font-bold text-white drop-shadow-sm">
+                    {toTitleCase(t.data.destination)}
+                  </h3>
+                  <span className="shrink-0 rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-bold text-foreground">
+                    {daysToGo}d to go
+                  </span>
+                </div>
               </div>
-              <div className="mt-3 grid grid-cols-3 gap-2">
-                <MiniStat label="Total cost" value={fmt(stats.totalCost)} />
-                <MiniStat label="Your share" value={fmt(share)} accent />
-                <MiniStat label="To go" value={`${daysToGo}d`} />
+              <div className="p-4">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                  <span className="flex items-center gap-1.5">
+                    <CalendarDays className="h-3.5 w-3.5" /> {dateRange}
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <Clock className="h-3.5 w-3.5" /> {t.data.tripLength} days
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <Users className="h-3.5 w-3.5" /> {t.data.travelers} traveler
+                    {t.data.travelers > 1 ? "s" : ""}
+                  </span>
+                </div>
+                <div className="mt-3 grid grid-cols-3 gap-2">
+                  <MiniStat label="Total cost" value={fmt(stats.totalCost)} />
+                  <MiniStat label="Your share" value={fmt(share)} accent />
+                  <MiniStat label="To go" value={`${daysToGo}d`} />
+                </div>
               </div>
             </button>
           );
@@ -1134,38 +1149,44 @@ function ResultsScreen({
         initial={{ scale: 0.97, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ type: "spring", stiffness: 220, damping: 22 }}
-        className="rounded-3xl border border-secondary/30 bg-card p-5 shadow-md"
+        className="overflow-hidden rounded-3xl border border-secondary/30 bg-card shadow-md"
         data-testid="recommendation-card"
       >
-        <div className="flex items-start gap-3">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-            <Trophy className="h-6 w-6" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <span className="inline-flex items-center rounded-full bg-secondary/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em] text-secondary">
+        <div className="relative h-40 w-full sm:h-48">
+          <DestinationImage
+            destination={recommended.metrics.destination}
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-black/10" />
+          <div className="absolute inset-x-0 bottom-0 p-4">
+            <span className="inline-flex items-center rounded-full bg-secondary px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em] text-white">
               Recommended Trip
             </span>
-            <h2 className="mt-1.5 font-serif text-2xl font-bold leading-tight text-foreground">
+            <h2 className="mt-1.5 font-serif text-2xl font-bold leading-tight text-white drop-shadow-sm sm:text-3xl">
               {recName}
             </h2>
-            <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-secondary">
-              <Star className="h-4 w-4 fill-current" /> {badge}
-            </p>
-          </div>
-          <div className="flex shrink-0 flex-col items-center text-center">
-            <ScoreRing score={recommended.fitScore} />
-            <span className="mt-1 max-w-[68px] text-[10px] leading-tight text-muted-foreground">
-              Financial Fit Score
-            </span>
           </div>
         </div>
 
-        <p className="mt-4 text-sm leading-relaxed text-foreground">
-          {explanation}
-        </p>
+        <div className="p-5">
+          <div className="flex items-center justify-between gap-3">
+            <p className="flex items-center gap-1.5 text-sm font-semibold text-secondary">
+              <Star className="h-4 w-4 fill-current" /> {badge}
+            </p>
+            <div className="flex shrink-0 flex-col items-center text-center">
+              <ScoreRing score={recommended.fitScore} />
+              <span className="mt-1 max-w-[68px] text-[10px] leading-tight text-muted-foreground">
+                Financial Fit Score
+              </span>
+            </div>
+          </div>
 
-        {/* Reason chips */}
-        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          <p className="mt-4 text-sm leading-relaxed text-foreground">
+            {explanation}
+          </p>
+
+          {/* Reason chips */}
+          <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           {chips.map((chip) => {
             const Icon = chip.icon;
             return (
@@ -1189,6 +1210,7 @@ function ResultsScreen({
               </div>
             );
           })}
+          </div>
         </div>
       </motion.section>
 
@@ -1219,38 +1241,47 @@ function ResultsScreen({
               <div
                 key={r.metrics.id}
                 data-testid={`rank-card-${i}`}
-                className={`relative flex flex-col items-center rounded-2xl border bg-card p-3.5 text-center shadow-sm ${
+                className={`relative flex flex-col overflow-hidden rounded-2xl border bg-card text-center shadow-sm ${
                   isTop ? "border-secondary/40" : "border-border"
                 }`}
               >
-                {isTop && (
-                  <Trophy className="absolute right-2.5 top-2.5 h-4 w-4 text-secondary" />
-                )}
-                <span
-                  className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold text-white ${
-                    isTop ? "bg-secondary" : "bg-primary"
-                  }`}
-                >
-                  {i + 1}
-                </span>
-                <p className="mt-2 font-serif text-sm font-bold leading-tight text-foreground">
-                  {toTitleCase(r.metrics.destination)}
-                </p>
-                <p className="mt-1.5">
+                <div className="relative h-20 w-full">
+                  <DestinationImage
+                    destination={r.metrics.destination}
+                    className="absolute inset-0 h-full w-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/55 to-black/5" />
                   <span
-                    className={`text-xl font-bold tabular-nums ${isTop ? "text-secondary" : "text-primary"}`}
+                    className={`absolute left-2 top-2 flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold text-white shadow-sm ${
+                      isTop ? "bg-secondary" : "bg-primary"
+                    }`}
                   >
-                    {r.fitScore}
+                    {i + 1}
                   </span>
-                  <span className="text-xs text-muted-foreground">/100</span>
-                </p>
-                <span
-                  className={`mt-2 inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold leading-tight ${
-                    isTop ? "bg-secondary/15 text-secondary" : "bg-primary/10 text-primary"
-                  }`}
-                >
-                  {label}
-                </span>
+                  {isTop && (
+                    <Trophy className="absolute right-2 top-2 h-4 w-4 text-white drop-shadow" />
+                  )}
+                </div>
+                <div className="flex flex-1 flex-col items-center p-3">
+                  <p className="font-serif text-sm font-bold leading-tight text-foreground">
+                    {toTitleCase(r.metrics.destination)}
+                  </p>
+                  <p className="mt-1.5">
+                    <span
+                      className={`text-xl font-bold tabular-nums ${isTop ? "text-secondary" : "text-primary"}`}
+                    >
+                      {r.fitScore}
+                    </span>
+                    <span className="text-xs text-muted-foreground">/100</span>
+                  </p>
+                  <span
+                    className={`mt-2 inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold leading-tight ${
+                      isTop ? "bg-secondary/15 text-secondary" : "bg-primary/10 text-primary"
+                    }`}
+                  >
+                    {label}
+                  </span>
+                </div>
               </div>
             );
           })}

@@ -22,6 +22,8 @@ import { Slider } from "@/components/ui/slider";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { getEffectiveCosts } from "@/lib/calculations";
 import { useEntitlements } from "@/hooks/useEntitlements";
+import { DestinationAutocomplete } from "@/components/DestinationAutocomplete";
+import { countryOnlyHint } from "@/lib/destinations";
 
 interface TripFormProps {
   form: UseFormReturn<TripFormData>;
@@ -279,19 +281,30 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
             <FormField
               control={form.control}
               name="destination"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Destination</FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder="e.g. Kyoto, Japan"
-                      {...field}
-                      className="bg-background"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
+              render={({ field }) => {
+                const hint = countryOnlyHint(field.value);
+                return (
+                  <FormItem>
+                    <FormLabel>Destination</FormLabel>
+                    <FormControl>
+                      <DestinationAutocomplete
+                        name={field.name}
+                        value={field.value ?? ""}
+                        onChange={field.onChange}
+                        onBlur={field.onBlur}
+                        placeholder="e.g. Kyoto, Japan"
+                        className="bg-background"
+                      />
+                    </FormControl>
+                    {hint ? (
+                      <FormDescription className="text-amber-600">
+                        {hint}
+                      </FormDescription>
+                    ) : null}
+                    <FormMessage />
+                  </FormItem>
+                );
+              }}
             />
 
             <FormField

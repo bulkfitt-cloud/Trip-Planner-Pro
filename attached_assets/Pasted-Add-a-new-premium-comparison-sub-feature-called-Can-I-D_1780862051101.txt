@@ -1,0 +1,139 @@
+Add a new premium comparison sub-feature called **Can I Do Both?**
+
+Use the attached/reference images as the exact design direction:
+
+1. The **Can I Do Both? loading screen**
+2. The **Can I Do Both? results screen**
+
+This feature should connect to the existing Trip Comparison Results page.
+
+Placement:
+
+* On the existing **Comparison Results** page, add a small card/button below the **Key Comparison** section and above the **Bottom Line** card.
+* The card should say:
+
+**Can I Do Both?**
+See what it would take to fund both trips on time.
+
+Button text:
+**Analyze Both Trips**
+
+When clicked:
+
+* Navigate to the **Can I Do Both? loading screen**
+* After the loading animation finishes, navigate to the **Can I Do Both? results screen**
+
+Loading Screen:
+
+* Match the attached loading screen design.
+* Page title: **Can I Do Both?**
+* Premium badge top right.
+* Heading: **Analyzing both trips...**
+* Subtext: **We’re crunching the numbers and evaluating what matters most to you.**
+* Show animated checklist items:
+
+  1. Comparing total costs
+  2. Checking savings timelines
+  3. Calculating affordability
+  4. Measuring financial pressure
+  5. Reviewing your preferences
+  6. Finding the smarter outcome
+* Items should check off one by one with teal checkmarks.
+* Current item should show a loading spinner/ring.
+* Animation should last about 2–4 seconds.
+* Then automatically navigate to the results screen.
+
+Results Screen:
+
+* Match the attached **Can I Do Both?** results screen.
+* Page title: **Can I Do Both?**
+* Premium badge top right.
+* Subtitle:
+  **Yes! Here’s what it takes to fund both trips on time.**
+
+Main card:
+Title: **Your Savings Target**
+Show:
+
+* Combined monthly savings needed for the user’s share
+* Combined weekly savings needed for the user’s share
+* Savings Difficulty: Easy, Moderate, or Aggressive
+* Short sentence like:
+  **Achievable with consistency. You have enough time to stay on track.**
+
+Monthly Breakdown section:
+Title: **Monthly Breakdown (Your Share)**
+
+Show three compact cards:
+
+1. Trip 1 destination + required monthly savings
+2. Trip 2 destination + required monthly savings
+3. Combined Total + combined monthly savings
+
+Insight card:
+
+* Title: **Insight**
+* Example text:
+  **If you save at least $___ per week, you’ll be on track to fully fund both trips before departure.**
+
+Buttons:
+
+* Primary button: **Start Saving for Both Trips**
+* Secondary button: **View Full Breakdown**
+* Small expandable link: **Show Group Totals**
+
+Group Totals:
+
+* Hidden by default.
+* When opened, show the full group monthly and weekly savings needed for both trips.
+* Keep this compact and mobile-friendly.
+
+Calculation logic:
+Use only existing saved trip data from the two trips being compared. Do not ask users to re-enter costs.
+
+For each trip, calculate:
+
+* User share left to save
+* Full group left to save
+* Days until trip
+* Months until trip
+* Weekly savings needed
+* Monthly savings needed
+
+Use these formulas:
+
+* leftToSave = max(estimatedShare - alreadySavedUserShare, 0)
+* groupLeftToSave = max(totalTripCost - alreadySavedGroupAmount, 0)
+* monthsUntilTrip = max(daysUntilTrip / 30.44, 1)
+* weeksUntilTrip = max(daysUntilTrip / 7, 1)
+* monthlySavingsNeeded = leftToSave / monthsUntilTrip
+* weeklySavingsNeeded = leftToSave / weeksUntilTrip
+* combinedMonthlySavings = trip1MonthlySavings + trip2MonthlySavings
+* combinedWeeklySavings = trip1WeeklySavings + trip2WeeklySavings
+
+If a trip is already fully funded:
+
+* Show $0/month for that trip.
+* Still include it in the combined total.
+
+Savings Difficulty:
+
+* Easy: combined monthly savings is low compared to trip cost/timeline
+* Moderate: combined monthly savings is manageable but requires consistency
+* Aggressive: combined monthly savings is high or one trip is very soon
+
+Use simple labels:
+
+* Easy
+* Moderate
+* Aggressive
+
+Important:
+
+* This feature is premium-only.
+* Free users should see the Can I Do Both card locked or receive an upgrade prompt.
+* Do not replace the main Trip Comparison recommendation.
+* Do not clutter the main Comparison Results page with all this information.
+* Keep this as a separate flow after clicking **Analyze Both Trips**.
+* Do not remove or break Trip Comparison, Home, Plan, Save, Account, calculator, saved trips, PDF export, or savings tracker.
+* Match the current MyTravelPal colors, spacing, rounded cards, bottom navigation, and mobile layout.

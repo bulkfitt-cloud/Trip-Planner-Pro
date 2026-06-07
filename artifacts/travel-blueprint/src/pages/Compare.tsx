@@ -942,6 +942,7 @@ function ResultsScreen({
   onRestart: () => void;
   onOpenTrip: (tripId: string, dest: "save" | "plan") => void;
 }) {
+  const [, setLocation] = useLocation();
   const { recommended, runnerUp, badge, explanation, ranked } = result;
   const rec = recommended.metrics;
   const run = runnerUp.metrics;
@@ -1345,6 +1346,36 @@ function ResultsScreen({
             </tbody>
           </table>
         </div>
+      </section>
+
+      {/* Can I Do Both? */}
+      <section className="mt-6 rounded-3xl border border-primary/30 bg-primary/5 p-5 shadow-sm">
+        <div className="flex items-start gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+            <Sparkles className="h-5 w-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h3 className="font-serif text-lg font-bold text-foreground">
+              Can I Do Both?
+            </h3>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              See what it would take to fund both trips on time.
+            </p>
+          </div>
+        </div>
+        <Button
+          type="button"
+          size="lg"
+          onClick={() =>
+            setLocation(
+              `/compare/both?a=${encodeURIComponent(result.order[0])}&b=${encodeURIComponent(result.order[1])}`,
+            )
+          }
+          data-testid="button-analyze-both"
+          className="mt-4 w-full gap-2 rounded-2xl"
+        >
+          <Scale className="h-4 w-4" /> Analyze Both Trips
+        </Button>
       </section>
 
       {/* Bottom line */}

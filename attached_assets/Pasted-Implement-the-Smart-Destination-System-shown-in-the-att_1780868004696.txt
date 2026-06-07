@@ -1,0 +1,276 @@
+Implement the Smart Destination System shown in the attached mockup.
+
+Goal:
+Make destination entry feel intelligent and visually rich.
+
+Current issue:
+Users can type anything into the destination field, creating inconsistent trip names and preventing destination-specific images from appearing throughout the app.
+
+New behavior:
+
+DESTINATION AUTOCOMPLETE
+
+When a user types in the Destination field:
+
+Examples:
+
+User types:
+
+* Kyo
+
+Suggestions:
+
+* Kyoto, Japan
+* Kyoto Prefecture, Japan
+
+User types:
+
+* Tok
+
+Suggestions:
+
+* Tokyo, Japan
+
+User types:
+
+* Rom
+
+Suggestions:
+
+* Rome, Italy
+
+User types:
+
+* Bang
+
+Suggestions:
+
+* Bangkok, Thailand
+
+Display suggestions in a dropdown below the input.
+
+Each suggestion should contain:
+
+* Destination image thumbnail
+* Destination name
+* Country
+* Optional flag
+
+When a suggestion is selected:
+
+Save destination as:
+
+City/Region, Country
+
+Examples:
+
+* Kyoto, Japan
+* Rome, Italy
+* Bangkok, Thailand
+* Cancun, Mexico
+
+Never save incomplete values if a match exists.
+
+VALIDATION
+
+If user enters only a country:
+
+Examples:
+
+* Japan
+* Italy
+* Thailand
+
+Show:
+
+"For the best trip estimates, choose a city or region such as Kyoto, Japan or Tokyo, Japan."
+
+Allow manual entry if needed but encourage City, Country format.
+
+DESTINATION DATABASE
+
+Create a destination database with:
+
+* id
+* destinationName
+* country
+* aliases
+* image
+* flag
+* keywords
+
+Include popular destinations:
+
+Japan:
+
+* Tokyo
+* Kyoto
+* Osaka
+* Nara
+
+Italy:
+
+* Rome
+* Venice
+* Florence
+* Milan
+* Amalfi Coast
+
+France:
+
+* Paris
+* Nice
+
+Spain:
+
+* Barcelona
+* Madrid
+* Seville
+
+Portugal:
+
+* Lisbon
+* Porto
+
+Thailand:
+
+* Bangkok
+* Phuket
+* Chiang Mai
+
+Greece:
+
+* Athens
+* Santorini
+* Mykonos
+
+Netherlands:
+
+* Amsterdam
+
+Mexico:
+
+* Cancun
+* Mexico City
+
+Indonesia:
+
+* Bali
+
+United Arab Emirates:
+
+* Dubai
+
+United States:
+
+* New York
+* Los Angeles
+* Miami
+* Las Vegas
+* Orlando
+
+Continue expanding the database so most common travel destinations are supported.
+
+DESTINATION IMAGES
+
+Every destination should have a destination image.
+
+Use destination image priority:
+
+1. Exact destination image
+2. Country image
+3. Generic travel image
+4. Existing plain card
+
+Never leave the dashboard blank.
+
+DASHBOARD INTEGRATION
+
+Use destination images on:
+
+HOME DASHBOARD
+
+Replace the current generic hero card with a destination image background.
+
+Example:
+
+Kyoto, Japan
+
+Shows:
+
+* Kyoto image
+* Dark overlay
+* Progress bar
+* Days until trip
+* Monthly goal
+* Weekly goal
+* Daily budget
+
+Text must remain readable.
+
+SAVED TRIPS
+
+Saved trips should display destination images.
+
+Each trip card should show:
+
+* Destination image
+* Destination name
+* Funding progress
+* Days until trip
+
+COMPARE TRIPS
+
+Trip comparison cards should use destination images.
+
+Comparison Results should use destination images for:
+
+* Recommended Trip
+* Trip Ranking cards
+
+ACCOUNT FOR EXISTING TRIPS
+
+For existing saved trips:
+
+Attempt to match destination text to the new destination database.
+
+Examples:
+
+"Kyoto"
+→ Kyoto, Japan
+
+"Rome"
+→ Rome, Italy
+
+If no match exists:
+Keep existing card layout.
+
+Do not delete any saved trips.
+
+PERFORMANCE
+
+Optimize image loading.
+
+Use:
+
+* Lazy loading
+* Image caching
+* Compressed images
+
+The app should remain fast on mobile.
+
+IMPORTANT
+
+Do not break:
+
+* Trip calculator
+* Saved trips
+* Home dashboard
+* Plan tab
+* Save tab
+* Account tab
+* Trip comparison
+* Savings tracking
+* PDF export
+
+The destination experience should feel similar to modern travel apps such as Airbnb, Hopper, and Expedia, while preserving the existing MyTravelPal branding and color system.

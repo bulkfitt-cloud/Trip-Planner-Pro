@@ -148,7 +148,7 @@ export default function PlanTab() {
         <Dashboard
           data={workingData}
           onUpdateData={handleUpdateData}
-          sections={["hero", "budget", "cost-breakdown"]}
+          sections={["hero", "budget", "pace", "cost-breakdown", "pdf-nudge"]}
           savedAmount={savedAmount}
           goalBasis={basis}
         />

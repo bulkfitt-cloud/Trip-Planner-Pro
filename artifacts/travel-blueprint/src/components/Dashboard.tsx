@@ -8,14 +8,24 @@ import {
   type GoalBasis,
 } from "@/lib/savingsGoal";
 import { Section } from "./Section";
-import { format, isPast } from "date-fns";
+import { DestinationImage } from "./DestinationImage";
+import { destinationImage } from "@/lib/destinations";
+import { generateAndDownloadBlueprint } from "./ExportPDFButton";
+import { Button } from "@/components/ui/button";
+import { format } from "date-fns";
 import { motion } from "framer-motion";
 import {
   CalendarDays,
-  MapPin,
+  CalendarRange,
+  Calendar,
   Users,
   Wallet,
-  Target,
+  PiggyBank,
+  TrendingUp,
+  Check,
+  FileText,
+  Download,
+  Loader2,
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
@@ -26,12 +36,16 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 export type DashboardSectionKey =
   | "hero"
   | "budget"
-  | "cost-breakdown";
+  | "pace"
+  | "cost-breakdown"
+  | "pdf-nudge";
 
 const DEFAULT_DASHBOARD_SECTIONS: DashboardSectionKey[] = [
   "hero",
   "budget",
+  "pace",
   "cost-breakdown",
+  "pdf-nudge",
 ];
 
 interface DashboardProps {
@@ -75,6 +89,124 @@ const container = {
   show: { opacity: 1, transition: { staggerChildren: 0.08 } },
 };
 
+/* ---------------- Savings pace rating ---------------- */
+
+type PaceKey = "comfortable" | "moderate" | "aggressive";
+
+interface PaceMeta {
+  key: PaceKey;
+  emoji: string;
+  label: string;
+  helper: string;
+  /** Tailwind classes for the pace card surface + accent text. */
+  surface: string;
+  accentText: string;
+}
+
+function ratePace(
+  monthlyNeeded: number,
+  income: number | null,
+  leftToSave: number,
+): PaceKey {
+  if (leftToSave <= 0) return "comfortable";
+  if (income && income > 0) {
+    const ratio = monthlyNeeded / income;
+    if (ratio < 0.1) return "comfortable";
+    if (ratio < 0.25) return "moderate";
+    return "aggressive";
+  }
+  if (monthlyNeeded <= 300) return "comfortable";
+  if (monthlyNeeded <= 750) return "moderate";
+  return "aggressive";
+}
+
+function paceMeta(key: PaceKey, goalReached: boolean): PaceMeta {
+  switch (key) {
+    case "comfortable":
+      return {
+        key,
+        emoji: "🟢",
+        label: "Comfortable Pace",
+        helper: goalReached
+          ? "You've reached your goal — you're all set for this trip!"
+          : "Your savings plan is realistic and you're on track.",
+        surface: "bg-secondary/10 border-secondary/25",
+        accentText: "text-secondary",
+      };
+    case "moderate":
+      return {
+        key,
+        emoji: "🟡",
+        label: "Moderate Pace",
+        helper: "This goal will take steady, consistent saving each month.",
+        surface: "bg-amber-500/10 border-amber-500/25",
+        accentText: "text-amber-600",
+      };
+    case "aggressive":
+      return {
+        key,
+        emoji: "🔴",
+        label: "Aggressive Pace",
+        helper: "This goal may require larger monthly contributions.",
+        surface: "bg-primary/10 border-primary/25",
+        accentText: "text-primary",
+      };
+  }
+}
+
+/* ---------------- Circular progress ring ---------------- */
+
+function ProgressRing({
+  value,
+  size = 76,
+  stroke = 9,
+}: {
+  value: number;
+  size?: number;
+  stroke?: number;
+}) {
+  const clamped = Math.min(100, Math.max(0, value));
+  const r = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * r;
+  const offset = circumference - (clamped / 100) * circumference;
+  return (
+    <div
+      className="relative shrink-0"
+      style={{ width: size, height: size }}
+      aria-hidden
+    >
+      <svg width={size} height={size} className="-rotate-90">
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          strokeWidth={stroke}
+          className="text-muted"
+          stroke="currentColor"
+        />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          className="text-secondary transition-all duration-700"
+          stroke="currentColor"
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+        />
+      </svg>
+      <div className="absolute inset-0 flex items-center justify-center">
+        <span className="text-lg font-bold tabular-nums text-secondary">
+          {Math.round(clamped)}%
+        </span>
+      </div>
+    </div>
+  );
+}
+
 export function Dashboard({
   data,
   onUpdateData: _onUpdateData,
@@ -92,11 +224,6 @@ export function Dashboard({
   const showShare = costMode === "individual" && data.travelers > 1;
   const per = (n: number) => perTraveler(n, data.travelers, costMode);
 
-  // Estimated share = the user's even split of the group total. Always shown
-  // alongside the group total so Plan answers "what will this cost me / us?".
-  const shareCost =
-    data.travelers > 1 ? stats.totalCost / data.travelers : stats.totalCost;
-
   // Savings figures use the SAME basis + live balance as the Save tab, so the
   // two tabs never show conflicting totals (one source of truth).
   const goal = savingsGoalAmount(stats.totalCost, data.travelers, goalBasis);
@@ -104,150 +231,205 @@ export function Dashboard({
   const leftToSave = Math.max(0, goal - saved);
   const savingsProgress = goal > 0 ? Math.min(100, (saved / goal) * 100) : 0;
   const goalReached = goal > 0 && saved >= goal;
+  const pctReady = Math.round(savingsProgress);
 
-  const heroNode: ReactNode = (
+  // Required savings pace — derived from what's actually left to save (in the
+  // chosen goal basis) and the real time until departure, so the targets stay
+  // consistent with the progress bar above them.
+  const monthlyNeeded =
+    stats.monthsUntil > 0 ? leftToSave / stats.monthsUntil : leftToSave;
+  const weeklyNeeded = (monthlyNeeded * 12) / 52;
+  const dailyNeeded = leftToSave / stats.daysUntil;
+  const income =
+    data.monthlyIncome && data.monthlyIncome > 0 ? data.monthlyIncome : null;
+  const pace = paceMeta(
+    ratePace(monthlyNeeded, income, leftToSave),
+    goalReached,
+  );
+
+  /* -------- Hero -------- */
+  const heroImg = destinationImage(data.destination);
+
+  const heroChips = (
+    <div className="flex flex-wrap items-center gap-2">
+      <Badge
+        variant="secondary"
+        className="bg-white/20 text-white hover:bg-white/30 border-none text-xs font-medium backdrop-blur-sm"
+      >
+        {data.budgetStyle} Style
+      </Badge>
+      <span className="flex items-center gap-1 text-xs bg-black/30 backdrop-blur-sm px-2.5 py-1 rounded-full">
+        <CalendarDays className="w-3 h-3" />{" "}
+        {format(data.startDate, "MMM d, yyyy")} &mdash; {data.tripLength} days
+      </span>
+      <span className="flex items-center gap-1 text-xs bg-black/30 backdrop-blur-sm px-2.5 py-1 rounded-full">
+        <Users className="w-3 h-3" /> {data.travelers} traveler
+        {data.travelers > 1 ? "s" : ""}
+      </span>
+    </div>
+  );
+
+  const heroNode: ReactNode = heroImg ? (
     <motion.div
       variants={cardVariants}
-      initial="hidden"
-      animate="show"
+      className="relative rounded-2xl overflow-hidden shadow-md"
+    >
+      <div className="relative aspect-[16/10] sm:aspect-[5/2] w-full">
+        <DestinationImage
+          destination={data.destination}
+          eager
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-black/5" />
+        <div className="absolute inset-0 p-4 sm:p-6 flex flex-col justify-between text-white">
+          {heroChips}
+          <h1 className="text-3xl sm:text-4xl font-serif font-bold tracking-tight drop-shadow-md">
+            {toTitleCase(data.destination)}
+          </h1>
+        </div>
+      </div>
+    </motion.div>
+  ) : (
+    <motion.div
+      variants={cardVariants}
       className="bg-primary text-primary-foreground rounded-2xl p-4 sm:p-6 shadow-md relative overflow-hidden"
     >
-        <div className="absolute -top-8 -right-8 opacity-[0.07]">
-          <MapPin className="w-44 h-44" />
-        </div>
-        <div className="relative z-10">
-          <div className="flex flex-wrap items-center gap-2 mb-3">
-            <Badge
-              variant="secondary"
-              className="bg-white/20 text-white hover:bg-white/30 border-none text-xs font-medium"
-            >
-              {data.budgetStyle} Style
-            </Badge>
-            <span className="flex items-center gap-1 text-xs bg-black/10 px-2.5 py-1 rounded-full">
-              <CalendarDays className="w-3 h-3" /> {format(data.startDate, "MMM d, yyyy")} &mdash; {data.tripLength} days
-            </span>
-            <span className="flex items-center gap-1 text-xs bg-black/10 px-2.5 py-1 rounded-full">
-              <Users className="w-3 h-3" /> {data.travelers} traveler{data.travelers > 1 ? "s" : ""}
-            </span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-serif font-bold tracking-tight">{toTitleCase(data.destination)}</h1>
-        </div>
+      <div className="relative z-10 flex flex-col gap-4">
+        {heroChips}
+        <h1 className="text-2xl sm:text-3xl font-serif font-bold tracking-tight">
+          {toTitleCase(data.destination)}
+        </h1>
+      </div>
     </motion.div>
   );
 
+  /* -------- Budget (progress-first) -------- */
   const budgetNode: ReactNode = (
-    <Section id="budget" title="Budget Overview" icon={Target} defaultOpen>
-          {/* What will this trip cost? — share + group, shown side by side. */}
-          <div className="grid grid-cols-2 gap-3 mb-3">
-            <div>
-              <p className="text-xs text-muted-foreground mb-0.5">
-                Your Estimated Share
-              </p>
-              <p className="text-2xl sm:text-3xl font-bold font-serif text-foreground tabular-nums">
-                {fmt(shareCost)}
-              </p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">
-                Per person
-              </p>
-            </div>
-            {data.travelers > 1 && (
-              <div>
-                <p className="text-xs text-muted-foreground mb-0.5">
-                  Group Total
-                </p>
-                <p className="text-2xl sm:text-3xl font-bold font-serif text-foreground tabular-nums">
-                  {fmt(stats.totalCost)}
-                </p>
-                <p className="text-[11px] text-muted-foreground mt-0.5">
-                  {data.travelers} travelers
-                </p>
-              </div>
-            )}
-          </div>
-          {data.emergencyBuffer > 0 && (
-            <p className="text-xs text-muted-foreground mb-3 -mt-1">
-              Includes {fmt(stats.bufferAmount)} emergency buffer (
-              {data.emergencyBuffer}%)
-            </p>
-          )}
-          {/* Savings toward the goal — same basis + live balance as Save. */}
-          <div className="rounded-xl border border-border p-3 mb-1">
-            <div className="flex justify-between items-end mb-2">
-              <div>
-                <p className="text-xs text-muted-foreground mb-0.5">
-                  Saved so far
-                </p>
-                <p className="text-xl font-bold text-secondary tabular-nums">
-                  {fmt(saved)}
-                </p>
-              </div>
-              <div className="text-right">
-                <p className="text-xs text-muted-foreground mb-0.5">
-                  Left to Save
-                </p>
-                <p className="text-xl font-bold text-primary tabular-nums">
-                  {fmt(leftToSave)}
-                </p>
-              </div>
-            </div>
-            <Progress value={savingsProgress} className="h-2.5" />
-            <div className="flex justify-between text-xs mt-1.5">
-              <span className="font-medium text-foreground">
-                {goalReached ? "Goal reached 🎉" : `${savingsProgress.toFixed(0)}% funded`}
-              </span>
-              <span className="text-muted-foreground">
-                Goal: {goalBasisLabel(goalBasis)}
-              </span>
-            </div>
-          </div>
-          <div className="mt-3 bg-muted rounded-xl p-3">
-            <p className="text-xs font-medium text-muted-foreground mb-2">
-              Daily Spending Budget
-              <span className="font-normal ml-1">(food, transit, activities &amp; shopping)</span>
-            </p>
-            <div>
-              <p className="text-xs text-muted-foreground mb-0.5">
-                {showShare || data.travelers === 1 ? "Per person" : "Full group"}
-              </p>
-              <p className="text-xl font-bold text-foreground tabular-nums">
-                {fmt(
-                  showShare || data.travelers === 1
-                    ? stats.dailyAllowancePerPerson
-                    : stats.dailyAllowance,
-                )}
-                <span className="text-xs font-normal text-muted-foreground">/day</span>
-              </p>
-              {data.travelers > 1 && (
-                <p className="text-[11px] text-muted-foreground mt-0.5 tabular-nums">
-                  {showShare
-                    ? `${fmt(stats.dailyAllowance)}/day total for ${data.travelers} travelers`
-                    : `~${fmt(stats.dailyAllowancePerPerson)}/day per traveler`}
-                </p>
-              )}
-            </div>
-          </div>
+    <motion.div
+      variants={cardVariants}
+      className="bg-card rounded-2xl shadow-sm border border-border p-4 sm:p-5"
+      data-testid="card-budget-progress"
+    >
+      <div className="flex items-center gap-4">
+        <ProgressRing value={savingsProgress} />
+        <div className="min-w-0">
+          <h2 className="text-xl sm:text-2xl font-serif font-bold text-foreground leading-tight">
+            {goalReached ? "You're all set! 🎉" : `You're ${pctReady}% Ready! ✈️`}
+          </h2>
+          <p className="text-sm text-muted-foreground mt-1 tabular-nums">
+            {fmt(saved)} saved of {fmt(goal)} goal
+          </p>
+        </div>
+      </div>
+
+      <Progress value={savingsProgress} className="h-2.5 mt-4" />
+      <div className="flex justify-end mt-1.5">
+        <span className="text-[11px] text-muted-foreground">
+          Goal: {goalBasisLabel(goalBasis)}
+        </span>
+      </div>
+
+      <div className="mt-4 flex items-start gap-3 rounded-xl bg-muted p-3">
+        <div className="rounded-lg bg-secondary/15 p-2 shrink-0">
+          <PiggyBank className="w-5 h-5 text-secondary" />
+        </div>
+        <div>
+          <p className="text-base font-bold text-foreground tabular-nums">
+            {goalReached
+              ? "Goal fully funded"
+              : `${fmt(leftToSave)} left to save`}
+          </p>
+          <p className="text-sm text-muted-foreground mt-0.5">
+            {goalReached
+              ? "You've saved everything you need for this trip."
+              : "Stay consistent and you'll reach your goal in time for your trip."}
+          </p>
+        </div>
+      </div>
+    </motion.div>
+  );
+
+  /* -------- Stay On Track (savings pace) -------- */
+  const paceNode: ReactNode = (
+    <motion.div
+      variants={cardVariants}
+      className="bg-card rounded-2xl shadow-sm border border-border p-4 sm:p-5"
+      data-testid="card-savings-pace"
+    >
+      <h2 className="text-base font-serif font-bold text-foreground">
+        Stay On Track
+      </h2>
+      <p className="text-sm text-muted-foreground mt-0.5">
+        {goalReached
+          ? "You've already hit your goal — nothing left to save."
+          : "To reach your goal on time, save:"}
+      </p>
+
+      <div className="grid grid-cols-3 gap-2 sm:gap-3 mt-4">
+        <PaceTarget
+          icon={CalendarDays}
+          amount={fmt(dailyNeeded)}
+          unit="per day"
+        />
+        <PaceTarget
+          icon={CalendarRange}
+          amount={fmt(weeklyNeeded)}
+          unit="per week"
+        />
+        <PaceTarget
+          icon={Calendar}
+          amount={fmt(monthlyNeeded)}
+          unit="per month"
+        />
+      </div>
+
+      <div
+        className={`mt-4 flex items-center gap-3 rounded-xl border p-3 ${pace.surface}`}
+        data-testid="row-pace-rating"
+      >
+        <span className="text-lg leading-none" aria-hidden>
+          {pace.emoji}
+        </span>
+        <div className="min-w-0">
+          <p className={`text-sm font-semibold ${pace.accentText}`}>
+            {pace.label}
+          </p>
+          <p className="text-xs text-muted-foreground mt-0.5">{pace.helper}</p>
+        </div>
+      </div>
+    </motion.div>
+  );
+
+  /* -------- Cost Breakdown -------- */
+  const costBreakdownNode: ReactNode = (
+    <Section id="cost-breakdown" title="Cost Breakdown" icon={Wallet} defaultOpen>
+      <CostBreakdownBody
+        expenseCategories={stats.expenseCategories}
+        baseCost={stats.baseCost}
+        totalCost={stats.totalCost}
+        travelers={data.travelers}
+        per={per}
+        showShare={showShare}
+        monthlyNeeded={monthlyNeeded}
+        pace={pace}
+        goalReached={goalReached}
+      />
     </Section>
   );
 
-  const costBreakdownNode: ReactNode = (
-    <Section id="cost-breakdown" title="Cost Breakdown" icon={Wallet}>
-          <CostBreakdownBody
-            expenseCategories={stats.expenseCategories}
-            baseCost={stats.baseCost}
-            bufferAmount={stats.bufferAmount}
-            emergencyBuffer={data.emergencyBuffer}
-            travelers={data.travelers}
-            totalCost={stats.totalCost}
-            per={per}
-            showShare={showShare}
-          />
-    </Section>
+  /* -------- PDF nudge -------- */
+  const pdfNudgeNode: ReactNode = (
+    <motion.div variants={cardVariants}>
+      <PdfNudgeCard data={data} />
+    </motion.div>
   );
 
   const sectionNodes: Record<DashboardSectionKey, ReactNode> = {
-    "hero": heroNode,
-    "budget": budgetNode,
+    hero: heroNode,
+    budget: budgetNode,
+    pace: paceNode,
     "cost-breakdown": costBreakdownNode,
+    "pdf-nudge": pdfNudgeNode,
   };
 
   const order = sections ?? DEFAULT_DASHBOARD_SECTIONS;
@@ -268,6 +450,28 @@ export function Dashboard({
   );
 }
 
+/* ---------------- Stay On Track target card ---------------- */
+
+function PaceTarget({
+  icon: Icon,
+  amount,
+  unit,
+}: {
+  icon: typeof CalendarDays;
+  amount: string;
+  unit: string;
+}) {
+  return (
+    <div className="rounded-xl border border-border bg-background p-2.5 sm:p-3 text-center">
+      <Icon className="w-4 h-4 text-muted-foreground mx-auto mb-1.5" />
+      <p className="text-base sm:text-lg font-bold text-foreground tabular-nums leading-tight">
+        {amount}
+      </p>
+      <p className="text-[11px] text-muted-foreground mt-0.5">{unit}</p>
+    </div>
+  );
+}
+
 /* ---------------- Cost Breakdown body ---------------- */
 
 type CostCategory = {
@@ -280,27 +484,28 @@ type CostCategory = {
 function CostBreakdownBody({
   expenseCategories,
   baseCost,
-  bufferAmount,
-  emergencyBuffer,
-  travelers,
   totalCost,
+  travelers,
   per,
   showShare,
+  monthlyNeeded,
+  pace,
+  goalReached,
 }: {
   expenseCategories: CostCategory[];
   baseCost: number;
-  bufferAmount: number;
-  emergencyBuffer: number;
-  travelers: number;
   totalCost: number;
+  travelers: number;
   per: (n: number) => number;
   showShare: boolean;
+  monthlyNeeded: number;
+  pace: PaceMeta;
+  goalReached: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
   const totalForPct = baseCost || 1;
-  // Sort by value desc so the donut, summary, and list all tell the same
-  // story (biggest spend first). Then surface only the top three until the
-  // user opts into the full list — this is the core of the redesign.
+  // Sort by value desc so the donut and list tell the same story (biggest
+  // spend first). Surface the top three until the user opts into the full list.
   const sorted = [...expenseCategories].sort((a, b) => b.value - a.value);
   const VISIBLE = 3;
   const visible = expanded ? sorted : sorted.slice(0, VISIBLE);
@@ -345,7 +550,7 @@ function CostBreakdownBody({
         </ResponsiveContainer>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
           <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">
-            {showShare ? "Your total" : "All-in total"}
+            {showShare ? "Your total" : "Total trip cost"}
           </p>
           <p className="text-lg font-bold text-foreground tabular-nums leading-tight">
             {fmt(per(totalCost))}
@@ -353,34 +558,8 @@ function CostBreakdownBody({
         </div>
       </div>
 
-      {/* Summary stat cards */}
-      <div className="grid grid-cols-3 gap-2 mt-2 mb-3">
-        <SummaryStat
-          label="Largest"
-          value={top?.name ?? "—"}
-          hint={
-            top
-              ? `${Math.round((top.value / totalForPct) * 100)}% of base`
-              : undefined
-          }
-          accent={top?.color}
-        />
-        <SummaryStat
-          label="Categories"
-          value={String(sorted.length)}
-          hint="line items"
-        />
-        <SummaryStat
-          label={showShare ? "Your base" : "Base total"}
-          value={fmt(per(baseCost))}
-          hint={
-            bufferAmount > 0 ? `+${emergencyBuffer}% buffer` : "no buffer"
-          }
-        />
-      </div>
-
-      {/* Compact, sorted category list */}
-      <div className="rounded-xl border border-border overflow-hidden">
+      {/* Sorted category list */}
+      <div className="rounded-xl border border-border overflow-hidden mt-2">
         <ul
           id="cost-breakdown-categories"
           className="divide-y divide-border"
@@ -425,14 +604,6 @@ function CostBreakdownBody({
                     }}
                   />
                 </div>
-                <p className="text-[10px] text-muted-foreground tabular-nums mt-1 truncate">
-                  {cat.formula}
-                  {showShare && travelers > 1 && (
-                    <span className="ml-1 text-muted-foreground/70">
-                      · {fmt(cat.value)} group
-                    </span>
-                  )}
-                </p>
               </li>
             );
           })}
@@ -457,51 +628,53 @@ function CostBreakdownBody({
             )}
           </button>
         )}
-        {/* Base Total — always visible */}
-        <div className="flex items-center justify-between gap-2 px-3 py-2 bg-muted/40 border-t border-border">
-          <p className="text-sm font-semibold text-foreground">
-            {showShare ? "Your Base Share" : "Base Total"}
-          </p>
-          <div className="text-right">
-            <p className="text-sm font-bold text-foreground tabular-nums">
-              {fmt(per(baseCost))}
-            </p>
-            {showShare && travelers > 1 && (
-              <p className="text-[10px] text-muted-foreground tabular-nums">
-                {fmt(baseCost)} group
-              </p>
-            )}
-          </div>
-        </div>
-        {/* Buffer — always visible when set */}
-        {bufferAmount > 0 && (
-          <div className="flex items-center justify-between gap-2 px-3 py-2 bg-muted/20 border-t border-border">
-            <p className="text-sm text-muted-foreground inline-flex items-center gap-1.5 min-w-0">
-              <span className="truncate">Emergency Buffer</span>
-              <span className="text-[10px] bg-muted px-1.5 py-0.5 rounded font-medium shrink-0">
-                {emergencyBuffer}%
-              </span>
-            </p>
-            <p className="text-sm text-muted-foreground tabular-nums">
-              +{fmt(per(bufferAmount))}
-            </p>
-          </div>
-        )}
       </div>
+
+      {/* Insight cards — informative, not repetitive */}
+      <div className="grid grid-cols-3 gap-2 mt-3">
+        <InsightCard
+          label="Largest Expense"
+          value={top?.name ?? "—"}
+          hint={
+            top
+              ? `${Math.round((top.value / totalForPct) * 100)}% of spend`
+              : undefined
+          }
+          accent={top?.color}
+        />
+        <InsightCard
+          label="Monthly Savings"
+          value={goalReached ? "Funded" : fmt(monthlyNeeded)}
+          hint={goalReached ? "goal reached" : "needed"}
+        />
+        <InsightCard
+          label="Savings Pace"
+          value={pace.label.replace(" Pace", "")}
+          hint={pace.key === "aggressive" ? "plan ahead" : "you're on track"}
+          icon={TrendingUp}
+        />
+      </div>
+      {showShare && travelers > 1 && (
+        <p className="text-[11px] text-muted-foreground mt-2 text-center">
+          Showing your share &middot; tap a slice for the group total.
+        </p>
+      )}
     </>
   );
 }
 
-function SummaryStat({
+function InsightCard({
   label,
   value,
   hint,
   accent,
+  icon: Icon,
 }: {
   label: string;
   value: string;
   hint?: string;
   accent?: string;
+  icon?: typeof TrendingUp;
 }) {
   return (
     <div className="rounded-xl border border-border bg-background p-2.5 min-w-0">
@@ -512,6 +685,7 @@ function SummaryStat({
             style={{ backgroundColor: accent }}
           />
         )}
+        {Icon && <Icon className="w-3 h-3 text-muted-foreground shrink-0" />}
         <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground truncate">
           {label}
         </p>
@@ -524,6 +698,83 @@ function SummaryStat({
           {hint}
         </p>
       )}
+    </div>
+  );
+}
+
+/* ---------------- PDF export nudge ---------------- */
+
+const PDF_NUDGE_ITEMS = [
+  "Complete cost breakdown",
+  "Category-by-category spending",
+  "Daily budget details",
+  "Trip assumptions & notes",
+  "Printable travel blueprint",
+];
+
+function PdfNudgeCard({ data }: { data: TripFormData }) {
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleClick() {
+    setError(null);
+    setLoading(true);
+    try {
+      await generateAndDownloadBlueprint(data);
+    } catch (err) {
+      console.error("PDF export failed", err);
+      setError("Something went wrong — please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div
+      className="rounded-2xl border border-primary/20 bg-primary/5 p-4 sm:p-5 shadow-sm"
+      data-testid="card-pdf-nudge"
+    >
+      <div className="flex items-start gap-3">
+        <div className="rounded-xl bg-primary/10 p-2.5 shrink-0">
+          <FileText className="w-5 h-5 text-primary" />
+        </div>
+        <div className="min-w-0">
+          <h3 className="text-base font-serif font-bold text-foreground">
+            Want the Full Breakdown?
+          </h3>
+          <p className="text-sm text-muted-foreground mt-0.5">
+            Export your personalized travel blueprint for a complete breakdown
+            of costs, savings goals, and trip assumptions.
+          </p>
+        </div>
+      </div>
+
+      <ul className="grid sm:grid-cols-2 gap-x-4 gap-y-1.5 mt-4">
+        {PDF_NUDGE_ITEMS.map((item) => (
+          <li
+            key={item}
+            className="flex items-center gap-2 text-sm text-foreground"
+          >
+            <Check className="w-4 h-4 text-secondary shrink-0" />
+            <span className="truncate">{item}</span>
+          </li>
+        ))}
+      </ul>
+
+      <Button
+        onClick={handleClick}
+        disabled={loading}
+        className="w-full mt-4 gap-2 bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm"
+        data-testid="button-export-pdf-nudge"
+      >
+        {loading ? (
+          <Loader2 className="w-4 h-4 animate-spin" />
+        ) : (
+          <Download className="w-4 h-4" />
+        )}
+        {loading ? "Building your PDF…" : "Export Travel Blueprint PDF"}
+      </Button>
+      {error && <p className="text-xs text-red-600 mt-2">{error}</p>}
     </div>
   );
 }

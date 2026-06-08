@@ -1,0 +1,304 @@
+Redesign the post-calculation Plan screen using the attached/reference image as the design direction.
+
+Goal:
+Make the Plan page feel less like a spreadsheet and more like a travel savings dashboard that answers one core question:
+
+"Am I on track for this trip?"
+
+Keep the current MyTravelPal branding:
+- Cream/off-white background
+- Terracotta buttons and accents
+- Teal/green savings accents
+- Rounded cards
+- Soft shadows
+- Serif-style headings
+- Bottom navigation
+- Mobile-first layout
+
+=================================================
+APPLY TO BOTH FREE AND PREMIUM USERS
+=================================================
+
+This redesign is NOT exclusive to free users.
+
+The redesigned Plan page should become the default experience for:
+
+- Free users
+- Premium users
+
+All users should receive:
+
+- Destination hero image
+- "You're X% Ready" progress section
+- Savings Pace section
+- Daily / Weekly / Monthly savings targets
+- Savings pace rating
+- Redesigned Cost Breakdown
+- PDF export card/nudge
+- Cleaner, more modern layout
+
+Premium users should NOT have a completely different dashboard.
+
+Premium should unlock additional capabilities while keeping the same overall user experience.
+
+=================================================
+PREMIUM DIFFERENTIATION
+=================================================
+
+Premium users continue to receive:
+
+- Multiple saved trips
+- Trip comparison
+- Can I Do Both? analysis
+- Advanced recommendations
+- Smart planning tools
+- Premium destination insights
+- Smart checklists
+- Any future premium-only functionality
+
+The layout should remain consistent between Free and Premium.
+
+=================================================
+1. IMPROVE THE TOP DESTINATION CARD
+=================================================
+
+If a destination image exists:
+
+Use it as the hero image.
+
+Display:
+
+- Destination
+- Trip dates
+- Trip length
+- Travelers
+- Travel style
+
+Apply a dark overlay for readability.
+
+Example:
+
+Kyoto, Japan
+Dec 8, 2026 — 10 days
+2 travelers
+
+If no image exists:
+
+Use the current terracotta destination card as fallback.
+
+=================================================
+2. REDESIGN BUDGET OVERVIEW
+=================================================
+
+Replace the current number-heavy layout.
+
+Create a progress-first card.
+
+Headline:
+
+"You're 60% Ready! ✈️"
+
+Display:
+
+- Saved amount
+- Goal amount
+- Left to save amount
+- Progress bar
+
+Example:
+
+You're 60% Ready! ✈️
+
+$1,200 saved of $2,000 goal
+
+[Progress Bar]
+
+$800 left to save
+
+Add a supporting message:
+
+"Stay consistent and you'll reach your goal in time for your trip."
+
+The focus should be progress, not accounting.
+
+=================================================
+3. ADD SAVINGS PACE SECTION
+=================================================
+
+Remove the low-value information cards:
+
+- Travelers
+- Trip Length
+- Days Until Trip
+- Daily Budget
+
+Replace them with:
+
+SECTION TITLE:
+Stay On Track
+
+SUBTITLE:
+To reach your goal on time, save:
+
+Display three savings cards:
+
+- Daily Savings Needed
+- Weekly Savings Needed
+- Monthly Savings Needed
+
+Example:
+
+$4/day
+$31/week
+$133/month
+
+These should be automatically calculated from:
+
+Remaining amount to save
+÷
+Time until departure
+
+=================================================
+4. ADD SAVINGS PACE RATING
+=================================================
+
+Display:
+
+🟢 Comfortable Pace
+
+🟡 Moderate Pace
+
+🔴 Aggressive Pace
+
+Based on how demanding the savings target is.
+
+Examples:
+
+Comfortable:
+User has plenty of time and low required monthly savings.
+
+Moderate:
+Requires some planning.
+
+Aggressive:
+Requires significant monthly savings.
+
+Add helper text:
+
+"Your savings plan is realistic and you're on track."
+
+or
+
+"This goal may require larger monthly contributions."
+
+=================================================
+5. REDESIGN COST BREAKDOWN
+=================================================
+
+Keep:
+
+- Donut chart
+- Category percentages
+- Category amounts
+
+Remove:
+
+- Your Base Share summary at bottom
+- Repeated display of identical totals
+
+Do not show the same $2,000 number multiple times.
+
+Add three insight cards:
+
+Largest Expense
+
+Example:
+Flights
+50% of total
+
+Monthly Savings Needed
+
+Example:
+$133 needed
+
+Savings Pace
+
+Example:
+Comfortable
+You're on track
+
+The section should feel informative instead of repetitive.
+
+=================================================
+6. ADD PDF EXPORT NUDGE
+=================================================
+
+After Cost Breakdown add a new card:
+
+TITLE:
+Want the Full Breakdown?
+
+TEXT:
+Export your personalized travel blueprint for a complete breakdown of costs, savings goals, and trip assumptions.
+
+Show checklist:
+
+✓ Complete cost breakdown
+
+✓ Category-by-category spending
+
+✓ Daily budget details
+
+✓ Trip assumptions & notes
+
+✓ Printable travel blueprint
+
+Button:
+
+Export Travel Blueprint PDF
+
+This button should use the existing export functionality.
+
+=================================================
+7. KEEP TOP PDF BUTTON
+=================================================
+
+Keep the existing top action:
+
+Export Travel Blueprint PDF
+
+The new PDF card is an additional contextual nudge further down the page.
+
+=================================================
+8. DO NOT BREAK EXISTING FEATURES
+=================================================
+
+Do not remove or break:
+
+- Calculator
+- Plan tab
+- Account tab
+- Save tab
+- Saved trips
+- Destination image system
+- PDF export
+- Trip comparison
+- Can I Do Both?
+- Savings tracking
+- Existing calculations
+- Premium functionality
+
+=================================================
+SUCCESS CRITERIA
+=================================================
+
+When a user lands on the Plan page they should immediately understand:
+
+1. How much they've saved
+2. How much is left to save
+3. Whether they're on track
+4. How much they need to save daily, weekly, and monthly
+5. Where their money is going
+6. How to export a detailed travel blueprint
+
+The page should feel like a travel goal tracker, not a spreadsheet.

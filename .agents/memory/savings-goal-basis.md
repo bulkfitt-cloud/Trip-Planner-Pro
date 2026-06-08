@@ -26,3 +26,19 @@ keeping basis + amount derivation centralized keeps them in lockstep.
 
 **How to apply:** any new surface showing a savings goal must read basis from
 `useSavingsGoal` and amount from `savingsGoalAmount`, not its own constant.
+
+## Two independent toggles — do not conflate
+There are TWO separate display toggles on Plan, easy to mix up:
+- **savings goal basis** (`useSavingsGoal`, share/group) — drives goal, saved,
+  leftToSave, progress %, and the "Stay On Track" pace targets.
+- **cost view mode** (`useCostView` + `perTraveler`, individual/group) — drives
+  ONLY the Cost Breakdown donut/category amounts.
+
+Savings pace targets (daily/weekly/monthly "save $X") must derive from
+`leftToSave` (already in the goal basis) and time-to-departure
+(`stats.daysUntil` / `stats.monthsUntil`), NOT from `per()`/costView. Mixing the
+two produces numbers that contradict the progress bar above them.
+
+**Why:** the pace section and the progress bar must tell the same story; the
+cost breakdown is a different lens (per-person spend) and uses the other toggle.
+

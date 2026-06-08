@@ -5,6 +5,7 @@ import pool from "../lib/db";
 import { logger } from "../lib/logger";
 import { getUncachableStripeClient } from "../lib/stripeClient";
 import { syncUserFromClerk } from "../lib/userSync";
+import { isAllowlistedEmail } from "../lib/premiumAccess";
 
 const LIFETIME_LOOKUP_KEY = "mytravelpal_premium_lifetime";
 const MONTHLY_LOOKUP_KEY = "mytravelpal_premium_monthly";
@@ -40,7 +41,9 @@ async function ensureUser(userId: string) {
     `INSERT INTO users (id) VALUES ($1) ON CONFLICT (id) DO NOTHING`,
     [userId],
   );
-  void syncUserFromClerk(userId);
+  // Await so the user's email is populated before we evaluate the premium
+  // allowlist below (syncUserFromClerk only hits Clerk when email is missing).
+  await syncUserFromClerk(userId);
 }
 
 export type Entitlements = {
@@ -67,6 +70,7 @@ export type Entitlements = {
 async function loadEntitlements(userId: string): Promise<Entitlements> {
   await ensureUser(userId);
   const { rows } = await pool.query<{
+    email: string | null;
     is_premium: boolean;
     grandfathered: boolean;
     free_export_used_at: Date | null;
@@ -77,7 +81,7 @@ async function loadEntitlements(userId: string): Promise<Entitlements> {
     premium_granted_at: Date | null;
     stripe_customer_id: string | null;
   }>(
-    `SELECT is_premium, grandfathered, free_export_used_at, premium_plan,
+    `SELECT email, is_premium, grandfathered, free_export_used_at, premium_plan,
             premium_status, current_period_end, cancel_at_period_end,
             premium_granted_at, stripe_customer_id
        FROM users
@@ -85,7 +89,8 @@ async function loadEntitlements(userId: string): Promise<Entitlements> {
     [userId],
   );
   const row = rows[0];
-  const isPremium = !!row?.is_premium;
+  const allowlisted = isAllowlistedEmail(row?.email);
+  const isPremium = !!row?.is_premium || allowlisted;
   const isGrandfathered = !!row?.grandfathered;
   const freeExportUsedAt = row?.free_export_used_at ?? null;
   const freeExportUsed = freeExportUsedAt !== null;
@@ -127,14 +132,11 @@ router.get("/me/entitlements", requireAuth, async (req: any, res) => {
 
 router.post("/me/record-export", requireAuth, async (req: any, res) => {
   try {
-    await ensureUser(req.userId);
-
-    const { rows: pre } = await pool.query<{ is_premium: boolean }>(
-      `SELECT is_premium FROM users WHERE id = $1`,
-      [req.userId],
-    );
-    if (pre[0]?.is_premium) {
-      res.json(await loadEntitlements(req.userId));
+    // Premium (incl. allowlisted emails) get unlimited exports — never burn
+    // the free-export slot for them. loadEntitlements ensures the user row.
+    const pre = await loadEntitlements(req.userId);
+    if (pre.isPremium) {
+      res.json(pre);
       return;
     }
 

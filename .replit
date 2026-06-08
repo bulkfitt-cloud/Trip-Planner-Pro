@@ -47,3 +47,4 @@ channel = "stable-25_05"
 
 [userenv.shared]
 ADMIN_EMAILS = "Bulkfitt@gmail.com"
+PREMIUM_EMAILS = "jacherry2023@gmail.com"

@@ -7,6 +7,8 @@ import { Router } from "express";
 import { getAuth } from "@clerk/express";
 import { randomUUID } from "node:crypto";
 import pool from "../lib/db";
+import { hasFullAccessFromRow } from "../lib/premiumAccess";
+import { syncUserFromClerk } from "../lib/userSync";
 import { logger } from "../lib/logger";
 
 const router: Router = Router();
@@ -32,12 +34,18 @@ async function gateTrip(
   userId: string,
   tripId: string,
 ): Promise<{ ok: true } | { ok: false; status: number; body: any }> {
-  const u = await pool.query<{ is_premium: boolean; grandfathered: boolean }>(
-    `SELECT is_premium, grandfathered FROM users WHERE id = $1`,
+  // Ensure the users row exists and the email is populated (e.g. allowlisted
+  // users on their very first request) before the premium check reads it.
+  await syncUserFromClerk(userId);
+  const u = await pool.query<{
+    is_premium: boolean;
+    grandfathered: boolean;
+    email: string | null;
+  }>(
+    `SELECT is_premium, grandfathered, email FROM users WHERE id = $1`,
     [userId],
   );
-  const hasFullAccess =
-    u.rows[0]?.is_premium === true || u.rows[0]?.grandfathered === true;
+  const hasFullAccess = hasFullAccessFromRow(u.rows[0]);
   if (!hasFullAccess) {
     return {
       ok: false,

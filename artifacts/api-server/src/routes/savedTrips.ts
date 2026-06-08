@@ -2,6 +2,8 @@ import { Router } from "express";
 import { getAuth } from "@clerk/express";
 import { randomUUID } from "node:crypto";
 import pool from "../lib/db";
+import { hasFullAccessFromRow, isPremiumFromRow } from "../lib/premiumAccess";
+import { syncUserFromClerk } from "../lib/userSync";
 
 const router: Router = Router();
 
@@ -24,13 +26,19 @@ async function readTripCap(userId: string): Promise<{
   count: number;
   limit: number | null;
 }> {
-  const u = await pool.query<{ is_premium: boolean; grandfathered: boolean }>(
-    "SELECT is_premium, grandfathered FROM users WHERE id = $1",
+  // Ensure the users row exists and the email is populated (e.g. allowlisted
+  // users on their very first request) before the premium check reads it.
+  await syncUserFromClerk(userId);
+  const u = await pool.query<{
+    is_premium: boolean;
+    grandfathered: boolean;
+    email: string | null;
+  }>(
+    "SELECT is_premium, grandfathered, email FROM users WHERE id = $1",
     [userId],
   );
-  const isPremium = u.rows[0]?.is_premium === true;
-  const isGrandfathered = u.rows[0]?.grandfathered === true;
-  const hasFullAccess = isPremium || isGrandfathered;
+  const isPremium = isPremiumFromRow(u.rows[0]);
+  const hasFullAccess = hasFullAccessFromRow(u.rows[0]);
   const c = await pool.query<{ n: string }>(
     "SELECT COUNT(*)::text AS n FROM saved_trips WHERE user_id = $1",
     [userId],
@@ -55,15 +63,22 @@ async function insertSavedTripWithCap(
     dataJson: string;
   },
 ): Promise<{ ok: true } | { ok: false; status: number; body: any }> {
+  // Ensure the users row exists and email is populated BEFORE the transaction,
+  // so the FOR UPDATE lock below finds a row (e.g. allowlisted users on their
+  // very first request).
+  await syncUserFromClerk(userId);
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    const u = await client.query<{ is_premium: boolean; grandfathered: boolean }>(
-      "SELECT is_premium, grandfathered FROM users WHERE id = $1 FOR UPDATE",
+    const u = await client.query<{
+      is_premium: boolean;
+      grandfathered: boolean;
+      email: string | null;
+    }>(
+      "SELECT is_premium, grandfathered, email FROM users WHERE id = $1 FOR UPDATE",
       [userId],
     );
-    const hasFullAccess =
-      u.rows[0]?.is_premium === true || u.rows[0]?.grandfathered === true;
+    const hasFullAccess = hasFullAccessFromRow(u.rows[0]);
     const limit = hasFullAccess ? null : FREE_TRIP_LIMIT;
     if (limit !== null) {
       const c = await client.query<{ n: string }>(

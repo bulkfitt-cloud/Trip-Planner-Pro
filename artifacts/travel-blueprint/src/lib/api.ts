@@ -334,6 +334,12 @@ export type Entitlements = {
   freeExportUsed: boolean;
   freeExportUsedAt: string | null;
   exportsAllowed: boolean;
+  /** How many trip calculations a free user has completed so far. */
+  freeCalculationsUsed: number;
+  /** Free-tier ceiling for completed trip calculations. */
+  freeCalculationsLimit: number;
+  /** Whether the user may run another trip calculation right now. */
+  calculationsAllowed: boolean;
   plan: BillingPlan | null;
   premiumStatus: string | null;
   currentPeriodEnd: string | null;
@@ -348,6 +354,17 @@ export async function fetchEntitlements(): Promise<Entitlements> {
 
 export async function recordPdfExport(): Promise<Entitlements> {
   return apiFetch<Entitlements>("/api/me/record-export", { method: "POST" });
+}
+
+/**
+ * Records a completed trip calculation against the free-tier counter. Premium /
+ * grandfathered users are a no-op server-side. Throws (status 403) when the
+ * free limit is already exhausted.
+ */
+export async function recordCalculation(): Promise<Entitlements> {
+  return apiFetch<Entitlements>("/api/me/record-calculation", {
+    method: "POST",
+  });
 }
 
 export type CheckoutResult =

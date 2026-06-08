@@ -1,7 +1,1 @@
-- [Savings live-balance fallback](savings-live-balance-fallback.md) — gate live tracker balance on activity before trusting it over calculator amountSaved; 0 ?? x doesn't fall back.
-- [Calculator new vs edit trip](calculator-new-vs-edit-trip.md) — /calculate?new=1 forces a new saved trip; plain /calculate edits the linked one; unlinked drafts must only create, never adopt by destination.
-- [Payments Made always-render](payments-made-always-render.md) — TripForm Payments Made shows all 6 core categories unconditionally; never re-add a total>0 filter (it hid $0-estimate lodging).
-- [Deployed build can lag code](deployed-build-can-lag-code.md) — UI from a .replit.app screenshot may already be removed in current code; grep first, fix = republish not re-edit.
-- [Can I Do Both? group proxy](can-do-both-group-proxy.md) — /compare/both group totals use user's saved as group-saved proxy (no group data); buttons hand off the nearest-departure trip to /save or /plan.
-- [Destination image system](destination-image-system.md) — photos live in src/assets/destinations (not @assets/attached_assets), bundled via import.meta.glob; country detection uses word-boundary match to avoid usa/america false positives.
-- [Premium gate ensure-user](premium-gate-ensure-user.md) — every premium gate must syncUserFromClerk before SELECTing users, or email-allowlisted users with no row yet get wrongly denied on first request.
+- [Free-tier usage limits](free-tier-limits.md) — server is source of truth for usage caps; never gate enforcement on client-loaded entitlements.

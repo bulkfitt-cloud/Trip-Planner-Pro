@@ -3,6 +3,7 @@ import { useAuthState } from "@/lib/auth";
 import {
   fetchEntitlements,
   recordPdfExport,
+  recordCalculation as recordCalculationApi,
   type Entitlements,
 } from "@/lib/api";
 
@@ -13,6 +14,9 @@ const DEFAULT_ENTITLEMENTS: Entitlements = {
   freeExportUsed: false,
   freeExportUsedAt: null,
   exportsAllowed: true,
+  freeCalculationsUsed: 0,
+  freeCalculationsLimit: 4,
+  calculationsAllowed: true,
   plan: null,
   premiumStatus: null,
   currentPeriodEnd: null,
@@ -63,6 +67,20 @@ export function useEntitlements() {
     }
   }, [refresh]);
 
+  const recordCalculation = useCallback(async () => {
+    try {
+      const updated = await recordCalculationApi();
+      setEntitlements(updated);
+      return updated;
+    } catch (err) {
+      const e = err as Error & { status?: number };
+      if (e.status === 403) {
+        await refresh();
+      }
+      throw err;
+    }
+  }, [refresh]);
+
   return {
     entitlements: entitlements ?? DEFAULT_ENTITLEMENTS,
     loaded: entitlements !== null,
@@ -72,5 +90,6 @@ export function useEntitlements() {
     isAuthLoaded: isLoaded,
     refresh,
     consumeFreeExport,
+    recordCalculation,
   };
 }

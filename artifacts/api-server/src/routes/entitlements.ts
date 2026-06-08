@@ -13,6 +13,9 @@ const LIFETIME_AMOUNT_CENTS = 1900; // $19 one-time
 const MONTHLY_AMOUNT_CENTS = 499; // $4.99 / month
 const PRODUCT_NAME = "MyTravelPal Premium";
 
+/** Free users may complete this many trip calculations before being paywalled. */
+const FREE_CALCULATIONS_LIMIT = 4;
+
 type BillingPlan = "monthly" | "lifetime";
 
 function appBaseUrl(req: any): string {
@@ -59,6 +62,12 @@ export type Entitlements = {
   freeExportUsed: boolean;
   freeExportUsedAt: string | null;
   exportsAllowed: boolean;
+  /** How many trip calculations a free user has completed so far. */
+  freeCalculationsUsed: number;
+  /** Free-tier ceiling for completed trip calculations. */
+  freeCalculationsLimit: number;
+  /** Whether the user may run another trip calculation right now. */
+  calculationsAllowed: boolean;
   plan: BillingPlan | null;
   premiumStatus: string | null;
   currentPeriodEnd: string | null;
@@ -80,10 +89,11 @@ async function loadEntitlements(userId: string): Promise<Entitlements> {
     cancel_at_period_end: boolean | null;
     premium_granted_at: Date | null;
     stripe_customer_id: string | null;
+    free_calculations_used: number | null;
   }>(
     `SELECT email, is_premium, grandfathered, free_export_used_at, premium_plan,
             premium_status, current_period_end, cancel_at_period_end,
-            premium_granted_at, stripe_customer_id
+            premium_granted_at, stripe_customer_id, free_calculations_used
        FROM users
       WHERE id = $1`,
     [userId],
@@ -94,6 +104,8 @@ async function loadEntitlements(userId: string): Promise<Entitlements> {
   const isGrandfathered = !!row?.grandfathered;
   const freeExportUsedAt = row?.free_export_used_at ?? null;
   const freeExportUsed = freeExportUsedAt !== null;
+  const hasFullAccess = isPremium || isGrandfathered;
+  const freeCalculationsUsed = row?.free_calculations_used ?? 0;
   const plan =
     row?.premium_plan === "monthly" || row?.premium_plan === "lifetime"
       ? (row.premium_plan as BillingPlan)
@@ -101,12 +113,16 @@ async function loadEntitlements(userId: string): Promise<Entitlements> {
   return {
     isPremium,
     isGrandfathered,
-    hasFullAccess: isPremium || isGrandfathered,
+    hasFullAccess,
     freeExportUsed,
     freeExportUsedAt: freeExportUsedAt
       ? new Date(freeExportUsedAt).toISOString()
       : null,
     exportsAllowed: isPremium || !freeExportUsed,
+    freeCalculationsUsed,
+    freeCalculationsLimit: FREE_CALCULATIONS_LIMIT,
+    calculationsAllowed:
+      hasFullAccess || freeCalculationsUsed < FREE_CALCULATIONS_LIMIT,
     plan,
     premiumStatus: row?.premium_status ?? null,
     currentPeriodEnd: row?.current_period_end
@@ -160,6 +176,50 @@ router.post("/me/record-export", requireAuth, async (req: any, res) => {
   } catch (err) {
     logger.error({ err }, "Failed to record export");
     res.status(500).json({ error: "Failed to record export" });
+  }
+});
+
+router.post("/me/record-calculation", requireAuth, async (req: any, res) => {
+  try {
+    // Premium / grandfathered users have unlimited calculations and must never
+    // burn the free counter. loadEntitlements also ensures the user row exists.
+    const pre = await loadEntitlements(req.userId);
+    if (pre.hasFullAccess) {
+      res.json(pre);
+      return;
+    }
+
+    // Atomically claim one calculation slot. The guard ensures we never exceed
+    // the free limit even under concurrent requests.
+    const claim = await pool.query(
+      `UPDATE users
+          SET free_calculations_used = free_calculations_used + 1,
+              updated_at = NOW()
+        WHERE id = $1
+          AND is_premium = FALSE
+          AND free_calculations_used < $2
+        RETURNING free_calculations_used`,
+      [req.userId, FREE_CALCULATIONS_LIMIT],
+    );
+
+    if (claim.rowCount === 0) {
+      // No slot claimed. Re-read entitlements: if the user gained full access
+      // between the pre-read and the update (e.g. allowlisted / upgraded), treat
+      // it as a no-op success rather than a spurious paywall. Otherwise they're
+      // genuinely at the limit — the 5th attempt is paywalled.
+      const ent = await loadEntitlements(req.userId);
+      if (ent.hasFullAccess) {
+        res.json(ent);
+        return;
+      }
+      res.status(403).json({ error: "Free calculation limit reached", ...ent });
+      return;
+    }
+
+    res.json(await loadEntitlements(req.userId));
+  } catch (err) {
+    logger.error({ err }, "Failed to record calculation");
+    res.status(500).json({ error: "Failed to record calculation" });
   }
 });
 

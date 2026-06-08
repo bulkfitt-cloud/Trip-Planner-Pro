@@ -9,6 +9,7 @@ import NotFound from "@/pages/not-found";
 import Home from "@/pages/Home";
 import { DeferredAuthProvider, RequireClerk } from "@/lib/auth";
 import { UpgradeModalProvider } from "@/lib/upgradeModal";
+import { CalcLimitModalProvider } from "@/lib/calcLimitModal";
 import { CostViewProvider } from "@/lib/costView";
 import { SavingsGoalProvider } from "@/lib/savingsGoal";
 import { SectionsProvider } from "@/lib/sections";
@@ -57,6 +58,7 @@ function App() {
         <TooltipProvider>
           <DeferredAuthProvider>
             <UpgradeModalProvider>
+              <CalcLimitModalProvider>
               <CostViewProvider>
                 <SavingsGoalProvider>
                 <SectionsProvider>
@@ -86,6 +88,7 @@ function App() {
                 </SectionsProvider>
                 </SavingsGoalProvider>
               </CostViewProvider>
+              </CalcLimitModalProvider>
             </UpgradeModalProvider>
           </DeferredAuthProvider>
         </TooltipProvider>

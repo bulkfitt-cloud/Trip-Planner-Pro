@@ -47,6 +47,12 @@ export async function initDb(): Promise<void> {
   await pool.query(
     `ALTER TABLE users ALTER COLUMN grandfathered SET DEFAULT FALSE;`,
   );
+  // Free-tier trip-calculation counter. Counts completed calculations so free
+  // users can be limited (and warned) before being pushed to upgrade. Premium /
+  // grandfathered users are unlimited and never consume this counter.
+  await pool.query(
+    `ALTER TABLE users ADD COLUMN IF NOT EXISTS free_calculations_used INTEGER NOT NULL DEFAULT 0;`,
+  );
   await pool.query(
     `CREATE INDEX IF NOT EXISTS users_stripe_customer_id_idx ON users (stripe_customer_id);`,
   );

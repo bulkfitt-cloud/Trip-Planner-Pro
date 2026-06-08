@@ -1,0 +1,133 @@
+Update MyTravelPal’s free user experience and trip calculation limits.
+
+GOAL:
+Free users should be able to clearly calculate new trips, but only up to 4 total free trip calculations. After that, they should be pushed to the Premium upgrade screen.
+
+REQUIRED CHANGES:
+
+1. Free User Navigation
+- For FREE users, change the bottom nav label from “Home” to “Calculate.”
+- The Calculate tab should always open a blank/new trip calculator form.
+- Free users should not see the premium dashboard-style home page.
+- Premium users can keep the current Home dashboard.
+
+2. Fix “Build My Trip Plan” Button
+- The “Build My Trip Plan” button must never do nothing.
+- If the user has remaining free calculations, clicking it should open a brand-new trip calculator.
+- If the user has reached 4 free calculations, clicking it should open the Premium upgrade/paywall screen.
+
+3. Free Trip Calculation Limit
+Track how many completed trip calculations each free user has made.
+
+Rules:
+- Calculation 1: allow normally.
+- Calculation 2: allow normally, then show a friendly warning after the result screen.
+- Calculation 3: allow, then show a stronger “almost out” warning.
+- Calculation 4: allow, then show a “last free calculation used” warning.
+- Calculation 5 attempt: block and send user to Premium upgrade screen.
+
+4. Friendly Warning After 2 Calculations
+After the user completes their 2nd free trip calculation, show a screen/modal:
+
+Title:
+“You’ve Used 2 of 4 Free Trip Calculations”
+
+Body:
+“You’re halfway through your free trip calculations. Upgrade to Premium anytime to unlock unlimited trip planning and all MyTravelPal features.”
+
+Premium feature list:
+- Unlimited Trip Calculations
+- Save Unlimited Trips
+- Trip Dashboard
+- Savings Goal Planner
+- Trip Progress Tracking
+- “Can I Afford This Trip?” Analysis
+- Booking Timeline
+- PDF Export
+
+Buttons:
+- “Continue Free”
+- “Upgrade to Premium”
+
+5. Strong Warning After 3 Calculations
+After the 3rd completed calculation, show:
+
+Title:
+“Only 1 Free Trip Calculation Left”
+
+Body:
+“You have one free calculation remaining. Upgrade to Premium to keep planning without limits.”
+
+Buttons:
+- “Use Last Free Calculation”
+- “Upgrade to Premium”
+
+6. Paywall After 4 Calculations
+After the 4th completed calculation, show:
+
+Title:
+“You’ve Used All 4 Free Trip Calculations”
+
+Body:
+“To calculate more trips, upgrade to MyTravelPal Premium and unlock unlimited planning.”
+
+Premium feature list:
+- Unlimited Trip Calculations
+- Save Unlimited Trips
+- Trip Dashboard
+- Savings Goal Planner
+- Trip Progress Tracking
+- “Can I Afford This Trip?” Analysis
+- Booking Timeline
+- PDF Export
+
+Button:
+- “Upgrade to Premium”
+
+7. Free User Home/Calculate Screen
+Replace the premium-style dashboard for free users with a simple Calculate screen.
+
+Show:
+Title:
+“Ready to Plan Your Next Trip?”
+
+Subtitle:
+“Calculate your trip cost in minutes and see how much you need to save.”
+
+Show remaining calculations:
+“You have X of 4 free trip calculations remaining.”
+
+Primary button:
+“Start New Calculation”
+
+Button behavior:
+- If user has remaining calculations, open blank calculator.
+- If user has no calculations remaining, open Premium upgrade screen.
+
+8. Hide Premium Dashboard Cards From Free Users
+For free users, hide:
+- “Pick Up Where You Left Off”
+- Saved trip cards
+- Premium dashboard sections
+- Trip progress cards
+- Already paid cards
+- Savings planner cards
+
+Only premium users should see those dashboard features.
+
+9. Saved Trips Logic
+Free users should not be confused by saved trip dashboard cards.
+- Free users may calculate and view their current result.
+- Premium users can save and return to trips.
+- If a free user tries to save a trip, show Premium upgrade screen.
+
+10. Data Persistence
+Make sure the free calculation count is saved per user account and does not reset when they refresh, log out, or come back later.
+
+11. UX Copy Polish
+Use warm, friendly language. Avoid sounding punishing. The app should feel helpful, not restrictive.
+
+Final expected flow:
+Free user logs in → sees Calculate tab → starts trip calculation → gets result → can calculate again until 4 total → warning appears after 2 and 3 → after 4 they are pushed to Premium for more calculations.
+
+Make sure every button has working navigation and no button is dead or unresponsive.

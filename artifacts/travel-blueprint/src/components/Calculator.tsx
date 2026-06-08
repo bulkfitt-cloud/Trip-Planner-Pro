@@ -21,6 +21,7 @@ import { AppShell } from "@/components/AppShell";
 import { useAuthState } from "@/lib/auth";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useEntitlements } from "@/hooks/useEntitlements";
+import { useCalcLimitModal } from "@/lib/calcLimitModal";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   fetchCurrentTrip,
@@ -62,8 +63,20 @@ export function Calculator() {
   const { isSignedIn, isLoaded, user, signOut } = useAuthState();
   const isAdmin = useIsAdmin();
   const { toast } = useToast();
-  const { entitlements } = useEntitlements();
+  const { entitlements, loaded: entLoaded, recordCalculation } =
+    useEntitlements();
+  const { open: openCalcLimit } = useCalcLimitModal();
   const queryClient = useQueryClient();
+
+  // Free-tier calculation gating only applies to signed-in users without full
+  // access (premium / grandfathered are unlimited; signed-out users have no
+  // per-account counter to enforce against).
+  const isFreeLimited =
+    !!isSignedIn && entLoaded && !entitlements.hasFullAccess;
+  const calcRemaining = Math.max(
+    0,
+    entitlements.freeCalculationsLimit - entitlements.freeCalculationsUsed,
+  );
   const [saveStatus, setSaveStatus] =
     useState<"saving" | "saved" | "error" | null>(null);
 
@@ -242,7 +255,13 @@ export function Calculator() {
     },
   });
 
-  function onSubmit(data: TripFormData) {
+  async function onSubmit(data: TripFormData) {
+    // Fast pre-block when we already know the free user is exhausted, so the
+    // paywall appears instantly without a network round-trip.
+    if (entLoaded && !entitlements.hasFullAccess && !entitlements.calculationsAllowed) {
+      openCalcLimit("blocked");
+      return;
+    }
     // Always save locally so the Plan/Save tabs hydrate even when signed-out.
     // Preserves the existing trip link so recalculating keeps editing the same
     // saved trip.
@@ -259,7 +278,52 @@ export function Calculator() {
         persistSavedTripMutation.mutate(data);
       }
     }
+    // Account for the calculation against the free limit. The backend is the
+    // source of truth (premium / grandfathered are a no-op), so we always defer
+    // to it for any signed-in user whose full access we haven't already
+    // confirmed — this closes the enforcement gap while entitlements load.
+    const knownFullAccess = entLoaded && entitlements.hasFullAccess;
+    if (isSignedIn && !knownFullAccess) {
+      try {
+        const ent = await recordCalculation();
+        const used = ent.freeCalculationsUsed;
+        if (ent.hasFullAccess) {
+          // Unlimited — no warning.
+        } else if (used === 2) {
+          openCalcLimit("halfway");
+        } else if (used === 3) {
+          openCalcLimit("lastLeft");
+        } else if (used >= 4) {
+          openCalcLimit("used");
+        }
+      } catch (err) {
+        // 403 = raced past the limit: block and stay on the calculator. Other
+        // errors fail open (network hiccup shouldn't strand a paying-intent
+        // user) and fall through to the plan.
+        if ((err as { status?: number }).status === 403) {
+          openCalcLimit("blocked");
+          return;
+        }
+      }
+    }
     setLocation("/plan");
+  }
+
+  function handleBuildTripPlan() {
+    // Out of free calculations → straight to the paywall.
+    if (isFreeLimited && calcRemaining <= 0) {
+      openCalcLimit("blocked");
+      return;
+    }
+    // Free users with calculations left start a brand-new blank calculator.
+    if (isFreeLimited) {
+      setLocation("/calculate?new=1");
+      return;
+    }
+    // Everyone else: scroll down to the form already on this page.
+    document
+      .getElementById("planner")
+      ?.scrollIntoView({ behavior: "smooth" });
   }
 
   return (
@@ -355,13 +419,27 @@ export function Calculator() {
               MyTravelPal helps you calculate, save, and confidently plan
               your next trip without overspending.
             </p>
-            <a
-              href="#planner"
+            <button
+              type="button"
+              onClick={handleBuildTripPlan}
+              data-testid="button-build-trip-plan"
               className="mt-2 inline-flex items-center gap-2 bg-white text-primary font-semibold px-6 py-3 rounded-xl shadow-md hover:bg-white/90 active:scale-95 transition-all duration-150 text-sm md:text-base"
             >
               <PlaneTakeoff className="w-4 h-4" />
-              Build My Trip Plan
-            </a>
+              {isFreeLimited && calcRemaining <= 0
+                ? "Upgrade to Keep Planning"
+                : "Build My Trip Plan"}
+            </button>
+            {isFreeLimited && (
+              <p
+                className="text-primary-foreground/80 text-sm mt-1"
+                data-testid="text-calc-remaining"
+              >
+                {calcRemaining > 0
+                  ? `You have ${calcRemaining} of ${entitlements.freeCalculationsLimit} free trip calculations remaining.`
+                  : "You\u2019ve used all 4 free trip calculations."}
+              </p>
+            )}
           </div>
         </header>
 

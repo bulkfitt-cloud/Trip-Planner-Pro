@@ -308,8 +308,9 @@ const usd = (n: number) =>
   new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
-    maximumFractionDigits: 0,
-  }).format(Math.max(0, Math.round(n)));
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(Math.max(0, n));
 
 const PRESSURE_LABEL: Record<RealityCheck, string> = {
   funded: "Fully funded",

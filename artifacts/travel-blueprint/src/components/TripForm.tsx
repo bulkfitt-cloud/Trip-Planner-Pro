@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { UseFormReturn, useWatch } from "react-hook-form";
 import { TripFormData } from "@/lib/schema";
 import { BUDGET_PRESETS, PRESET_DESCRIPTIONS, BudgetStyle } from "@/lib/presets";
@@ -58,6 +58,55 @@ const PRESET_FIELDS: CostPresetKey[] = [
   "shoppingCost",
   "emergencyBuffer",
 ];
+
+/**
+ * Currency text input that accepts numbers with up to 2 decimal places.
+ * Blocks letters, symbols, and extra decimal points while typing, and uses a
+ * numeric keypad on mobile via inputMode="decimal". The raw string is stored on
+ * the form; the zod schema coerces it to a number on submit.
+ */
+const CURRENCY_RE = /^\d*\.?\d{0,2}$/;
+
+type CurrencyFieldLike = {
+  value: unknown;
+  onChange: (value: string) => void;
+  onBlur: () => void;
+  name: string;
+  ref: ComponentProps<typeof Input>["ref"];
+};
+
+function CurrencyInput({
+  field,
+  onAfterChange,
+  ...rest
+}: {
+  field: CurrencyFieldLike;
+  onAfterChange?: () => void;
+} & Omit<
+  ComponentProps<typeof Input>,
+  "value" | "onChange" | "onBlur" | "name" | "ref" | "type"
+>) {
+  const display =
+    field.value === undefined || field.value === null ? "" : String(field.value);
+  return (
+    <Input
+      {...rest}
+      type="text"
+      inputMode="decimal"
+      name={field.name}
+      ref={field.ref}
+      value={display}
+      onBlur={field.onBlur}
+      onChange={(e) => {
+        const raw = e.target.value;
+        if (raw === "" || CURRENCY_RE.test(raw)) {
+          field.onChange(raw);
+          onAfterChange?.();
+        }
+      }}
+    />
+  );
+}
 
 function TogglePill({
   optionA,
@@ -156,15 +205,10 @@ function CostField({
               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
                 $
               </span>
-              <Input
-                type="number"
-                min="0"
-                {...field}
+              <CurrencyInput
+                field={field}
                 className="bg-background pl-7"
-                onChange={(e) => {
-                  field.onChange(e);
-                  onUserEdit(name);
-                }}
+                onAfterChange={() => onUserEdit(name)}
               />
             </div>
           </FormControl>
@@ -251,7 +295,7 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
   const allFormValues = form.watch();
   const effectiveCosts = getEffectiveCosts(allFormValues as TripFormData);
   const fmtAmt = (n: number) =>
-    "$" + new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(n);
+    "$" + new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
 
   const paymentRows = [
     { name: "Flights",         field: "flightPaid"         as const, total: effectiveCosts.flights,        color: "#C16E5A" },
@@ -416,11 +460,8 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
                       <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
                         $
                       </span>
-                      <Input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        {...field}
+                      <CurrencyInput
+                        field={field}
                         className="bg-background pl-7"
                       />
                     </div>
@@ -445,12 +486,9 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
                   <FormControl>
                     <div className="relative">
                       <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">$</span>
-                      <Input
-                        type="number"
-                        min="0"
+                      <CurrencyInput
+                        field={field}
                         placeholder="e.g. 5000"
-                        {...field}
-                        value={field.value ?? ""}
                         className="bg-background pl-7"
                       />
                     </div>
@@ -618,15 +656,10 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
                       <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
                         $
                       </span>
-                      <Input
-                        type="number"
-                        min="0"
-                        {...field}
+                      <CurrencyInput
+                        field={field}
                         className="bg-background pl-7"
-                        onChange={(e) => {
-                          field.onChange(e);
-                          markUserEdited("shoppingCost");
-                        }}
+                        onAfterChange={() => markUserEdited("shoppingCost")}
                       />
                     </div>
                   </FormControl>
@@ -724,12 +757,8 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
                             <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground text-xs">
                               $
                             </span>
-                            <Input
-                              type="number"
-                              min="0"
-                              max={row.total > 0 ? row.total : undefined}
-                              {...field}
-                              value={field.value ?? 0}
+                            <CurrencyInput
+                              field={field}
                               className="pl-5 h-8 text-sm bg-background"
                             />
                           </div>

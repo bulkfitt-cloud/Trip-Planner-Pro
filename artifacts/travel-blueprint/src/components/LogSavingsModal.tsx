@@ -20,8 +20,9 @@ const fmt = (n: number) =>
   new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
-    maximumFractionDigits: 0,
-  }).format(Math.max(0, Math.round(n)));
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(Math.max(0, n));
 
 type Props = {
   open: boolean;
@@ -119,7 +120,11 @@ export function LogSavingsModal({
                 autoFocus
                 placeholder="0.00"
                 value={amount}
-                onChange={(e) => setAmount(e.target.value)}
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  // Allow an optional leading minus for withdrawals.
+                  if (raw === "" || raw === "-" || /^-?\d*\.?\d{0,2}$/.test(raw)) setAmount(raw);
+                }}
                 className="h-14 rounded-2xl pl-8 text-2xl font-bold tabular-nums"
               />
             </div>

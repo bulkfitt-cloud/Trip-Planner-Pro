@@ -1,0 +1,169 @@
+ADDITIONAL CALCULATOR UX IMPROVEMENTS
+
+GOAL:
+Reduce user confusion, minimize incorrect inputs, and make the calculator easier for first-time travelers.
+
+1. Simplify Cost Entry Modes
+
+PROBLEM:
+Users may accidentally enter total trip costs while a field is set to "per person" or "per night," resulting in inaccurate calculations.
+
+CHANGES:
+
+* Remove individual "Per Person" and "Per Night" toggles from each category.
+* Remove any small switches beside individual cost fields.
+* Default all calculator inputs to TOTAL TRIP COSTS.
+
+Categories:
+
+* Flights
+* Lodging
+* Food
+* Transportation
+* Activities
+* Shopping & Misc
+
+Users should be able to simply enter:
+Flight = $800
+Hotel = $1200
+Food = $400
+
+without worrying about calculation modes.
+
+2. Remove "Apply Balanced Preset"
+
+* Remove the Apply Balanced Preset button completely.
+* The feature is unclear and creates unnecessary confusion.
+
+3. Optional Global Cost Mode
+
+At the top of the calculator, add:
+
+"How are your costs entered?"
+
+Options:
+
+* Total Trip Costs (Default)
+* Per Person Costs
+* Per Night Costs
+
+Helper Text:
+"Most travelers should use Total Trip Costs."
+
+Behavior:
+
+* Total Trip Costs = use values exactly as entered.
+* Per Person Costs = automatically multiply applicable costs by traveler count.
+* Per Night Costs = automatically multiply applicable costs by trip length.
+
+Only one option may be selected.
+
+4. Confirmation Before Calculation
+
+Before calculating, display:
+
+Cost Entry Mode:
+✓ Total Trip Costs
+
+This helps prevent accidental mistakes.
+
+5. Simplify Emergency Buffer
+
+Remove the always-visible emergency buffer slider.
+
+Replace it with:
+
+Question:
+"Would you like to add an emergency buffer?"
+
+Options:
+
+* No (Default)
+* Yes
+
+If "No":
+
+* Emergency buffer remains $0.
+* Hide all controls.
+
+If "Yes":
+Expand section showing:
+
+Emergency Buffer Percentage
+
+Slider:
+0%–25%
+
+Recommended:
+10%–15%
+
+Helper Text:
+"Adds extra money for unexpected travel expenses."
+
+6. Simplify Payments Made
+
+Remove category-based payment tracking.
+
+REMOVE:
+
+* Flights Paid
+* Lodging Paid
+* Food Paid
+* Transportation Paid
+* Activities Paid
+* Shopping Paid
+
+Replace with:
+
+Question:
+"Have you already paid or saved money for this trip?"
+
+Options:
+
+* No (Default)
+* Yes
+
+If "No":
+Amount saved = $0
+
+If "Yes":
+Show single input field:
+
+Label:
+"Amount Already Saved / Paid"
+
+Placeholder:
+$0
+
+Helper Text:
+"Include flights, hotel deposits, activities, or any money you've already set aside."
+
+7. Results Page Updates
+
+Display only:
+
+* Total Trip Cost
+* Amount Already Saved
+* Amount Left To Save
+
+If emergency buffer is enabled:
+
+Emergency Buffer Included: X%
+
+8. Design Goal
+
+The calculator should feel simple enough that a first-time traveler can complete it in under 60 seconds.
+
+Most users should never need to think about:
+
+* Percentages
+* Cost buckets
+* Per-person toggles
+* Per-night toggles
+* Budget presets
+
+The experience should be simple, mobile-friendly, and focused on answering:
+
+"How much will my trip cost?"
+"How much have I already saved?"
+"How much do I still need?"

@@ -46,8 +46,9 @@ const usd = (n: number) =>
   new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
-    maximumFractionDigits: 0,
-  }).format(Math.max(0, Math.round(n)));
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(Math.max(0, n));
 
 function projectTrip(m: TripMetrics): TripBothShare {
   const monthsUntil = Math.max(m.daysUntil / DAYS_PER_MONTH, 1);

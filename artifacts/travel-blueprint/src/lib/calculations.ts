@@ -29,22 +29,29 @@ export interface BookingMilestone {
 }
 
 export function getEffectiveCosts(data: TripFormData) {
+  // Currency/count fields can arrive as raw strings when read from a live
+  // react-hook-form watch (before zod coercion on submit), so coerce defensively
+  // to keep all arithmetic numeric and avoid string concatenation.
+  const n = (v: unknown) => Number(v) || 0;
+  const travelers = n(data.travelers);
+  const tripLength = n(data.tripLength);
+
   const flights = data.flightPerPerson
-    ? data.flightCost * data.travelers
-    : data.flightCost;
+    ? n(data.flightCost) * travelers
+    : n(data.flightCost);
   const lodging = data.lodgingPerNight
-    ? data.lodgingCost * data.tripLength
-    : data.lodgingCost;
+    ? n(data.lodgingCost) * tripLength
+    : n(data.lodgingCost);
   const food = data.foodPerDay !== false
-    ? data.foodCostPerDay * data.tripLength * data.travelers
-    : data.foodCostPerDay;
+    ? n(data.foodCostPerDay) * tripLength * travelers
+    : n(data.foodCostPerDay);
   const transportation = data.transportationPerPerson
-    ? data.transportationCost * data.travelers
-    : data.transportationCost;
+    ? n(data.transportationCost) * travelers
+    : n(data.transportationCost);
   const activities = data.activitiesPerPerson
-    ? data.activitiesCost * data.travelers
-    : data.activitiesCost;
-  const shopping = data.shoppingCost;
+    ? n(data.activitiesCost) * travelers
+    : n(data.activitiesCost);
+  const shopping = n(data.shoppingCost);
 
   return { flights, lodging, food, transportation, activities, shopping };
 }
@@ -165,7 +172,7 @@ export function calculateTripFinances(data: TripFormData) {
 
   // --- Formula strings for cost breakdown card ---
   const u = (n: number) =>
-    "$" + new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(n);
+    "$" + new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
 
   const flightsFormula = data.flightPerPerson
     ? `${u(data.flightCost)}/person × ${data.travelers} traveler${data.travelers > 1 ? "s" : ""} = ${u(costs.flights)}`

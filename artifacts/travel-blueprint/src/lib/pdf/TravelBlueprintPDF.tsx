@@ -190,7 +190,8 @@ const fmt = (val: number) =>
   new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
-    maximumFractionDigits: 0,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
   }).format(val);
 
 function PageHeader({ pageNum, total }: { pageNum: number; total: number }) {

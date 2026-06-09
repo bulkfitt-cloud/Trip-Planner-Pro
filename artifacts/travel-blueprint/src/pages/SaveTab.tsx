@@ -66,8 +66,9 @@ const fmt0 = (n: number) =>
   new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
-    maximumFractionDigits: 0,
-  }).format(Math.max(0, Math.round(n)));
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(Math.max(0, n));
 
 const fmt2 = (n: number) =>
   new Intl.NumberFormat("en-US", {

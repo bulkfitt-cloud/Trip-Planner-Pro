@@ -32,6 +32,7 @@ import {
 } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 import { saveLocalDraft, loadLocalDraft, clearLocalDraft } from "@/lib/localDraft";
+import { saveFormDraft, loadFormDraft, clearFormDraft } from "@/lib/formDraft";
 import { format } from "date-fns";
 
 /**
@@ -79,6 +80,10 @@ export function Calculator() {
   );
   const [saveStatus, setSaveStatus] =
     useState<"saving" | "saved" | "error" | null>(null);
+  // `hydrated` gates the auto-save subscription so we only persist genuine user
+  // edits (never the transient default/reset values during initial hydration).
+  const [hydrated, setHydrated] = useState(false);
+  const [draftSaved, setDraftSaved] = useState(false);
 
   // Handle the ?premium=cancelled return from Stripe.
   useEffect(() => {
@@ -138,9 +143,11 @@ export function Calculator() {
     // instead of editing whatever the draft was last linked to.
     if (isNewTrip) {
       clearLocalDraft();
+      clearFormDraft();
       form.reset(defaultTripData);
       forceNewRef.current = true;
       hydratedRef.current = true;
+      setHydrated(true);
       if (typeof window !== "undefined") {
         const params = new URLSearchParams(window.location.search);
         params.delete("new");
@@ -153,6 +160,18 @@ export function Calculator() {
       }
       return;
     }
+    // In-progress draft restore: if the user has uncommitted calculator inputs
+    // (auto-saved while typing), restore them ahead of any saved/server data so
+    // a refresh / tab-suspend never loses work. Edit mode keeps its `?edit=1`
+    // param and the local draft's `tripId` link, so the restored form still
+    // updates the right trip in place on submit.
+    const inProgress = loadFormDraft();
+    if (inProgress) {
+      form.reset(inProgress);
+      hydratedRef.current = true;
+      setHydrated(true);
+      return;
+    }
     // Edit-trip intent: hydrate from the trip-linked local draft immediately,
     // ahead of (and without waiting for) the server draft.
     if (isEditTrip) {
@@ -160,6 +179,7 @@ export function Calculator() {
       if (local) {
         form.reset(local.data);
         hydratedRef.current = true;
+        setHydrated(true);
         return;
       }
       // No local draft to edit — fall through to normal hydration below.
@@ -169,6 +189,7 @@ export function Calculator() {
       if (isSignedIn && serverDraft) {
         form.reset(deserializeTripData(serverDraft as Record<string, unknown>));
         hydratedRef.current = true;
+        setHydrated(true);
         return;
       }
       const local = loadLocalDraft();
@@ -176,11 +197,37 @@ export function Calculator() {
         form.reset(local.data);
       }
       hydratedRef.current = true;
+      setHydrated(true);
     } catch {
       hydratedRef.current = true;
+      setHydrated(true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isLoaded, isSignedIn, serverDraft, isNewTrip, isEditTrip]);
+
+  // Auto-save in-progress calculator inputs (debounced) so progress survives a
+  // refresh, a suspended tab, or stepping away. Subscribes only after the
+  // initial hydrate so the restored/default values aren't written back first.
+  const draftTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const draftHideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (!hydrated) return;
+    const sub = form.watch(() => {
+      if (draftTimer.current) clearTimeout(draftTimer.current);
+      draftTimer.current = setTimeout(() => {
+        saveFormDraft(form.getValues());
+        setDraftSaved(true);
+        if (draftHideTimer.current) clearTimeout(draftHideTimer.current);
+        draftHideTimer.current = setTimeout(() => setDraftSaved(false), 1800);
+      }, 500);
+    });
+    return () => {
+      sub.unsubscribe();
+      if (draftTimer.current) clearTimeout(draftTimer.current);
+      if (draftHideTimer.current) clearTimeout(draftHideTimer.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated]);
 
   // Server-side draft persistence (signed-in only). Local draft is always saved.
   const saveDraftMutation = useMutation({
@@ -325,6 +372,10 @@ export function Calculator() {
         }
       }
     }
+    // Completed calculation — the trip is committed to the local draft (and, for
+    // signed-in users, the saved trip), so the temporary in-progress draft is no
+    // longer needed.
+    clearFormDraft();
     setLocation("/plan");
   }
 
@@ -541,6 +592,20 @@ export function Calculator() {
                 onSubmit={onSubmit}
                 submitLabel={isEditTrip ? "Update Trip" : undefined}
               />
+              <div
+                className="h-5 mt-2 flex items-center justify-center"
+                aria-live="polite"
+              >
+                {draftSaved && (
+                  <span
+                    className="text-xs text-muted-foreground inline-flex items-center gap-1"
+                    data-testid="text-draft-saved"
+                  >
+                    <CheckCircle2 className="w-3 h-3" />
+                    Draft saved
+                  </span>
+                )}
+              </div>
               <p className="text-xs text-muted-foreground text-center mt-3">
                 After you calculate, your full plan opens on the Plan tab.{" "}
                 <span className="hidden sm:inline">See your budget overview and a full cost breakdown.</span>

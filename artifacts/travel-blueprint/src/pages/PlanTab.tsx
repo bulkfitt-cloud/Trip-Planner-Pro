@@ -14,6 +14,7 @@ import { useUpgradeModal } from "@/lib/upgradeModal";
 import { useSavingsGoal } from "@/lib/savingsGoal";
 import { fetchTripSavings, type SavingsState } from "@/lib/api";
 import { saveLocalDraft } from "@/lib/localDraft";
+import { clearFormDraft } from "@/lib/formDraft";
 import type { TripFormData } from "@/lib/schema";
 
 /**
@@ -129,6 +130,10 @@ export default function PlanTab() {
                 if (workingData) {
                   saveLocalDraft(workingData, activeTripId ?? undefined);
                 }
+                // Deliberately opening a trip to edit: drop any stale
+                // in-progress draft so this trip's data loads cleanly (the
+                // calculator restores the in-progress draft ahead of the trip).
+                clearFormDraft();
                 setLocation("/calculate?edit=1");
               }}
               data-testid="button-edit-trip"

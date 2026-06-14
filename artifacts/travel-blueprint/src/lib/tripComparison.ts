@@ -7,7 +7,7 @@
 
 import { differenceInCalendarDays, differenceInMonths } from "date-fns";
 import type { TripFormData } from "./schema";
-import { calculateTripFinances, type RealityCheck } from "./calculations";
+import { calculateTripFinances, sharingApplies, type RealityCheck } from "./calculations";
 import type { SavingsState } from "./api";
 
 /* ------------------------------------------------------------------ */
@@ -105,8 +105,9 @@ export function computeTripMetrics(input: TripInput): TripMetrics {
   const stats = calculateTripFinances(data);
   const today = new Date();
 
-  const estimatedShare =
-    data.travelers > 1 ? stats.totalCost / data.travelers : stats.totalCost;
+  const estimatedShare = sharingApplies(data)
+    ? stats.totalCost / data.travelers
+    : stats.totalCost;
 
   const saved = Math.max(
     0,
@@ -150,7 +151,9 @@ export function computeTripMetrics(input: TripInput): TripMetrics {
     daysUntil,
     monthsUntil,
     monthlySavingsNeeded,
-    dailyBudget: stats.dailyAllowancePerPerson,
+    dailyBudget: sharingApplies(data)
+      ? stats.dailyAllowancePerPerson
+      : stats.dailyAllowance,
     monthlyIncome: income,
     affordabilityScore,
     pressure: personalPressure(monthlySavingsNeeded, leftToSave, income),

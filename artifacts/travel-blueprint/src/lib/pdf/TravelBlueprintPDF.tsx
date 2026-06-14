@@ -16,7 +16,7 @@ import {
 } from "@react-pdf/renderer";
 import { format } from "date-fns";
 import type { TripFormData } from "@/lib/schema";
-import { calculateTripFinances } from "@/lib/calculations";
+import { calculateTripFinances, sharingApplies } from "@/lib/calculations";
 import {
   getAffordabilityRating,
   getDashboardInsights,
@@ -1441,7 +1441,7 @@ function ExpensePage({
         >
           <Text style={{ ...styles.muted, flex: 2.2, fontFamily: "Helvetica-Bold" }}>Category</Text>
           <Text style={{ ...styles.muted, flex: 1.5, textAlign: "right", fontFamily: "Helvetica-Bold" }}>Total</Text>
-          {data.travelers > 1 && (
+          {sharingApplies(data) && (
             <Text style={{ ...styles.muted, flex: 1.2, textAlign: "right", fontFamily: "Helvetica-Bold" }}>Per person</Text>
           )}
           <Text style={{ ...styles.muted, flex: 1.2, textAlign: "right", fontFamily: "Helvetica-Bold" }}>Paid</Text>
@@ -1504,7 +1504,7 @@ function ExpensePage({
                 <Text style={{ ...styles.body, flex: 1.5, textAlign: "right", fontFamily: "Helvetica-Bold" }}>
                   {fmt(cat.value)}
                 </Text>
-                {data.travelers > 1 && (
+                {sharingApplies(data) && (
                   <Text style={{ ...styles.body, flex: 1.2, textAlign: "right" }}>
                     {fmt(perPerson)}
                   </Text>
@@ -1807,8 +1807,12 @@ function DailyGuidePage({
         </View>
         <View style={{ ...styles.card, flex: 1 }}>
           <Metric
-            label="Per person/day"
-            value={fmt(stats.dailyAllowancePerPerson)}
+            label={sharingApplies(data) ? "Per person/day" : "Per day"}
+            value={fmt(
+              sharingApplies(data)
+                ? stats.dailyAllowancePerPerson
+                : stats.dailyAllowance,
+            )}
             small
           />
           <Text style={{ ...styles.muted, marginTop: 6 }}>

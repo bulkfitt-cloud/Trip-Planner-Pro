@@ -1,3 +1,4 @@
 - [Free-tier usage limits](free-tier-limits.md) — server is source of truth for usage caps; never gate enforcement on client-loaded entitlements.
 - [Currency decimals](currency-decimals.md) — calculator currency = 2-decimal display + CurrencyInput; RHF watch returns strings, so coerce (Number(v)||0) before live math.
 - [Calculator draft persistence](calculator-draft-persistence.md) — two separate localStorage drafts (committed localDraft vs in-progress formDraft); lenient restore + hydrate precedence so refresh never loses input.
+- [Split-cost sharing](split-cost-sharing.md) — `sharingApplies()` (splitCosts!==false && travelers>1) gates ALL per-person division; auto-default via Travelers onChange not a watch; getEffectiveCosts unchanged for backward compat.

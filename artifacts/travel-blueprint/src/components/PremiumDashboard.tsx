@@ -23,7 +23,7 @@ import {
   Loader2,
 } from "lucide-react";
 import type { TripFormData } from "@/lib/schema";
-import { calculateTripFinances } from "@/lib/calculations";
+import { calculateTripFinances, sharingApplies } from "@/lib/calculations";
 import {
   useSavingsGoal,
   savingsGoalAmount,
@@ -87,8 +87,9 @@ export function PremiumDashboard({
   });
 
   const stats = calculateTripFinances(data);
-  const share = data.travelers > 1 ? stats.totalCost / data.travelers : stats.totalCost;
-  const goal = savingsGoalAmount(stats.totalCost, data.travelers, basis);
+  const split = sharingApplies(data);
+  const share = split ? stats.totalCost / data.travelers : stats.totalCost;
+  const goal = savingsGoalAmount(stats.totalCost, data.travelers, basis, split);
   const saved = Math.max(
     0,
     savingsQuery.data?.currentAmount ?? data.amountSaved,
@@ -234,8 +235,8 @@ export function PremiumDashboard({
               icon={CalendarRange}
               tint="--chart-3"
               label="Daily Budget"
-              value={fmt(stats.dailyAllowancePerPerson)}
-              sub="Per person / day"
+              value={fmt(split ? stats.dailyAllowancePerPerson : stats.dailyAllowance)}
+              sub={split ? "Per person / day" : "Per day"}
             />
           </div>
         </motion.section>
@@ -249,7 +250,7 @@ export function PremiumDashboard({
             <h3 className="text-base font-semibold text-foreground">
               Savings Progress
             </h3>
-            {data.travelers > 1 && (
+            {split && (
               <SavingForToggle travelers={data.travelers} size="sm" />
             )}
           </div>

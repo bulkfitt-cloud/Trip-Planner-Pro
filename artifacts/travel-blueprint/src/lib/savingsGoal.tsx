@@ -74,8 +74,13 @@ export function savingsGoalAmount(
   totalCost: number,
   travelers: number,
   basis: GoalBasis,
+  /**
+   * Whether the user is splitting costs. When false, "your share" equals the
+   * full total, so the goal never divides regardless of the chosen basis.
+   */
+  split: boolean = true,
 ): number {
-  if (basis === "share" && travelers > 1) return totalCost / travelers;
+  if (basis === "share" && travelers > 1 && split) return totalCost / travelers;
   return totalCost;
 }
 

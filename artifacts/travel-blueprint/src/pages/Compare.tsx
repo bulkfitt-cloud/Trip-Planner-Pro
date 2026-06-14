@@ -50,7 +50,7 @@ import { useUpgradeModal } from "@/lib/upgradeModal";
 import { listSavedTrips, fetchTripSavings, type SavingsState } from "@/lib/api";
 import { tripFormSchema, type TripFormData } from "@/lib/schema";
 import { saveLocalDraft } from "@/lib/localDraft";
-import { calculateTripFinances, type RealityCheck } from "@/lib/calculations";
+import { calculateTripFinances, sharingApplies, type RealityCheck } from "@/lib/calculations";
 import {
   computeTripMetrics,
   computeComparison,
@@ -479,8 +479,9 @@ function SelectScreen({
         {trips.map((t) => {
           const selected = selectedIds.includes(t.id);
           const stats = calculateTripFinances(t.data);
-          const share =
-            t.data.travelers > 1 ? stats.totalCost / t.data.travelers : stats.totalCost;
+          const share = sharingApplies(t.data)
+            ? stats.totalCost / t.data.travelers
+            : stats.totalCost;
           const tripEnd = addDays(t.data.startDate, Math.max(0, t.data.tripLength - 1));
           const dateRange = `${format(t.data.startDate, "MMM d")} – ${format(tripEnd, "MMM d, yyyy")}`;
           const daysToGo = Math.max(

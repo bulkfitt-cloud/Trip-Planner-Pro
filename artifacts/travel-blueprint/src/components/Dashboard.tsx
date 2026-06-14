@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { TripFormData } from "@/lib/schema";
-import { calculateTripFinances } from "@/lib/calculations";
+import { calculateTripFinances, sharingApplies } from "@/lib/calculations";
 import { useCostView, perTraveler } from "@/lib/costView";
 import {
   savingsGoalAmount,
@@ -222,12 +222,17 @@ export function Dashboard({
   // When showing "Your share", every group total is divided by traveler
   // count for display. Calculations themselves stay in group dollars so all
   // ratios (progress %, income %, etc.) remain accurate.
-  const showShare = costMode === "individual" && data.travelers > 1;
-  const per = (n: number) => perTraveler(n, data.travelers, costMode);
+  // "Your share" only applies when the user is splitting costs across >1
+  // traveler. When they aren't, the entered totals are already personal, so we
+  // pin every display to the group total regardless of the cost-view mode.
+  const split = sharingApplies(data);
+  const effectiveMode = split ? costMode : "group";
+  const showShare = effectiveMode === "individual";
+  const per = (n: number) => perTraveler(n, data.travelers, effectiveMode);
 
   // Savings figures use the SAME basis + live balance as the Save tab, so the
   // two tabs never show conflicting totals (one source of truth).
-  const goal = savingsGoalAmount(stats.totalCost, data.travelers, goalBasis);
+  const goal = savingsGoalAmount(stats.totalCost, data.travelers, goalBasis, split);
   const saved = Math.max(0, savedAmount ?? data.amountSaved);
   const leftToSave = Math.max(0, goal - saved);
   const savingsProgress = goal > 0 ? Math.min(100, (saved / goal) * 100) : 0;

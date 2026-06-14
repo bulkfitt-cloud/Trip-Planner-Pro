@@ -44,7 +44,7 @@ import {
 import { useActiveTrip } from "@/lib/useActiveTrip";
 import { useEntitlements } from "@/hooks/useEntitlements";
 import { useUpgradeModal } from "@/lib/upgradeModal";
-import { calculateTripFinances } from "@/lib/calculations";
+import { calculateTripFinances, sharingApplies } from "@/lib/calculations";
 import {
   useSavingsGoal,
   savingsGoalAmount,
@@ -324,7 +324,12 @@ function SaveBoard({
   const stats = calculateTripFinances(data);
   // The savings goal tracks either the user's share or the full group total,
   // per the shared basis selector (one source of truth across Home/Plan/Save).
-  const target = savingsGoalAmount(stats.totalCost, data.travelers, basis);
+  const target = savingsGoalAmount(
+    stats.totalCost,
+    data.travelers,
+    basis,
+    sharingApplies(data),
+  );
 
   // Open the Log Savings modal automatically when arrived via /save?log=1
   // (the dashboard's "Log Savings" quick action).
@@ -535,7 +540,7 @@ function SaveBoard({
               />
             </div>
           </div>
-          {data.travelers > 1 && (
+          {sharingApplies(data) && (
             <div className="mt-4 flex items-center justify-between gap-3 border-t border-border pt-4">
               <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
                 Saving for

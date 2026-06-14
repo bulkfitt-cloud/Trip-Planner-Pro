@@ -16,6 +16,7 @@ import { fetchTripSavings, type SavingsState } from "@/lib/api";
 import { saveLocalDraft } from "@/lib/localDraft";
 import { clearFormDraft } from "@/lib/formDraft";
 import type { TripFormData } from "@/lib/schema";
+import { sharingApplies } from "@/lib/calculations";
 
 /**
  * PLAN — Trip Overview, Budget, and Cost Breakdown. Available to all users
@@ -110,7 +111,7 @@ export default function PlanTab() {
             <p className="text-sm text-muted-foreground mt-1">
               Overview, budget, and costs — all in one place.
             </p>
-            {workingData.travelers > 1 && (
+            {sharingApplies(workingData) && (
               <div className="mt-3 flex items-center gap-2">
                 <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                   Saving for

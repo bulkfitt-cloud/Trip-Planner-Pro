@@ -13,6 +13,14 @@ export const tripFormSchema = z.object({
   monthlyIncome: z.coerce.number().min(0).optional(),
   budgetStyle: z.enum(["Budget", "Balanced", "Luxury"]),
 
+  // Whether trip costs are split among travelers. When true (and travelers > 1)
+  // the app derives "your share" by dividing group totals by the traveler
+  // count; when false the entered totals already represent the user's own full
+  // cost, so no division happens. Defaults true for backward-compat with saved
+  // multi-traveler trips, which always derived a per-person share before this
+  // field existed.
+  splitCosts: z.boolean().default(true),
+
   flightCost: z.coerce.number().min(0),
   flightPerPerson: z.boolean().default(false),
 
@@ -49,10 +57,11 @@ export const defaultTripData: TripFormData = {
   tripType: "Couple",
   amountSaved: 1200,
   budgetStyle: "Balanced",
-  flightCost: 900,
-  flightPerPerson: true,
-  lodgingCost: 140,
-  lodgingPerNight: true,
+  splitCosts: true,
+  flightCost: 1800,
+  flightPerPerson: false,
+  lodgingCost: 1400,
+  lodgingPerNight: false,
   foodCostPerDay: 80,
   foodPerDay: true,
   transportationCost: 300,

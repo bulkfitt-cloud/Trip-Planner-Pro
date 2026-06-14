@@ -28,6 +28,18 @@ export interface BookingMilestone {
   paidLabel?: string;
 }
 
+/**
+ * Whether the "your share" split (group total ÷ travelers) applies for this
+ * trip. True only when the user is splitting costs AND there is more than one
+ * traveler. When false, the entered totals already represent the user's own
+ * full cost, so "your share" equals the group total.
+ */
+export function sharingApplies(
+  data: Pick<TripFormData, "splitCosts" | "travelers">,
+): boolean {
+  return data.splitCosts !== false && Number(data.travelers) > 1;
+}
+
 export function getEffectiveCosts(data: TripFormData) {
   // Currency/count fields can arrive as raw strings when read from a live
   // react-hook-form watch (before zod coercion on submit), so coerce defensively

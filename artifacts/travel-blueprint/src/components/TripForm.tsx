@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { UseFormReturn, useWatch } from "react-hook-form";
 import { TripFormData } from "@/lib/schema";
-import { BUDGET_PRESETS, PRESET_DESCRIPTIONS, BudgetStyle } from "@/lib/presets";
+import { BUDGET_PRESETS, PRESET_DESCRIPTIONS, BudgetStyle, resolvePresetValues } from "@/lib/presets";
 import {
   Form,
   FormControl,
@@ -255,6 +255,22 @@ export function TripForm({
   // Track the last style we applied presets for
   const prevStyleRef = useRef<BudgetStyle>(form.getValues("budgetStyle"));
 
+  // Whether the user has explicitly chosen a split-costs answer. Until they do,
+  // we auto-derive the default from the traveler count (>1 → Yes, =1 → No) as
+  // they edit the Travelers field. We intentionally hook the Travelers input's
+  // onChange rather than a watch effect, so loading/editing a saved trip
+  // (form.reset) never clobbers its stored splitCosts value.
+  const userPickedSplitRef = useRef(false);
+
+  // Reactive traveler count used only to display the split-costs radio. Solo
+  // trips can never split, so the radio always reads "No" when travelers <= 1
+  // regardless of the stored value (which is inert for solo). This is read-only
+  // — it never writes splitCosts, so it can't clobber hydrated/edited trips.
+  const watchedTravelersForSplit = useWatch({
+    control: form.control,
+    name: "travelers",
+  });
+
   const watchedStyle = useWatch({
     control: form.control,
     name: "budgetStyle",
@@ -265,7 +281,14 @@ export function TripForm({
   }
 
   function applyPresets(style: BudgetStyle, overrideAll: boolean) {
-    const preset = BUDGET_PRESETS[style];
+    // Flights/lodging presets are per-unit; resolve them to totals using the
+    // current traveler count and trip length so every category (except food)
+    // reads as a flat total in the form.
+    const preset = resolvePresetValues(
+      style,
+      form.getValues("travelers"),
+      form.getValues("tripLength"),
+    );
     let skipped = 0;
 
     for (const field of PRESET_FIELDS) {
@@ -434,6 +457,16 @@ export function TripForm({
                         type="number"
                         min="1"
                         {...field}
+                        onChange={(e) => {
+                          field.onChange(e);
+                          if (!userPickedSplitRef.current) {
+                            form.setValue(
+                              "splitCosts",
+                              Number(e.target.value) > 1,
+                              { shouldValidate: false, shouldDirty: false },
+                            );
+                          }
+                        }}
                         className="bg-background pr-20"
                       />
                       <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
@@ -446,6 +479,69 @@ export function TripForm({
               )}
             />
           </div>
+
+          <FormField
+            control={form.control}
+            name="splitCosts"
+            render={({ field }) => {
+              const splitting =
+                Number(watchedTravelersForSplit) > 1 && field.value !== false;
+              return (
+                <FormItem className="rounded-xl border border-primary/15 bg-primary/[0.06] p-4">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex items-start gap-2.5">
+                      <Users className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                      <div>
+                        <FormLabel className="mb-0 block text-sm font-semibold text-foreground">
+                          Are you splitting trip costs with multiple people?
+                        </FormLabel>
+                        <FormDescription className="mt-0.5 text-xs">
+                          This helps us show your personal share.
+                        </FormDescription>
+                      </div>
+                    </div>
+                    <FormControl>
+                      <RadioGroup
+                        value={splitting ? "yes" : "no"}
+                        onValueChange={(v) => {
+                          userPickedSplitRef.current = true;
+                          field.onChange(v === "yes");
+                        }}
+                        className="flex flex-col gap-2 sm:w-[230px]"
+                      >
+                        {(
+                          [
+                            { value: "yes", label: "Yes, split costs among travelers" },
+                            { value: "no", label: "No, show my full cost" },
+                          ] as const
+                        ).map((opt) => (
+                          <FormItem key={opt.value} className="space-y-0">
+                            <FormControl>
+                              <RadioGroupItem
+                                value={opt.value}
+                                className="sr-only"
+                              />
+                            </FormControl>
+                            <FormLabel
+                              className={cn(
+                                "block cursor-pointer rounded-lg border-2 px-3 py-2 text-xs transition-all duration-200",
+                                (opt.value === "yes") === splitting
+                                  ? "border-primary bg-card font-semibold text-primary"
+                                  : "border-border bg-card/60 text-muted-foreground hover:border-primary/40",
+                              )}
+                            >
+                              {opt.label}
+                            </FormLabel>
+                          </FormItem>
+                        ))}
+                      </RadioGroup>
+                    </FormControl>
+                  </div>
+                  <FormMessage />
+                </FormItem>
+              );
+            }}
+          />
         </div>
 
         {/* Savings & Style */}
@@ -599,10 +695,7 @@ export function TripForm({
               form={form}
               name="flightCost"
               label="Flights"
-              helperText="Total round-trip airfare for all travelers"
-              toggleName="flightPerPerson"
-              toggleOptionA="Total"
-              toggleOptionB="Per person"
+              helperText="Enter the total cost for the trip. We'll calculate your share if you're splitting costs."
               onUserEdit={markUserEdited}
             />
 
@@ -610,10 +703,7 @@ export function TripForm({
               form={form}
               name="lodgingCost"
               label="Lodging"
-              helperText="Total accommodation cost for the entire stay"
-              toggleName="lodgingPerNight"
-              toggleOptionA="Total stay"
-              toggleOptionB="Per night"
+              helperText="Enter the total cost for the trip. We'll calculate your share if you're splitting costs."
               onUserEdit={markUserEdited}
             />
 
@@ -632,10 +722,7 @@ export function TripForm({
               form={form}
               name="transportationCost"
               label="Local Transportation"
-              helperText="Trains, taxis, rideshares within the destination"
-              toggleName="transportationPerPerson"
-              toggleOptionA="Total"
-              toggleOptionB="Per person"
+              helperText="Enter the total cost for the trip. We'll calculate your share if you're splitting costs."
               onUserEdit={markUserEdited}
             />
 
@@ -643,10 +730,7 @@ export function TripForm({
               form={form}
               name="activitiesCost"
               label="Activities & Tours"
-              helperText="Excursions, entry fees, guided tours"
-              toggleName="activitiesPerPerson"
-              toggleOptionA="Total"
-              toggleOptionB="Per person"
+              helperText="Enter the total cost for the trip. We'll calculate your share if you're splitting costs."
               onUserEdit={markUserEdited}
             />
 

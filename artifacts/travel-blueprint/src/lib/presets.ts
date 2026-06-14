@@ -63,6 +63,37 @@ export const BUDGET_PRESETS: Record<BudgetStyle, CostPreset> = {
   },
 };
 
+/**
+ * Resolve a preset into concrete form values. Flights and lodging presets are
+ * stored per-unit (per person / per night), but the calculator now treats every
+ * category except food as a flat *total*, so we expand them to totals using the
+ * current traveler count and trip length at apply-time. Food keeps its
+ * per-person/day toggle. The remaining categories are already totals.
+ */
+export function resolvePresetValues(
+  style: BudgetStyle,
+  travelers: number,
+  tripLength: number,
+): CostPreset {
+  const p = BUDGET_PRESETS[style];
+  const t = Math.max(1, Number(travelers) || 1);
+  const nights = Math.max(1, Number(tripLength) || 1);
+  return {
+    flightCost: Math.round(p.flightCost * t),
+    flightPerPerson: false,
+    lodgingCost: Math.round(p.lodgingCost * nights),
+    lodgingPerNight: false,
+    foodCostPerDay: p.foodCostPerDay,
+    foodPerDay: true,
+    transportationCost: p.transportationCost,
+    transportationPerPerson: false,
+    activitiesCost: p.activitiesCost,
+    activitiesPerPerson: false,
+    shoppingCost: p.shoppingCost,
+    emergencyBuffer: p.emergencyBuffer,
+  };
+}
+
 export const PRESET_DESCRIPTIONS: Record<BudgetStyle, string> = {
   Budget:
     "Hostels or budget hotels, street food and local eateries, public transit, free or low-cost activities.",

@@ -28,6 +28,7 @@ import { countryOnlyHint } from "@/lib/destinations";
 interface TripFormProps {
   form: UseFormReturn<TripFormData>;
   onSubmit: (data: TripFormData) => void;
+  submitLabel?: string;
 }
 
 type CostPresetKey =
@@ -232,7 +233,11 @@ function CostField({
   );
 }
 
-export function TripForm({ form, onSubmit }: TripFormProps) {
+export function TripForm({
+  form,
+  onSubmit,
+  submitLabel = "Calculate My Trip",
+}: TripFormProps) {
   // Fields the user has manually edited since the last preset apply
   const [userEditedFields, setUserEditedFields] = useState<Set<CostPresetKey>>(
     new Set()
@@ -792,7 +797,7 @@ export function TripForm({ form, onSubmit }: TripFormProps) {
           className="w-full text-base h-12 mt-2 rounded-xl"
           data-testid="button-calculate"
         >
-          <Calculator className="mr-2 h-5 w-5" /> Calculate My Trip
+          <Calculator className="mr-2 h-5 w-5" /> {submitLabel}
         </Button>
       </form>
     </Form>

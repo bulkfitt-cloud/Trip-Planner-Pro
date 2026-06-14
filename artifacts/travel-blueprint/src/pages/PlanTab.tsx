@@ -122,7 +122,15 @@ export default function PlanTab() {
             <Button
               size="sm"
               variant="outline"
-              onClick={() => setLocation("/calculate")}
+              onClick={() => {
+                // Link the local draft to the trip currently being viewed so
+                // the calculator opens pre-filled with this exact trip and
+                // submitting updates it in place (never creates a duplicate).
+                if (workingData) {
+                  saveLocalDraft(workingData, activeTripId ?? undefined);
+                }
+                setLocation("/calculate?edit=1");
+              }}
               data-testid="button-edit-trip"
               className="gap-1.5"
             >

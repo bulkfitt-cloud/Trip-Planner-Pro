@@ -1,0 +1,122 @@
+Fix the Edit Trip functionality.
+
+CURRENT BUG:
+
+When a user is viewing a trip in the Plan page and clicks "Edit Trip", the app does not load the current trip's data.
+
+Instead it opens an empty calculator form.
+
+This is incorrect.
+
+=================================================
+EXPECTED BEHAVIOR
+=================================================
+
+When a user clicks Edit Trip from a trip:
+
+Example:
+
+Morocco
+Nov 7, 2026
+2 Travelers
+
+The calculator should open with ALL existing trip data pre-populated.
+
+Load:
+
+- Destination
+- Country
+- Departure date
+- Trip length
+- Travelers
+- Travel style
+- Amount already saved
+- Monthly income
+- Emergency buffer
+- Every budget category
+  - Flights
+  - Lodging
+  - Food
+  - Transportation
+  - Activities
+  - Shopping/Misc
+- Any other saved calculator inputs
+
+The user should see exactly the same information they originally entered.
+
+=================================================
+UPDATE MODE
+=================================================
+
+When arriving from Edit Trip:
+
+Set calculator into:
+
+EDIT MODE
+
+instead of
+
+NEW TRIP MODE
+
+Show button:
+
+Update Trip
+
+instead of
+
+Calculate Trip
+
+or
+
+Create Trip
+
+=================================================
+SAVE BEHAVIOR
+=================================================
+
+When user clicks Update Trip:
+
+Update the existing trip record.
+
+DO NOT:
+
+- Create a duplicate trip
+- Create a new trip
+- Create a second saved trip
+
+Simply overwrite the original trip.
+
+=================================================
+NAVIGATION
+=================================================
+
+Flow should be:
+
+Plan Page
+→ Edit Trip
+→ Calculator (preloaded)
+→ Update Trip
+→ Return to Plan Page
+→ Refresh calculations immediately
+
+=================================================
+DATA INTEGRITY
+=================================================
+
+Ensure:
+
+- Saved progress remains intact
+- Savings logs remain attached
+- Trip ID remains the same
+- Dashboard updates automatically
+- Comparison feature uses updated values
+
+=================================================
+SUCCESS CRITERIA
+=================================================
+
+If I create a Morocco trip and later click Edit Trip:
+
+Every field should already be filled out exactly as it was originally entered.
+
+I should only need to change the fields I want to update and then press Update Trip.

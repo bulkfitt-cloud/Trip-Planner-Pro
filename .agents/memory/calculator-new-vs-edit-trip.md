@@ -14,8 +14,19 @@ guessing from the trip's destination/dates.
   link, resets the form to defaults, sets a `forceNewRef`, and strips the param.
   On submit, `forceNewRef` forces `createSavedTrip` (a brand-new record) even if
   a same-destination trip already exists.
-- "Edit trip" (Plan tab) navigates to plain `/calculate`, which keeps the local
-  draft's `tripId` link, so submit updates that exact trip in place.
+- "Edit trip" (Plan tab) first writes the viewed trip into the local draft and
+  links it (`saveLocalDraft(workingData, activeTripId ?? undefined)`), then
+  navigates to `/calculate?edit=1`. The Calculator reads `?edit=1` and, in its
+  run-once hydrate effect, loads that local draft and `form.reset`s from it
+  BEFORE the server-draft branch — otherwise the global server "current-trip"
+  draft (a different, last-worked-on trip) would win and the form would open
+  empty/wrong. Edit mode also shows an "Update Trip" submit label (TripForm
+  `submitLabel` prop). Submit keeps the draft's `tripId` link, so it updates that
+  exact trip in place (no duplicate).
+
+**Precedence contract:** `?new=1` overrides everything (clear link + force
+create); `?edit=1` prefers the local linked draft over the server draft; plain
+`/calculate` uses the normal server-draft → local-draft → defaults order.
 
 **Why:** The local draft persists a `tripId` link. Originally every calculation
 went to plain `/calculate` and reused that link, so calculating a *second* trip

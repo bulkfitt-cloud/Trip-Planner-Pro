@@ -116,6 +116,14 @@ export function Calculator() {
   const isNewTrip =
     typeof window !== "undefined" &&
     new URLSearchParams(window.location.search).get("new") === "1";
+  // "Edit trip" intent: the Plan page links the local draft to the trip being
+  // edited and navigates here with `?edit=1`. We hydrate from that draft (ahead
+  // of the server "last worked on" draft) so the form is pre-filled with the
+  // exact trip the user chose, show an "Update Trip" button, and update that
+  // same record in place on submit.
+  const isEditTrip =
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).get("edit") === "1";
   const forceNewRef = useRef(false);
   const { data: serverDraft } = useQuery({
     queryKey: ["current-trip"],
@@ -145,6 +153,17 @@ export function Calculator() {
       }
       return;
     }
+    // Edit-trip intent: hydrate from the trip-linked local draft immediately,
+    // ahead of (and without waiting for) the server draft.
+    if (isEditTrip) {
+      const local = loadLocalDraft();
+      if (local) {
+        form.reset(local.data);
+        hydratedRef.current = true;
+        return;
+      }
+      // No local draft to edit — fall through to normal hydration below.
+    }
     if (isSignedIn && serverDraft === undefined) return; // still loading
     try {
       if (isSignedIn && serverDraft) {
@@ -161,7 +180,7 @@ export function Calculator() {
       hydratedRef.current = true;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isLoaded, isSignedIn, serverDraft, isNewTrip]);
+  }, [isLoaded, isSignedIn, serverDraft, isNewTrip, isEditTrip]);
 
   // Server-side draft persistence (signed-in only). Local draft is always saved.
   const saveDraftMutation = useMutation({
@@ -517,7 +536,11 @@ export function Calculator() {
                   </a>
                 </div>
               )}
-              <TripForm form={form} onSubmit={onSubmit} />
+              <TripForm
+                form={form}
+                onSubmit={onSubmit}
+                submitLabel={isEditTrip ? "Update Trip" : undefined}
+              />
               <p className="text-xs text-muted-foreground text-center mt-3">
                 After you calculate, your full plan opens on the Plan tab.{" "}
                 <span className="hidden sm:inline">See your budget overview and a full cost breakdown.</span>

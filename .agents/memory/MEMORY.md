@@ -2,3 +2,4 @@
 - [Currency decimals](currency-decimals.md) — calculator currency = 2-decimal display + CurrencyInput; RHF watch returns strings, so coerce (Number(v)||0) before live math.
 - [Calculator draft persistence](calculator-draft-persistence.md) — two separate localStorage drafts (committed localDraft vs in-progress formDraft); lenient restore + hydrate precedence so refresh never loses input.
 - [Split-cost sharing](split-cost-sharing.md) — `sharingApplies()` (splitCosts!==false && travelers>1) gates ALL per-person division; auto-default via Travelers onChange not a watch; getEffectiveCosts unchanged for backward compat.
+- [Emergency buffer opt-in](emergency-buffer-optin.md) — buffer Yes/No is derived from emergencyBuffer>0 (no separate flag) and decoupled from presets; 0% = "No". Keep value-derived for backward compat.

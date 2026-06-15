@@ -15,12 +15,12 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { CalendarIcon, Calculator, Sparkles, X, User, Heart, Users, Home, ChevronDown, CreditCard } from "lucide-react";
+import { CalendarIcon, Calculator, Sparkles, X, User, Heart, Users, Home, ChevronDown, CreditCard, ShieldCheck } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { Slider } from "@/components/ui/slider";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { getEffectiveCosts } from "@/lib/calculations";
+import { getEffectiveCosts, calculateTripFinances } from "@/lib/calculations";
 import { useEntitlements } from "@/hooks/useEntitlements";
 import { DestinationAutocomplete } from "@/components/DestinationAutocomplete";
 import { countryOnlyHint } from "@/lib/destinations";
@@ -57,7 +57,6 @@ const PRESET_FIELDS: CostPresetKey[] = [
   "activitiesCost",
   "activitiesPerPerson",
   "shoppingCost",
-  "emergencyBuffer",
 ];
 
 /**
@@ -322,8 +321,14 @@ export function TripForm({
   // Reactive effective costs for payment rows
   const allFormValues = form.watch();
   const effectiveCosts = getEffectiveCosts(allFormValues as TripFormData);
+  // Live finances (base cost, buffer amount, adjusted total) for the emergency
+  // buffer preview. Reuses the single source of truth so the form preview and
+  // the dashboard never diverge.
+  const finances = calculateTripFinances(allFormValues as TripFormData);
   const fmtAmt = (n: number) =>
     "$" + new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+  const fmtWhole = (n: number) =>
+    "$" + new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(Math.round(n));
 
   const paymentRows = [
     { name: "Flights",         field: "flightPaid"         as const, total: effectiveCosts.flights,        color: "#C16E5A" },
@@ -765,34 +770,107 @@ export function TripForm({
             <FormField
               control={form.control}
               name="emergencyBuffer"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="flex justify-between items-center">
-                    <span>Emergency Buffer</span>
-                    <span className="text-primary font-semibold tabular-nums">
-                      {field.value}%
-                    </span>
-                  </FormLabel>
-                  <FormControl>
-                    <Slider
-                      min={0}
-                      max={30}
-                      step={1}
-                      value={[field.value]}
-                      onValueChange={(vals) => {
-                        field.onChange(vals[0]);
-                        markUserEdited("emergencyBuffer");
-                      }}
-                      className="py-3"
-                    />
-                  </FormControl>
-                  <FormDescription className="text-xs">
-                    Added on top of your total as a cushion for unexpected
-                    expenses — recommended 10–15%
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
+              render={({ field }) => {
+                const enabled = Number(field.value) > 0;
+                return (
+                  <FormItem className="rounded-xl border border-primary/15 bg-primary/[0.06] p-4">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex items-start gap-2.5">
+                        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                        <FormLabel className="mb-0 block text-sm font-semibold text-foreground">
+                          Would you like to add an emergency buffer?
+                        </FormLabel>
+                      </div>
+                      <FormControl>
+                        <RadioGroup
+                          value={enabled ? "yes" : "no"}
+                          onValueChange={(v) => {
+                            field.onChange(v === "yes" ? 10 : 0);
+                            markUserEdited("emergencyBuffer");
+                          }}
+                          className="flex flex-col gap-2 sm:w-[230px]"
+                        >
+                          {(
+                            [
+                              { value: "no", label: "No, skip buffer" },
+                              { value: "yes", label: "Yes, add a cushion" },
+                            ] as const
+                          ).map((opt) => (
+                            <FormItem key={opt.value} className="space-y-0">
+                              <FormControl>
+                                <RadioGroupItem
+                                  value={opt.value}
+                                  className="sr-only"
+                                />
+                              </FormControl>
+                              <FormLabel
+                                className={cn(
+                                  "block cursor-pointer rounded-lg border-2 px-3 py-2 text-xs transition-all duration-200",
+                                  (opt.value === "yes") === enabled
+                                    ? "border-primary bg-card font-semibold text-primary"
+                                    : "border-border bg-card/60 text-muted-foreground hover:border-primary/40",
+                                )}
+                              >
+                                {opt.label}
+                              </FormLabel>
+                            </FormItem>
+                          ))}
+                        </RadioGroup>
+                      </FormControl>
+                    </div>
+
+                    {enabled && (
+                      <div className="mt-4 border-t border-primary/15 pt-4">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-medium text-foreground">
+                            Emergency Buffer
+                          </span>
+                          <span className="text-primary font-semibold tabular-nums">
+                            {field.value}%
+                          </span>
+                        </div>
+                        <FormControl>
+                          <Slider
+                            min={1}
+                            max={30}
+                            step={1}
+                            value={[field.value]}
+                            onValueChange={(vals) => {
+                              field.onChange(vals[0]);
+                              markUserEdited("emergencyBuffer");
+                            }}
+                            className="py-3"
+                          />
+                        </FormControl>
+                        <FormDescription className="text-xs">
+                          We recommend 10–15% to cover unexpected costs like
+                          price changes, extra transportation, or last-minute
+                          expenses.
+                        </FormDescription>
+                        <div className="mt-3 space-y-1.5 rounded-lg bg-card p-3 text-sm">
+                          <div className="flex items-center justify-between">
+                            <span className="text-muted-foreground">
+                              Buffer Amount
+                            </span>
+                            <span className="font-semibold tabular-nums text-foreground">
+                              {fmtWhole(finances.bufferAmount)}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <span className="text-muted-foreground">
+                              Adjusted Trip Total
+                            </span>
+                            <span className="font-semibold tabular-nums text-primary">
+                              {fmtWhole(finances.totalCost)}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                    <FormMessage />
+                  </FormItem>
+                );
+              }}
             />
           </div>
         </div>

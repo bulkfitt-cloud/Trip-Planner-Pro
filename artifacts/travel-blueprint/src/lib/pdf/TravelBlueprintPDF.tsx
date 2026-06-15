@@ -1921,12 +1921,14 @@ function FinalPage({
             Confirm flights and lodging early to protect the prices in this plan. Re-check your numbers if anything changes.
           </Text>
         </View>
-        <View style={{ ...styles.card, flex: 1 }}>
-          <Text style={styles.h3}>Emergency fund</Text>
-          <Text style={styles.muted}>
-            Your {data.emergencyBuffer}% buffer of {fmt(stats.bufferAmount)} covers unexpected costs. Keep it untouched until you actually need it.
-          </Text>
-        </View>
+        {data.emergencyBuffer > 0 && (
+          <View style={{ ...styles.card, flex: 1 }}>
+            <Text style={styles.h3}>Emergency fund</Text>
+            <Text style={styles.muted}>
+              Your {data.emergencyBuffer}% buffer of {fmt(stats.bufferAmount)} covers unexpected costs. Keep it untouched until you actually need it.
+            </Text>
+          </View>
+        )}
       </View>
 
       {/* Numbers recap */}

@@ -69,7 +69,7 @@ export const defaultTripData: TripFormData = {
   activitiesCost: 600,
   activitiesPerPerson: false,
   shoppingCost: 400,
-  emergencyBuffer: 10,
+  emergencyBuffer: 0,
 
   flightPaid: 0,
   lodgingPaid: 0,

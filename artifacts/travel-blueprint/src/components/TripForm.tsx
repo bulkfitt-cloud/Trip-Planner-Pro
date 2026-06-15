@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { CalendarIcon, Calculator, Sparkles, X, User, Heart, Users, Home, ChevronDown, CreditCard, ShieldCheck } from "lucide-react";
-import { format } from "date-fns";
+import { format, differenceInDays } from "date-fns";
 import { cn } from "@/lib/utils";
 import { Slider } from "@/components/ui/slider";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -387,67 +387,75 @@ export function TripForm({
             <FormField
               control={form.control}
               name="startDate"
-              render={({ field }) => (
-                <FormItem className="flex flex-col justify-end">
-                  <FormLabel>Departure Date</FormLabel>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <FormControl>
-                        <Button
-                          variant="outline"
-                          className={cn(
-                            "w-full pl-3 text-left font-normal bg-background",
-                            !field.value && "text-muted-foreground"
-                          )}
-                        >
-                          {field.value ? (
-                            format(field.value, "PPP")
-                          ) : (
-                            <span>Pick a date</span>
-                          )}
-                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                        </Button>
-                      </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar
-                        mode="single"
-                        selected={field.value}
-                        onSelect={field.onChange}
-                        disabled={(date) =>
-                          date < new Date(new Date().setHours(0, 0, 0, 0))
-                        }
-                        initialFocus
-                      />
-                    </PopoverContent>
-                  </Popover>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="tripLength"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Trip Length</FormLabel>
-                  <FormControl>
-                    <div className="relative">
-                      <Input
-                        type="number"
-                        min="1"
-                        {...field}
-                        className="bg-background pr-14"
-                      />
-                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
-                        days
-                      </span>
-                    </div>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
+              render={({ field }) => {
+                const start = field.value as Date | undefined;
+                const end = form.watch("returnDate") as Date | undefined;
+                const length = form.watch("tripLength");
+                return (
+                  <FormItem className="flex flex-col justify-end">
+                    <FormLabel>Departure / Return Date</FormLabel>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <FormControl>
+                          <Button
+                            variant="outline"
+                            className={cn(
+                              "w-full pl-3 text-left font-normal bg-background",
+                              !start && "text-muted-foreground"
+                            )}
+                          >
+                            {start && end ? (
+                              `${format(start, "MMM d")} — ${format(end, "MMM d, yyyy")}`
+                            ) : start ? (
+                              `${format(start, "MMM d, yyyy")} — …`
+                            ) : (
+                              <span>Select travel dates</span>
+                            )}
+                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                          </Button>
+                        </FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                          mode="range"
+                          selected={{ from: start, to: end }}
+                          onSelect={(range) => {
+                            field.onChange(range?.from);
+                            form.setValue("returnDate", range?.to, {
+                              shouldValidate: true,
+                              shouldDirty: true,
+                            });
+                            if (range?.from && range?.to) {
+                              const len = Math.max(
+                                1,
+                                differenceInDays(range.to, range.from)
+                              );
+                              form.setValue("tripLength", len, {
+                                shouldValidate: true,
+                                shouldDirty: true,
+                              });
+                            }
+                          }}
+                          numberOfMonths={2}
+                          disabled={(date) =>
+                            date < new Date(new Date().setHours(0, 0, 0, 0))
+                          }
+                          initialFocus
+                        />
+                      </PopoverContent>
+                    </Popover>
+                    {start && end && (
+                      <p className="mt-1.5 text-xs text-muted-foreground">
+                        Trip length:{" "}
+                        <span className="font-medium text-foreground">
+                          {length} {length === 1 ? "day" : "days"}
+                        </span>
+                      </p>
+                    )}
+                    <FormMessage />
+                  </FormItem>
+                );
+              }}
             />
 
             <FormField

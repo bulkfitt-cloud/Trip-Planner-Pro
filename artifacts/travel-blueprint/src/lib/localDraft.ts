@@ -11,6 +11,7 @@
 // place (instead of guessing by destination) and how the Save tab's live
 // savings balance stays attached to the right trip across recalculations.
 import { tripFormSchema, type TripFormData } from "@/lib/schema";
+import { addDays } from "date-fns";
 
 const KEY = "mytravelpal:local-draft:v1";
 
@@ -68,10 +69,16 @@ export function loadLocalDraft(): {
   const parsed = readStored();
   if (!parsed) return null;
   try {
+    const rawReturn = (parsed.data as Record<string, unknown>).returnDate;
     const data = tripFormSchema.parse({
       ...parsed.data,
       startDate: new Date((parsed.data as Record<string, unknown>).startDate as string),
+      returnDate: rawReturn ? new Date(rawReturn as string) : undefined,
     });
+    // Derive a return date for trips saved before the range picker existed.
+    if (!data.returnDate) {
+      data.returnDate = addDays(data.startDate, data.tripLength);
+    }
     return {
       data,
       savedAt: new Date(parsed.savedAt),

@@ -33,7 +33,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { saveLocalDraft, loadLocalDraft, clearLocalDraft } from "@/lib/localDraft";
 import { saveFormDraft, loadFormDraft, clearFormDraft } from "@/lib/formDraft";
-import { format } from "date-fns";
+import { format, addDays } from "date-fns";
 
 /**
  * CALCULATOR — marketing hero + trip calculator form.
@@ -53,10 +53,19 @@ import { format } from "date-fns";
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 function deserializeTripData(data: Record<string, unknown>): TripFormData {
-  return tripFormSchema.parse({
+  const parsed = tripFormSchema.parse({
     ...data,
     startDate: new Date(data.startDate as string),
+    returnDate: data.returnDate
+      ? new Date(data.returnDate as string)
+      : undefined,
   });
+  // Trips saved before the date-range picker have no returnDate — derive it
+  // from the persisted startDate + tripLength so the range loads correctly.
+  if (!parsed.returnDate) {
+    parsed.returnDate = addDays(parsed.startDate, parsed.tripLength);
+  }
+  return parsed;
 }
 
 export function Calculator() {

@@ -9,6 +9,7 @@
 // It is written on every field change (debounced) and cleared the moment the
 // user completes the calculation (or otherwise commits the trip).
 import { defaultTripData, type TripFormData } from "@/lib/schema";
+import { addDays } from "date-fns";
 
 const KEY = "mytravelpal:form-draft:v1";
 
@@ -54,11 +55,20 @@ export function loadFormDraft(): TripFormData | null {
     const rawDate = (stored.data as Record<string, unknown>).startDate;
     let startDate = rawDate ? new Date(rawDate as string) : defaultTripData.startDate;
     if (Number.isNaN(startDate.getTime())) startDate = defaultTripData.startDate;
-    return {
+    const rawReturn = (stored.data as Record<string, unknown>).returnDate;
+    let returnDate = rawReturn ? new Date(rawReturn as string) : undefined;
+    if (returnDate && Number.isNaN(returnDate.getTime())) returnDate = undefined;
+    const merged = {
       ...defaultTripData,
       ...(stored.data as Partial<TripFormData>),
       startDate,
+      returnDate,
     } as TripFormData;
+    // Derive a return date for older drafts saved before the range picker.
+    if (!merged.returnDate) {
+      merged.returnDate = addDays(startDate, Number(merged.tripLength) || 1);
+    }
+    return merged;
   } catch {
     return null;
   }

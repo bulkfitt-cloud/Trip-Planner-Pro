@@ -101,6 +101,7 @@ function deserialize(raw: Record<string, unknown>): TripFormData | null {
     return tripFormSchema.parse({
       ...raw,
       startDate: new Date(raw.startDate as string),
+      returnDate: raw.returnDate ? new Date(raw.returnDate as string) : undefined,
     });
   } catch {
     return null;

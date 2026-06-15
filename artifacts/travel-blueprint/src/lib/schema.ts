@@ -1,11 +1,17 @@
 import { z } from "zod";
-import { addMonths } from "date-fns";
+import { addMonths, addDays } from "date-fns";
 
 export const tripFormSchema = z.object({
   destination: z.string().min(1, "Destination is required"),
   startDate: z.date({
     required_error: "A start date is required.",
   }),
+  // Return date drives the calendar range picker. Optional for backward-compat
+  // with trips saved before the range picker existed; those derive it from
+  // startDate + tripLength on load (see deserializeTripData).
+  returnDate: z.date().optional(),
+  // tripLength stays the persisted source of truth consumed everywhere; it is
+  // auto-derived from the selected date range (days between departure/return).
   tripLength: z.coerce.number().min(1, "Trip must be at least 1 day"),
   travelers: z.coerce.number().min(1, "At least 1 traveler required"),
   tripType: z.enum(["Solo", "Couple", "Friends", "Family"]),
@@ -52,6 +58,7 @@ export type TripFormData = z.infer<typeof tripFormSchema>;
 export const defaultTripData: TripFormData = {
   destination: "Kyoto, Japan",
   startDate: addMonths(new Date(), 6),
+  returnDate: addDays(addMonths(new Date(), 6), 10),
   tripLength: 10,
   travelers: 2,
   tripType: "Couple",

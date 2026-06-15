@@ -4,3 +4,4 @@
 - [Split-cost sharing](split-cost-sharing.md) — `sharingApplies()` (splitCosts!==false && travelers>1) gates ALL per-person division; auto-default via Travelers onChange not a watch; getEffectiveCosts unchanged for backward compat.
 - [Emergency buffer opt-in](emergency-buffer-optin.md) — buffer Yes/No is derived from emergencyBuffer>0 (no separate flag) and decoupled from presets; 0% = "No". Keep value-derived for backward compat.
 - [Trip date range & returnDate](trip-date-range.md) — tripLength stays source of truth; returnDate optional+UI-only; ALL trip-data parse sites must ISO->Date convert returnDate or saved trips fail to load.
+- [Savings pace formula](savings-pace.md) — daily/weekly/monthly all derive from one calendar-day runway (÷7, ÷30.44); never differenceInMonths (truncates → "whole balance this month" bug).

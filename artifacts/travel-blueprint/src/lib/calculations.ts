@@ -1,4 +1,4 @@
-import { differenceInMonths, differenceInDays, subMonths, subWeeks } from "date-fns";
+import { differenceInMonths, differenceInCalendarDays, subMonths, subWeeks } from "date-fns";
 import { TripFormData } from "./schema";
 
 export type RealityCheck = "funded" | "affordable" | "stretch" | "high_pressure";
@@ -92,11 +92,31 @@ export function calculateTripFinances(data: TripFormData) {
   const remainingNeeded = Math.max(0, totalCost - data.amountSaved - totalPaid);
 
   const monthsUntil = Math.max(0, differenceInMonths(data.startDate, today));
-  const daysUntil   = Math.max(1, differenceInDays(data.startDate, today));
+  // Use calendar days (not elapsed 24h blocks) so the runway doesn't undercount
+  // by a day depending on the current time of day.
+  const daysUntil   = Math.max(1, differenceInCalendarDays(data.startDate, today));
 
-  const monthlySavings = monthsUntil > 0 ? remainingNeeded / monthsUntil : remainingNeeded;
-  const weeklySavings  = monthlySavings * 12 / 52;
+  // All savings paces are derived from the same day count so daily, weekly,
+  // and monthly stay internally consistent. Using differenceInMonths here
+  // truncated short runways (e.g. 54 days -> 1 month -> the whole balance due
+  // "this month"), so we convert days into weeks (÷7) and average months
+  // (÷30.44) instead.
   const dailySavings   = remainingNeeded / daysUntil;
+  const weeklySavings  = remainingNeeded / (daysUntil / 7);
+  const monthlySavings = remainingNeeded / (daysUntil / 30.44);
+
+  if (import.meta.env.DEV) {
+    // Developer-only diagnostics for the "Stay On Track" savings math.
+    console.log("[StayOnTrack] savings calc", {
+      today: today.toISOString(),
+      departureDate: data.startDate.toISOString(),
+      daysUntilDeparture: daysUntil,
+      leftToSave: remainingNeeded,
+      dailySavings,
+      weeklySavings,
+      monthlySavings,
+    });
+  }
 
   const flexibleCosts = costs.food + costs.transportation + costs.activities + costs.shopping;
   const dailyAllowance = flexibleCosts / data.tripLength;

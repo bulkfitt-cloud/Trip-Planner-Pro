@@ -1,0 +1,86 @@
+Dashboard UX Improvements (Keep Existing Design)
+
+The current dashboard design looks great and should largely remain unchanged. However, I want to improve the information hierarchy so users are immediately focused on saving for their trip.
+
+1. Move Savings Progress Higher
+
+The Savings Progress section is currently too far down the page, even though saving money is the primary action users need to take after calculating a trip.
+
+Please move the entire Savings Progress card directly below the trip hero card (Kyoto, Japan card in the example).
+
+Keep the exact same styling, colors, circular progress chart, and layout.
+
+Within the Savings Progress card, add a large, full-width "Log Savings" button underneath the progress indicators, matching the app's existing orange accent color and design language.
+
+This button should be visible without excessive scrolling and should become the primary call-to-action on the dashboard.
+
+Desired order:
+
+* Trip Hero Card
+* Savings Progress Card
+
+  * Saved So Far
+  * Goal Percentage
+  * Left To Save
+  * Log Savings Button
+* Trip Overview
+* Quick Actions
+* Recent Savings
+
+2. Improve Trip Overview Metrics
+
+The current Trip Overview contains:
+
+* Total Trip Cost
+* Your Share
+* Left To Save
+* Daily Budget
+
+There are two issues:
+
+* "Your Share" duplicates Total Trip Cost for solo travelers.
+* "Left To Save" is already displayed prominently in the Savings Progress card.
+
+Please redesign this section so each card provides unique information.
+
+Replace the cards with:
+
+Top Row:
+
+* Total Trip Cost
+* Left To Save
+
+Bottom Row:
+
+* Monthly Savings Needed
+* Days Until Trip
+
+Example:
+
+Total Trip Cost: $1,800
+Left To Save: $750
+
+Monthly Savings Needed: $425
+Days Until Trip: 53
+
+Alternatively, if the app architecture makes Monthly Savings Needed difficult to calculate, use:
+
+* Total Trip Cost
+* Left To Save
+* Saved So Far
+* Days Until Trip
+
+3. Maintain Existing Visual Design
+
+Important:
+
+* Do not redesign the dashboard.
+* Do not change colors.
+* Do not change fonts.
+* Do not change spacing system.
+* Do not change card styling.
+* Do not change navigation.
+
+Only improve the order of information and replace redundant metrics with more useful trip-saving metrics.
+
+The dashboard should continue to feel identical to the current design, just more focused on helping users save for their trip immediately after calculating it.

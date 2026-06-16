@@ -14,7 +14,8 @@ import {
   Wallet,
   User,
   PiggyBank,
-  CalendarRange,
+  TrendingUp,
+  Plus,
   Map,
   DollarSign,
   FileText,
@@ -88,7 +89,6 @@ export function PremiumDashboard({
 
   const stats = calculateTripFinances(data);
   const split = sharingApplies(data);
-  const share = split ? stats.totalCost / data.travelers : stats.totalCost;
   const goal = savingsGoalAmount(stats.totalCost, data.travelers, basis, split);
   const saved = Math.max(
     0,
@@ -100,6 +100,8 @@ export function PremiumDashboard({
 
   const today = new Date();
   const daysToGo = Math.max(0, differenceInCalendarDays(data.startDate, today));
+  const monthlyNeeded =
+    daysToGo > 0 ? leftToSave / (daysToGo / 30.44) : leftToSave;
   const tripEnd = addDays(data.startDate, Math.max(0, data.tripLength - 1));
   const dateRange = `${format(data.startDate, "MMM d")} – ${format(tripEnd, "MMM d, yyyy")}`;
 
@@ -203,44 +205,6 @@ export function PremiumDashboard({
           </div>
         </motion.button>
 
-        {/* Trip Overview */}
-        <motion.section variants={cardVariants}>
-          <h3 className="mb-2 px-1 text-base font-semibold text-foreground">
-            Trip Overview
-          </h3>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <StatCard
-              icon={Wallet}
-              tint="--primary"
-              label="Total Trip Cost"
-              value={fmt(stats.totalCost)}
-              sub={data.travelers > 1 ? "Group total" : "All-in"}
-            />
-            <StatCard
-              icon={User}
-              tint="--secondary"
-              label="Your Share"
-              value={fmt(share)}
-              sub="Per person"
-            />
-            <StatCard
-              icon={PiggyBank}
-              tint="--chart-2"
-              label="Left to Save"
-              value={fmt(leftToSave)}
-              sub={goalReached ? "Funded" : `${Math.round(pct)}% funded`}
-              valueAccent="--chart-2"
-            />
-            <StatCard
-              icon={CalendarRange}
-              tint="--chart-3"
-              label="Daily Budget"
-              value={fmt(split ? stats.dailyAllowancePerPerson : stats.dailyAllowance)}
-              sub={split ? "Per person / day" : "Per day"}
-            />
-          </div>
-        </motion.section>
-
         {/* Savings Progress */}
         <motion.section
           variants={cardVariants}
@@ -288,6 +252,52 @@ export function PremiumDashboard({
               Goal reached 🎉
             </p>
           )}
+          <button
+            type="button"
+            onClick={() => setLocation("/save?log=1")}
+            data-testid="button-log-savings"
+            className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 active:scale-[0.98]"
+          >
+            <Plus className="h-4 w-4" /> Log Savings
+          </button>
+        </motion.section>
+
+        {/* Trip Overview */}
+        <motion.section variants={cardVariants}>
+          <h3 className="mb-2 px-1 text-base font-semibold text-foreground">
+            Trip Overview
+          </h3>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <StatCard
+              icon={Wallet}
+              tint="--primary"
+              label="Total Trip Cost"
+              value={fmt(stats.totalCost)}
+              sub={data.travelers > 1 ? "Group total" : "All-in"}
+            />
+            <StatCard
+              icon={PiggyBank}
+              tint="--chart-2"
+              label="Left to Save"
+              value={fmt(leftToSave)}
+              sub={goalReached ? "Funded" : `${Math.round(pct)}% funded`}
+              valueAccent="--chart-2"
+            />
+            <StatCard
+              icon={TrendingUp}
+              tint="--secondary"
+              label="Monthly Savings Needed"
+              value={fmt(monthlyNeeded)}
+              sub={goalReached ? "Funded" : "Per month"}
+            />
+            <StatCard
+              icon={CalendarDays}
+              tint="--chart-3"
+              label="Days Until Trip"
+              value={String(daysToGo)}
+              sub={daysToGo === 1 ? "day to go" : "days to go"}
+            />
+          </div>
         </motion.section>
 
         {/* Quick Actions */}

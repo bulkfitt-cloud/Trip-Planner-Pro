@@ -7,6 +7,7 @@ import {
 import { useAuthState } from "@/lib/auth";
 import { tripFormSchema, type TripFormData } from "@/lib/schema";
 import { loadLocalDraft } from "@/lib/localDraft";
+import { useActiveSelection } from "@/lib/activeTrip";
 
 /**
  * Whether a trip form and a saved-trip record refer to the *same* trip.
@@ -61,6 +62,7 @@ function tryDeserialize(raw: Record<string, unknown>): TripFormData | null {
  */
 export function useActiveTrip() {
   const { isLoaded, isSignedIn } = useAuthState();
+  const selection = useActiveSelection();
 
   const tripsQuery = useQuery({
     queryKey: ["saved-trips"],
@@ -79,6 +81,23 @@ export function useActiveTrip() {
     );
     const mostRecent = sorted[0] ?? null;
     const draft = loadLocalDraft();
+    const draftAt = draft ? draft.savedAt.getTime() : 0;
+
+    // An explicit dropdown selection (set on the Save tab) becomes the active
+    // trip app-wide — but only when it still resolves to a real saved trip AND
+    // it is at least as recent as the local draft. That lets a fresh
+    // calculation (which updates the draft) take over afterwards, so "the most
+    // recent user action wins" and a stale selection never masks a new trip.
+    const selected = selection
+      ? sorted.find((t) => t.id === selection.id) ?? null
+      : null;
+    if (selected && selection && selection.at >= draftAt) {
+      return {
+        primary: selected,
+        parsed: tryDeserialize(selected.data),
+        tripsCount: trips.length,
+      };
+    }
 
     let primary: SavedTripRecord | null;
     let parsed: TripFormData | null;
@@ -110,7 +129,7 @@ export function useActiveTrip() {
 
     return { primary, parsed, tripsCount: trips.length };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tripsData, updatedAt]);
+  }, [tripsData, updatedAt, selection]);
 
   return {
     isLoaded,

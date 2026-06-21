@@ -42,6 +42,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useActiveTrip } from "@/lib/useActiveTrip";
+import { setActiveTripId, clearActiveTripId } from "@/lib/activeTrip";
 import { useEntitlements } from "@/hooks/useEntitlements";
 import { useUpgradeModal } from "@/lib/upgradeModal";
 import { calculateTripFinances, sharingApplies } from "@/lib/calculations";
@@ -164,33 +165,31 @@ function SaveTabContent() {
   });
   const trips = useMemo(() => tripsQuery.data?.trips ?? [], [tripsQuery.data]);
 
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // The active trip, its data, and the savings-balance id all come straight
+  // from the shared `useActiveTrip` hook, which now honours the global dropdown
+  // selection (persisted in localStorage). Selecting a trip here therefore
+  // updates Home and Plan too — one source of truth across every tab.
+  const activeTrip: SavedTripRecord | null = primary;
 
-  const activeTrip: SavedTripRecord | null = useMemo(() => {
-    if (selectedId) return trips.find((t) => t.id === selectedId) ?? primary;
-    return primary;
-  }, [selectedId, trips, primary]);
-
-  // Trip data shown. With an explicit selection we show that record; otherwise
-  // we show the freshest trip. `parsed` already resolves the local draft (a
-  // brand-new calculation) vs. the most-recent saved trip by timestamp, so a
-  // freshly calculated trip appears here immediately — keeping Save in sync with
-  // the calculator and the Plan tab (one source of truth).
+  // `parsed` already resolves the freshest trip (an explicit selection, a
+  // brand-new local calculation, or the most-recent saved trip — by recency),
+  // so it keeps Save in lockstep with the calculator, Home, and Plan.
   const data: TripFormData | null = useMemo(() => {
-    if (selectedId && activeTrip) return deserialize(activeTrip.data) ?? parsed;
     return parsed ?? (activeTrip ? deserialize(activeTrip.data) : null);
-  }, [selectedId, activeTrip, parsed]);
+  }, [activeTrip, parsed]);
 
-  // Which trip the live savings balance is attached to. For an explicit
-  // selection it's that trip. Otherwise it's the saved record the active draft
-  // is linked to (`activeTripId`) — a stable id, so savings persist across
-  // recalculations of the same trip. When the active trip is a brand-new,
-  // unsaved calculation, `activeTripId` is null and we track its balance
-  // locally instead.
-  const tripId = useMemo(() => {
-    if (selectedId && activeTrip) return activeTrip.id;
-    return activeTripId;
-  }, [selectedId, activeTrip, activeTripId]);
+  // Which trip the live savings balance is attached to — a stable id, so
+  // savings persist across recalculations of the same trip. When the active
+  // trip is a brand-new, unsaved calculation, this is null and we track its
+  // balance locally instead.
+  const tripId = activeTripId;
+
+  // Make a dropdown choice the app-wide active trip (or clear it, e.g. after
+  // deleting the active trip so the next one takes over).
+  const handleSelectTrip = (id: string | null) => {
+    if (id) setActiveTripId(id);
+    else clearActiveTripId();
+  };
 
   const savingsQuery = useQuery<SavingsState>({
     queryKey: ["trip-savings", tripId],
@@ -251,7 +250,7 @@ function SaveTabContent() {
         trips={trips}
         activeTrip={activeTrip}
         isSignedIn={isSignedIn}
-        onSelectTrip={setSelectedId}
+        onSelectTrip={handleSelectTrip}
         onGoHome={() => setLocation("/")}
         onViewPlan={() => setLocation("/plan")}
       />

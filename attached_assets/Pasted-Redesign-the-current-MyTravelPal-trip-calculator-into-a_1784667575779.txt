@@ -1,0 +1,183 @@
+Redesign the current MyTravelPal trip calculator into a mobile-friendly, one-question-at-a-time onboarding flow inspired by the attached MyFitnessPal screenshots.
+
+I do not want to copy MyFitnessPal’s branding or exact design. Keep MyTravelPal’s existing colors, typography, cards, icons, and overall visual identity. I only want to use the same simple guided question-by-question experience.
+
+IMPORTANT:
+
+Convert every question, input, option, toggle, dropdown, setting, and feature from the current calculator into this new one-question-at-a-time format.
+
+Do not remove, skip, simplify, combine, or replace any current calculator question or feature unless I specifically approve it.
+
+The goal is to redesign the calculator’s user experience only. The calculator should keep all of its current capabilities, formulas, calculations, and outputs.
+
+Before making any changes:
+
+1. Review the entire current calculator.
+2. Create a complete checklist of every current:
+
+   * Question
+   * Input field
+   * Toggle
+   * Dropdown
+   * Optional field
+   * Cost category
+   * Setting
+   * Calculation
+   * Feature
+3. Show me the proposed new order of the question screens.
+4. Confirm that every existing calculator feature will remain available.
+5. Wait for my approval before implementing the redesign.
+
+ONBOARDING EXPERIENCE:
+
+Create a welcome screen before the calculator begins.
+
+Use this message:
+
+“Let’s build your trip plan”
+
+“We’ll estimate your trip costs, calculate how much you need to save, and create your personalized travel plan.”
+
+“Takes about 2 minutes.”
+
+Include one main button:
+
+“Start Planning”
+
+After the welcome screen:
+
+* Show only one main question per screen.
+* Include a progress bar at the top.
+* Show text such as “Step 3 of 15.”
+* Use a large, clear question heading.
+* Add one short sentence explaining the question when helpful.
+* Use large touch-friendly buttons and inputs.
+* Include Back and Next buttons at the bottom.
+* Keep the layout clean with plenty of whitespace.
+* Use smooth transitions between questions.
+* Optimize the entire experience for mobile devices.
+* Use simple travel-themed icons or illustrations where appropriate, such as a plane, hotel, suitcase, food, train, map, or passport.
+* Do not make the screens feel cluttered.
+
+QUESTION ORDER:
+
+Start the new flow with:
+
+1. Destination
+2. Departure and return dates
+3. Number of travelers
+4. Whether costs are being split
+5. Travel style
+
+After these questions, continue through every remaining question from the current calculator.
+
+Every original calculator question must appear somewhere in this new onboarding flow.
+
+Do not leave any existing calculator input inside the old scrolling form.
+
+ANSWER STORAGE:
+
+* Automatically save each answer when the user taps Next.
+* Preserve answers when the user goes backward.
+* Allow users to edit any previous answer.
+* Do not erase later answers when a user goes back.
+* If a user leaves the calculator, allow them to continue where they stopped when possible.
+
+DATE QUESTION:
+
+For departure and return dates:
+
+* Let users tap the calendar icon to select dates.
+* Let users tap the field and type dates manually.
+* Both methods should update the same date values.
+
+MULTIPLE-CHOICE QUESTIONS:
+
+For questions such as travel style, splitting costs, and cost-estimation choices, use large selectable cards instead of dropdown menus whenever possible.
+
+ESTIMATED COSTS:
+
+For major trip categories such as:
+
+* Flights
+* Lodging
+* Food
+* Transportation
+* Activities
+
+Give users two options:
+
+* “Enter my own amount”
+* “Estimate it for me”
+
+If the user selects “Enter my own amount,” show the manual amount input on the next screen.
+
+If the user selects “Estimate it for me,” use the app’s current travel-style estimation logic.
+
+Do not add any external flight, hotel, or travel APIs during this redesign.
+
+Keep the current estimate formulas for now.
+
+Clearly label estimated amounts as estimates and allow users to replace them with their own amounts later.
+
+REVIEW SCREEN:
+
+Before calculating the final results, create a “Review Your Trip” screen.
+
+Show every answer collected during the onboarding process, including:
+
+* Destination
+* Departure and return dates
+* Trip length
+* Number of travelers
+* Cost-splitting selection
+* Travel style
+* Income or savings information
+* Flights
+* Lodging
+* Food
+* Transportation
+* Activities
+* Shopping
+* Emergency buffer selection
+* Amount already saved
+* Amount already paid
+* Every other input currently included in the calculator
+
+Include an Edit option beside each section.
+
+When the user taps Edit, return them directly to the related question.
+
+After editing, return them to the review screen without losing their other answers.
+
+Include one main button:
+
+“Calculate My Trip”
+
+CALCULATIONS AND RESULTS:
+
+Do not change the current calculator formulas, scoring, savings calculations, database structure, saved-trip behavior, or results pages during this onboarding redesign.
+
+This task should only change how the calculator questions are presented and answered.
+
+Keep all existing connections between the calculator and:
+
+* Home dashboard
+* Plan page
+* Save page
+* Saved trips
+* Trip comparison
+* PDF export
+* Premium features
+* Account data
+
+FINAL VERIFICATION:
+
+After implementation:
+
+1. Compare the original calculator with the new onboarding flow.
+2. Confirm that every original question, input, option, toggle, calculation, and feature still exists.
+3. Show me a checklist mapping each old calculator feature to its new question screen.
+4. Confirm that no calculator functionality was removed.
+5. Test the full flow on an iPhone-sized mobile screen.
+6. Confirm that Back, Next, Edit, saved answers, estimates, manual amounts, validation, and final calculation all work correctly.

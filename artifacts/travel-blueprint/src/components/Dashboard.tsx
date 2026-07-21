@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { TripFormData } from "@/lib/schema";
-import { calculateTripFinances, sharingApplies } from "@/lib/calculations";
+import { calculateTripFinances, classifyPressure, sharingApplies } from "@/lib/calculations";
 import { useCostView, perTraveler } from "@/lib/costView";
 import {
   savingsGoalAmount,
@@ -108,16 +108,11 @@ function ratePace(
   monthlyNeeded: number,
   income: number | null,
   leftToSave: number,
+  monthsUntil: number,
 ): PaceKey {
-  if (leftToSave <= 0) return "comfortable";
-  if (income && income > 0) {
-    const ratio = monthlyNeeded / income;
-    if (ratio < 0.1) return "comfortable";
-    if (ratio < 0.25) return "moderate";
-    return "aggressive";
-  }
-  if (monthlyNeeded <= 300) return "comfortable";
-  if (monthlyNeeded <= 750) return "moderate";
+  const { level } = classifyPressure(leftToSave, monthlyNeeded, income, monthsUntil);
+  if (level === "funded" || level === "affordable") return "comfortable";
+  if (level === "manageable" || level === "stretch") return "moderate";
   return "aggressive";
 }
 
@@ -249,7 +244,7 @@ export function Dashboard({
   const income =
     data.monthlyIncome && data.monthlyIncome > 0 ? data.monthlyIncome : null;
   const pace = paceMeta(
-    ratePace(monthlyNeeded, income, leftToSave),
+    ratePace(monthlyNeeded, income, leftToSave, stats.monthsUntil),
     goalReached,
   );
 
@@ -348,7 +343,7 @@ export function Dashboard({
           <p className="text-sm text-muted-foreground mt-0.5">
             {goalReached
               ? "You've saved everything you need for this trip."
-              : "Stay consistent and you'll reach your goal in time for your trip."}
+              : "Save this amount to stay on track for your trip."}
           </p>
         </div>
       </div>

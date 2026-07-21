@@ -79,6 +79,7 @@ function toTitleCase(str: string): string {
 const PRESSURE_LABEL: Record<RealityCheck, string> = {
   funded: "Fully funded",
   affordable: "Low",
+  manageable: "Manageable",
   stretch: "Moderate",
   high_pressure: "High",
 };
@@ -86,8 +87,9 @@ const PRESSURE_LABEL: Record<RealityCheck, string> = {
 const PRESSURE_RANK: Record<RealityCheck, number> = {
   funded: 0,
   affordable: 1,
-  stretch: 2,
-  high_pressure: 3,
+  manageable: 2,
+  stretch: 3,
+  high_pressure: 4,
 };
 
 /** First segment of a destination ("Phuket, Thailand" → "Phuket"). */
@@ -1014,7 +1016,7 @@ function ResultsScreen({
         : PRESSURE_RANK[rec.pressure] === PRESSURE_RANK[run.pressure]
           ? "Similar financial pressure"
           : "Higher financial pressure",
-      value: PRESSURE_LABEL[rec.pressure],
+      value: `${PRESSURE_LABEL[rec.pressure]}${rec.pressureIsEstimate ? " (est.)" : ""}`,
       positive: pressureBetter,
     },
   ];
@@ -1115,8 +1117,8 @@ function ResultsScreen({
   }
 
   const pressurePill = (p: RealityCheck) => {
-    if (PRESSURE_RANK[p] <= 1) return "bg-secondary/15 text-secondary";
-    if (PRESSURE_RANK[p] === 2) return "bg-amber-100 text-amber-700";
+    if (PRESSURE_RANK[p] <= 2) return "bg-secondary/15 text-secondary";
+    if (PRESSURE_RANK[p] === 3) return "bg-amber-100 text-amber-700";
     return "bg-primary/15 text-primary";
   };
 
@@ -1373,6 +1375,7 @@ function ResultsScreen({
                       className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${pressurePill(r.metrics.pressure)}`}
                     >
                       {PRESSURE_LABEL[r.metrics.pressure]}
+                      {r.metrics.pressureIsEstimate ? " (est.)" : ""}
                     </span>
                   </td>
                 ))}

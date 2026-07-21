@@ -1,0 +1,141 @@
+Please update the Trip Readiness Score, affordability labels, and recommendations. Keep the existing design unless specifically noted below.
+
+### 1. Remove emergency buffer as a penalty
+
+Remove the emergency buffer from the standard 0–100 Trip Readiness Score.
+
+A user should not lose points because they did not add an emergency buffer.
+
+If the user adds an emergency buffer, treat it only as an optional bonus:
+
+* No emergency buffer: 0 bonus points and no penalty
+* 1%–4.99% buffer: up to 2 bonus points
+* 5%–9.99% buffer: up to 4 bonus points
+* 10% or more: 5 bonus points
+
+Cap the final score at 100.
+
+### 2. Rebalance the main 100-point score
+
+Use these components:
+
+* Savings progress: 35 points
+* Affordability: 35 points
+* Timeline: 20 points
+* Amount already paid to vendors: 10 points
+
+Then apply the optional emergency-buffer bonus afterward.
+
+### 3. Update affordability calculations
+
+When monthly income is provided, calculate:
+
+monthly savings burden = required monthly savings ÷ monthly income
+
+Use these ratings:
+
+* 10% or less: Affordable
+* More than 10% through 20%: Manageable
+* More than 20% through 30%: Stretch Budget
+* More than 30%: High Pressure
+
+When income is not provided, keep a fallback calculation, but do not classify a trip as High Pressure based only on a fixed dollar amount such as $750.
+
+Instead, use the number of months remaining and required monthly savings together. Also clearly state that the rating is an estimate because income was not provided.
+
+### 4. Use encouraging Trip Readiness labels
+
+Replace the current score labels with:
+
+* 80–100: On Track
+* 60–79: Good Progress
+* 40–59: Needs Attention
+* 20–39: Early Planning
+* 0–19: Just Getting Started
+
+Do not use “High Pressure” as the overall Trip Readiness Score label. “High Pressure” may only appear as the affordability rating when the required monthly savings is actually more than 30% of the user’s entered monthly income.
+
+### 5. Reward planning time
+
+Make sure users receive stronger timeline credit when they begin planning several months in advance.
+
+Suggested timeline scoring:
+
+* 12 months or more: 20 points
+* 9–11 months: 18 points
+* 6–8 months: 15 points
+* 3–5 months: 10 points
+* 1–2 months: 5 points
+* Less than 1 month: 0 points
+
+Do not reduce timeline points solely because the user has entered income. The timeline score should measure how much planning time remains.
+
+### 6. Improve the recommendations
+
+Replace generic or discouraging statements with specific next actions based on the user’s actual numbers.
+
+Examples:
+
+* “Save $___ more to reach your next readiness milestone.”
+* “Saving $___ per month keeps you on pace for your departure date.”
+* “Extending your departure by ___ months would lower your target to approximately $___ per month.”
+* “Your flights are your largest expense at ___% of your trip budget.”
+* “Adding a 5% emergency buffer would give you an extra cushion of $___.”
+
+Only recommend extending the trip date when it would meaningfully reduce the monthly savings target.
+
+### 7. Update the savings card message
+
+Replace:
+
+“Stay consistent and you’ll reach your goal in time for your trip.”
+
+With:
+
+“Save this amount to stay on track for your trip.”
+
+### 8. Fix the monthly income field
+
+The current “5000” is placeholder text and can be mistaken for a saved value.
+
+Change the placeholder to:
+
+“Enter monthly income”
+
+Do not prefill the field.
+
+Make sure the affordability calculation only uses income when the user has actually entered a valid number.
+
+### 9. Update the PDF and app consistently
+
+Apply the same scoring formulas, labels, affordability rating, explanations, and recommendations everywhere:
+
+* Home dashboard
+* Plan page
+* Savings page
+* Trip comparison
+* Exported PDF
+* Any other summary or recommendation screen
+
+Do not allow different parts of the app to calculate different scores.
+
+### 10. Test using this Kyoto example
+
+Use:
+
+* Total trip cost: $6,100
+* Saved: $1,200
+* Already paid: $0
+* Monthly income: $5,000
+* Required monthly savings: approximately $811
+* About 6 months remaining
+* No emergency buffer
+
+Confirm that:
+
+* The affordability rating is Manageable because $811 is about 16.2% of income.
+* The user is not penalized for having no emergency buffer.
+* The readiness label is encouraging and matches the revised score.
+* The PDF clearly explains what is helping or lowering the score.
+
+Before making changes, briefly summarize the files and formulas you plan to update. After making changes, show me the old score and new score for the Kyoto example.

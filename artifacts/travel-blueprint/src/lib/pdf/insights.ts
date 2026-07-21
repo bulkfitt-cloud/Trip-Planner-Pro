@@ -1,3 +1,4 @@
+import { format } from "date-fns";
 import type { TripFormData } from "@/lib/schema";
 import { calculateTripFinances } from "@/lib/calculations";
 
@@ -10,20 +11,26 @@ const fmtMoney = (val: number) =>
   }).format(val);
 
 export type AffordabilityRating = {
-  level: "affordable" | "stretch" | "high_risk";
+  level: "affordable" | "manageable" | "stretch" | "high_risk";
   label: string;
   icon: string;
   blurb: string;
+  /** True when no income was provided and the rating is an estimate. */
+  isEstimate: boolean;
 };
 
 export function getAffordabilityRating(
   data: TripFormData,
 ): AffordabilityRating {
   const stats = calculateTripFinances(data);
+  const isEstimate = stats.realityIsEstimate && stats.realityCheck !== "funded";
   const incomeContext =
     stats.incomePercent !== null
       ? ` That's ${stats.incomePercent.toFixed(1)}% of your reported monthly income.`
       : "";
+  const estimateNote = isEstimate
+    ? " This is an estimate — add your monthly income for a rating based on your actual budget."
+    : "";
 
   if (stats.realityCheck === "funded") {
     return {
@@ -31,6 +38,7 @@ export function getAffordabilityRating(
       label: "Fully Funded",
       icon: "OK",
       blurb: `You've already saved enough for your ${data.destination} trip. Just stay on top of bookings and you're set.`,
+      isEstimate: false,
     };
   }
   if (stats.realityCheck === "affordable") {
@@ -38,7 +46,17 @@ export function getAffordabilityRating(
       level: "affordable",
       label: "Affordable",
       icon: "OK",
-      blurb: `Saving ${fmtMoney(stats.monthlySavings)}/mo to fund your ${data.destination} trip looks comfortable.${incomeContext}`,
+      blurb: `Saving ${fmtMoney(stats.monthlySavings)}/mo to fund your ${data.destination} trip looks comfortable.${incomeContext}${estimateNote}`,
+      isEstimate,
+    };
+  }
+  if (stats.realityCheck === "manageable") {
+    return {
+      level: "manageable",
+      label: "Manageable",
+      icon: "OK",
+      blurb: `Saving ${fmtMoney(stats.monthlySavings)}/mo for your ${data.destination} trip is a realistic pace with steady planning.${incomeContext}${estimateNote}`,
+      isEstimate,
     };
   }
   if (stats.realityCheck === "stretch") {
@@ -46,39 +64,55 @@ export function getAffordabilityRating(
       level: "stretch",
       label: "Stretch Budget",
       icon: "!",
-      blurb: `Saving ${fmtMoney(stats.monthlySavings)}/mo is achievable but will take discipline — you may want to trim a category or push the date.${incomeContext}`,
+      blurb: `Saving ${fmtMoney(stats.monthlySavings)}/mo is achievable but will take discipline — trimming one category or adding a little time would ease the pace.${incomeContext}${estimateNote}`,
+      isEstimate,
     };
   }
   return {
     level: "high_risk",
     label: "High Pressure",
     icon: "!!",
-    blurb: `Saving ${fmtMoney(stats.monthlySavings)}/mo is a significant lift for your timeline. Consider extending your trip date or cutting costs.${incomeContext}`,
+    blurb: `Saving ${fmtMoney(stats.monthlySavings)}/mo is a significant lift for your timeline. Extending your departure or trimming costs would bring this into reach.${incomeContext}${estimateNote}`,
+    isEstimate,
   };
 }
 
-export type ReadinessLevel = "on_track" | "getting_there" | "tight" | "high_pressure";
+export type ReadinessLevel =
+  | "on_track"
+  | "good_progress"
+  | "needs_attention"
+  | "early_planning"
+  | "getting_started";
 
 export type ReadinessScore = {
   score: number; // 0–100
   level: ReadinessLevel;
-  label: string; // "On Track" | "Getting There" | "Tight Timeline" | "High Pressure"
+  label: string; // "On Track" | "Good Progress" | "Needs Attention" | "Early Planning" | "Just Getting Started"
   blurb: string;
   bullets: string[];
   breakdown: {
-    savings: number;   // out of 35
-    paid: number;      // out of 10
-    buffer: number;    // out of 15
-    affordability: number; // out of 20
-    timeline: number;  // out of 20
+    savings: number;       // out of 35
+    paid: number;          // out of 10
+    affordability: number; // out of 35
+    timeline: number;      // out of 20
+    bufferBonus: number;   // bonus, out of 5 (never a penalty)
   };
 };
+
+/** Readiness label for a given 0–100 score — shared thresholds everywhere. */
+function readinessLevelForScore(score: number): { level: ReadinessLevel; label: string } {
+  if (score >= 80) return { level: "on_track", label: "On Track" };
+  if (score >= 60) return { level: "good_progress", label: "Good Progress" };
+  if (score >= 40) return { level: "needs_attention", label: "Needs Attention" };
+  if (score >= 20) return { level: "early_planning", label: "Early Planning" };
+  return { level: "getting_started", label: "Just Getting Started" };
+}
 
 export function getReadinessScore(data: TripFormData): ReadinessScore {
   const stats = calculateTripFinances(data);
   const rating = getAffordabilityRating(data);
 
-  // --- Component scores (sum to 100) ---
+  // --- Component scores (base sums to 100; buffer is a bonus on top) ---
   // 1. Savings progress (35) — funded percentage from saved + paid
   const fundedPct =
     stats.totalCost > 0
@@ -91,49 +125,50 @@ export function getReadinessScore(data: TripFormData): ReadinessScore {
     stats.totalCost > 0 ? (stats.totalPaid / stats.totalCost) * 100 : 0;
   const paid = Math.round(Math.min(100, paidPct) * 0.10 * 10) / 10;
 
-  // 3. Emergency buffer (15) — 10%+ is healthy, scales linearly below
-  const buffer = Math.min(15, Math.max(0, (data.emergencyBuffer / 10) * 15));
-
-  // 4. Affordability rating (20)
+  // 3. Affordability rating (35)
   const affordability =
-    rating.level === "affordable" ? 20 : rating.level === "stretch" ? 12 : 4;
+    rating.level === "affordable"
+      ? 35
+      : rating.level === "manageable"
+        ? 26
+        : rating.level === "stretch"
+          ? 16
+          : 6;
 
-  // 5. Timeline pressure (20) — months runway vs what's left to save
-  let timeline = 20;
-  if (stats.remainingNeeded > 0) {
-    if (stats.monthsUntil === 0) {
-      timeline = 0;
-    } else if (stats.incomePercent !== null) {
-      // Lower is better: <=10% of income = full, 30%+ = 0
-      const p = stats.incomePercent;
-      timeline = Math.max(0, Math.min(20, 20 - ((p - 10) / 20) * 20));
-    } else {
-      // Fall back to raw runway
-      if (stats.monthsUntil >= 12) timeline = 20;
-      else if (stats.monthsUntil >= 6) timeline = 15;
-      else if (stats.monthsUntil >= 3) timeline = 10;
-      else if (stats.monthsUntil >= 1) timeline = 5;
-      else timeline = 0;
-    }
-  }
-
-  const score = Math.round(savings + paid + buffer + affordability + timeline);
-
-  let level: ReadinessLevel;
-  let label: string;
-  if (score >= 80) {
-    level = "on_track";
-    label = "On Track";
-  } else if (score >= 60) {
-    level = "getting_there";
-    label = "Getting There";
-  } else if (score >= 40) {
-    level = "tight";
-    label = "Tight Timeline";
+  // 4. Timeline (20) — purely how much planning runway remains. Fully funded
+  //    trips get full credit regardless of date.
+  let timeline: number;
+  if (stats.remainingNeeded <= 0) {
+    timeline = 20;
+  } else if (stats.monthsUntil >= 12) {
+    timeline = 20;
+  } else if (stats.monthsUntil >= 9) {
+    timeline = 18;
+  } else if (stats.monthsUntil >= 6) {
+    timeline = 15;
+  } else if (stats.monthsUntil >= 3) {
+    timeline = 10;
+  } else if (stats.monthsUntil >= 1) {
+    timeline = 5;
   } else {
-    level = "high_pressure";
-    label = "High Pressure";
+    timeline = 0;
   }
+
+  // 5. Emergency-buffer BONUS (0–5) — never a penalty. No buffer costs
+  //    nothing; adding one earns up to 5 extra points.
+  const b = data.emergencyBuffer;
+  let bufferBonus: number;
+  if (b >= 10) bufferBonus = 5;
+  else if (b >= 5) bufferBonus = Math.round((2 + ((b - 5) / 5) * 2) * 10) / 10; // up to 4
+  else if (b > 0) bufferBonus = Math.round(((b / 5) * 2) * 10) / 10;            // up to 2
+  else bufferBonus = 0;
+
+  const score = Math.min(
+    100,
+    Math.round(savings + paid + affordability + timeline + bufferBonus),
+  );
+
+  const { level, label } = readinessLevelForScore(score);
 
   // --- Personalized blurb ---
   const monthsLabel =
@@ -145,50 +180,77 @@ export function getReadinessScore(data: TripFormData): ReadinessScore {
     blurb =
       stats.remainingNeeded <= 0
         ? `Your ${data.destination} trip is fully funded with ${monthsLabel} to go — a confident, stress-free position.`
-        : `You're in a strong position for ${data.destination}: savings, buffer, and runway all line up with ${monthsLabel} until departure.`;
-  } else if (level === "getting_there") {
-    blurb = `You're close on your ${data.destination} trip — small adjustments to buffer or pace will push you into On Track territory before departure.`;
-  } else if (level === "tight") {
-    blurb = `Your ${data.destination} timeline is workable but tight. Locking in bookings early and trimming one category will give you breathing room.`;
+        : `You're in a strong position for ${data.destination}: savings, affordability, and runway all line up with ${monthsLabel} until departure.`;
+  } else if (level === "good_progress") {
+    blurb = `You're making good progress on your ${data.destination} trip — keeping your savings pace will carry you into On Track territory before departure.`;
+  } else if (level === "needs_attention") {
+    blurb = `Your ${data.destination} plan is moving — a focused push on savings this month will lift your score quickly.`;
+  } else if (level === "early_planning") {
+    blurb = `You're in the early planning stage for ${data.destination}. The plan below shows exactly what to do next — every dollar saved moves your score up.`;
   } else {
-    blurb = `Your ${data.destination} plan is under real pressure. Consider extending the date, cutting a category, or raising the savings target before booking.`;
+    blurb = `You're just getting started on your ${data.destination} trip — that's the right time to plan. Follow the steps below and watch your score climb.`;
   }
 
-  // --- 2–3 personalized insight bullets ---
+  // --- 2–4 specific, number-driven next actions ---
   const bullets: string[] = [];
+
+  if (stats.remainingNeeded <= 0) {
+    bullets.push(
+      "You've already saved enough — your remaining work is logistics, not money.",
+    );
+  } else {
+    // Next readiness milestone (in dollars of additional savings).
+    const milestones = [20, 40, 60, 80];
+    const next = milestones.find((m) => m > score);
+    if (next && stats.totalCost > 0) {
+      // Each saved dollar adds (35 / totalCost) base points.
+      const pointsNeeded = next - score;
+      const dollarsNeeded = Math.ceil((pointsNeeded / 35) * stats.totalCost);
+      if (dollarsNeeded > 0 && dollarsNeeded < stats.remainingNeeded) {
+        bullets.push(
+          `Save ${fmtMoney(dollarsNeeded)} more to reach your next readiness milestone (${next} points).`,
+        );
+      }
+    }
+    if (stats.monthsUntil > 0) {
+      bullets.push(
+        `Saving ${fmtMoney(stats.monthlySavings)} per month keeps you on pace for your ${format(data.startDate, "MMM d, yyyy")} departure.`,
+      );
+    } else {
+      bullets.push(
+        `Departure is within the month — prioritize the final ${fmtMoney(stats.remainingNeeded)} on must-book items first.`,
+      );
+    }
+
+    // Only suggest extending when it meaningfully lowers the monthly target.
+    const extendMonths = 3;
+    const newMonthly =
+      stats.remainingNeeded / (stats.daysUntil / 30.44 + extendMonths);
+    if (
+      stats.monthlySavings - newMonthly >= 75 &&
+      newMonthly <= stats.monthlySavings * 0.75
+    ) {
+      bullets.push(
+        `Extending your departure by ${extendMonths} months would lower your target to approximately ${fmtMoney(newMonthly)} per month.`,
+      );
+    }
+  }
+
   const sorted = [...stats.expenseCategories].sort((a, b) => b.value - a.value);
   if (sorted[0]) {
     const pct = Math.round((sorted[0].value / (stats.baseCost || 1)) * 100);
     bullets.push(
-      `${sorted[0].name} is your largest expense category at ${fmtMoney(sorted[0].value)} (${pct}% of base cost).`,
+      `${sorted[0].name} is your largest expense at ${pct}% of your trip budget (${fmtMoney(sorted[0].value)}).`,
     );
   }
 
-  if (data.emergencyBuffer >= 10) {
+  if (data.emergencyBuffer <= 0) {
     bullets.push(
-      `Your ${data.emergencyBuffer}% emergency buffer is healthy for this trip — ${fmtMoney(stats.bufferAmount)} of padding.`,
+      `Adding a 5% emergency buffer would give you an extra cushion of ${fmtMoney(Math.round(stats.baseCost * 0.05))} — and bonus readiness points.`,
     );
-  } else if (data.emergencyBuffer > 0) {
+  } else if (data.emergencyBuffer >= 10) {
     bullets.push(
-      `Your ${data.emergencyBuffer}% emergency buffer is lean — bumping to 10% would add ${fmtMoney(Math.round(stats.baseCost * 0.1) - stats.bufferAmount)} of padding.`,
-    );
-  } else {
-    bullets.push(
-      `No emergency buffer set — a 10% cushion would add ${fmtMoney(Math.round(stats.baseCost * 0.1))} of safety.`,
-    );
-  }
-
-  if (stats.remainingNeeded <= 0) {
-    bullets.push(
-      `You've already saved enough — your remaining work is logistics, not money.`,
-    );
-  } else if (stats.monthsUntil > 0) {
-    bullets.push(
-      `Saving ${fmtMoney(stats.monthlySavings)}/month keeps you on pace through ${monthsLabel}.`,
-    );
-  } else {
-    bullets.push(
-      `Departure is within the month — prioritize the final ${fmtMoney(stats.remainingNeeded)} on must-book items first.`,
+      `Your ${data.emergencyBuffer}% emergency buffer is healthy — ${fmtMoney(stats.bufferAmount)} of padding (full 5-point bonus).`,
     );
   }
 
@@ -197,8 +259,8 @@ export function getReadinessScore(data: TripFormData): ReadinessScore {
     level,
     label,
     blurb,
-    bullets: bullets.slice(0, 3),
-    breakdown: { savings, paid, buffer, affordability, timeline },
+    bullets: bullets.slice(0, 4),
+    breakdown: { savings, paid, affordability, timeline, bufferBonus },
   };
 }
 

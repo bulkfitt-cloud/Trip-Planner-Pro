@@ -7,7 +7,7 @@
 
 import { differenceInCalendarDays, differenceInMonths } from "date-fns";
 import type { TripFormData } from "./schema";
-import { calculateTripFinances, sharingApplies, type RealityCheck } from "./calculations";
+import { calculateTripFinances, classifyPressure, sharingApplies, type RealityCheck } from "./calculations";
 import type { SavingsState } from "./api";
 
 /* ------------------------------------------------------------------ */
@@ -73,6 +73,8 @@ export interface TripMetrics {
   affordabilityScore: number;
   /** Personal financial-pressure level for this trip. */
   pressure: RealityCheck;
+  /** True when the pressure level was estimated (no income provided). */
+  pressureIsEstimate: boolean;
 }
 
 export interface TripInput {
@@ -82,23 +84,6 @@ export interface TripInput {
   savings?: SavingsState | null;
 }
 
-/** Personal pressure level, mirroring calculations.ts but on the user's share. */
-function personalPressure(
-  monthlySavingsNeeded: number,
-  leftToSave: number,
-  income: number | null,
-): RealityCheck {
-  if (leftToSave <= 0) return "funded";
-  if (income && income > 0) {
-    const pct = monthlySavingsNeeded / income;
-    if (pct < 0.1) return "affordable";
-    if (pct < 0.25) return "stretch";
-    return "high_pressure";
-  }
-  if (monthlySavingsNeeded <= 300) return "affordable";
-  if (monthlySavingsNeeded <= 750) return "stretch";
-  return "high_pressure";
-}
 
 export function computeTripMetrics(input: TripInput): TripMetrics {
   const { data } = input;
@@ -118,11 +103,19 @@ export function computeTripMetrics(input: TripInput): TripMetrics {
   const monthsUntil = Math.max(0, differenceInMonths(data.startDate, today));
   const daysUntil = Math.max(1, differenceInCalendarDays(data.startDate, today));
 
-  const monthlySavingsNeeded =
-    monthsUntil > 0 ? leftToSave / monthsUntil : leftToSave;
+  // Day-based monthly pace (days / 30.44) to match calculateTripFinances and
+  // avoid month-truncation artifacts near month boundaries.
+  const monthlySavingsNeeded = leftToSave / (daysUntil / 30.44);
 
   const income =
     data.monthlyIncome && data.monthlyIncome > 0 ? data.monthlyIncome : null;
+
+  const pressureAssessment = classifyPressure(
+    leftToSave,
+    monthlySavingsNeeded,
+    income,
+    monthsUntil,
+  );
 
   // Affordability: how comfortably the required monthly pace fits. With income
   // we judge it as a share of income (≥30% is brutal); without income we fall
@@ -156,7 +149,8 @@ export function computeTripMetrics(input: TripInput): TripMetrics {
       : stats.dailyAllowance,
     monthlyIncome: income,
     affordabilityScore,
-    pressure: personalPressure(monthlySavingsNeeded, leftToSave, income),
+    pressure: pressureAssessment.level,
+    pressureIsEstimate: pressureAssessment.isEstimate,
   };
 }
 
@@ -318,6 +312,7 @@ const usd = (n: number) =>
 const PRESSURE_LABEL: Record<RealityCheck, string> = {
   funded: "Fully funded",
   affordable: "Low",
+  manageable: "Manageable",
   stretch: "Moderate",
   high_pressure: "High",
 };
@@ -581,9 +576,11 @@ function pressureRank(p: RealityCheck): number {
       return 0;
     case "affordable":
       return 1;
-    case "stretch":
+    case "manageable":
       return 2;
-    case "high_pressure":
+    case "stretch":
       return 3;
+    case "high_pressure":
+      return 4;
   }
 }

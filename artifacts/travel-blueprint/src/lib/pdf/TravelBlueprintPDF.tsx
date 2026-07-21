@@ -865,36 +865,36 @@ function SnapshotPage({
   const readinessColor =
     readiness.level === "on_track"
       ? COLORS.green
-      : readiness.level === "getting_there"
+      : readiness.level === "good_progress"
         ? COLORS.teal
-        : readiness.level === "tight"
+        : readiness.level === "needs_attention"
           ? COLORS.amber
-          : COLORS.red;
+          : COLORS.primary;
   const readinessDeep =
     readiness.level === "on_track"
       ? COLORS.greenDeep
-      : readiness.level === "getting_there"
+      : readiness.level === "good_progress"
         ? COLORS.teal
-        : readiness.level === "tight"
+        : readiness.level === "needs_attention"
           ? COLORS.amberDeep
-          : COLORS.redDeep;
+          : COLORS.primaryDark;
   const readinessSoft =
     readiness.level === "on_track"
       ? COLORS.greenSoft
-      : readiness.level === "getting_there"
+      : readiness.level === "good_progress"
         ? "#E3EEEE"
-        : readiness.level === "tight"
+        : readiness.level === "needs_attention"
           ? COLORS.amberSoft
-          : COLORS.redSoft;
+          : COLORS.primarySoft;
 
   const ratingColor =
-    rating.level === "affordable"
+    rating.level === "affordable" || rating.level === "manageable"
       ? COLORS.green
       : rating.level === "stretch"
         ? COLORS.amber
         : COLORS.red;
   const ratingBg =
-    rating.level === "affordable"
+    rating.level === "affordable" || rating.level === "manageable"
       ? COLORS.greenSoft
       : rating.level === "stretch"
         ? COLORS.amberSoft
@@ -1074,9 +1074,9 @@ function SnapshotPage({
           {[
             { l: "Savings", v: readiness.breakdown.savings, max: 35 },
             { l: "Paid", v: readiness.breakdown.paid, max: 10 },
-            { l: "Buffer", v: readiness.breakdown.buffer, max: 15 },
-            { l: "Afford.", v: readiness.breakdown.affordability, max: 20 },
+            { l: "Afford.", v: readiness.breakdown.affordability, max: 35 },
             { l: "Runway", v: readiness.breakdown.timeline, max: 20 },
+            { l: "Bonus", v: readiness.breakdown.bufferBonus, max: 5 },
           ].map((seg) => (
             <View key={seg.l} style={{ alignItems: "center" }}>
               <Text

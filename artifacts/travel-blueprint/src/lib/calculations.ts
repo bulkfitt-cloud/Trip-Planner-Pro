@@ -1,7 +1,55 @@
 import { differenceInMonths, differenceInCalendarDays, subMonths, subWeeks } from "date-fns";
 import { TripFormData } from "./schema";
 
-export type RealityCheck = "funded" | "affordable" | "stretch" | "high_pressure";
+export type RealityCheck =
+  | "funded"
+  | "affordable"
+  | "manageable"
+  | "stretch"
+  | "high_pressure";
+
+export interface PressureAssessment {
+  level: RealityCheck;
+  /** True when the rating had to be estimated because no income was given. */
+  isEstimate: boolean;
+}
+
+/**
+ * Single source of truth for the financial-pressure / affordability rating.
+ *
+ * With income: judged as the share of monthly income the required savings
+ * pace consumes — ≤10% Affordable, ≤20% Manageable, ≤30% Stretch, >30%
+ * High Pressure.
+ *
+ * Without income: an ESTIMATE that weighs the required monthly pace against
+ * how much planning runway remains (more months = more forgiving thresholds),
+ * never a fixed dollar cliff.
+ */
+export function classifyPressure(
+  remainingNeeded: number,
+  monthlySavingsNeeded: number,
+  income: number | null,
+  monthsUntil: number,
+): PressureAssessment {
+  if (remainingNeeded <= 0) return { level: "funded", isEstimate: false };
+  if (income && income > 0) {
+    const pct = monthlySavingsNeeded / income;
+    if (pct <= 0.10) return { level: "affordable", isEstimate: false };
+    if (pct <= 0.20) return { level: "manageable", isEstimate: false };
+    if (pct <= 0.30) return { level: "stretch", isEstimate: false };
+    return { level: "high_pressure", isEstimate: false };
+  }
+  // No income given — scale dollar thresholds by planning runway so a longer
+  // timeline earns more forgiving bands (6 months of runway = baseline).
+  const runwayScale = Math.min(2, Math.max(0.5, monthsUntil / 6));
+  if (monthlySavingsNeeded <= 300 * runwayScale)
+    return { level: "affordable", isEstimate: true };
+  if (monthlySavingsNeeded <= 600 * runwayScale)
+    return { level: "manageable", isEstimate: true };
+  if (monthlySavingsNeeded <= 1000 * runwayScale)
+    return { level: "stretch", isEstimate: true };
+  return { level: "high_pressure", isEstimate: true };
+}
 
 export interface ExpenseCategory {
   name: string;
@@ -105,7 +153,7 @@ export function calculateTripFinances(data: TripFormData) {
   const weeklySavings  = remainingNeeded / (daysUntil / 7);
   const monthlySavings = remainingNeeded / (daysUntil / 30.44);
 
-  if (import.meta.env.DEV) {
+  if (import.meta.env?.DEV) {
     // Developer-only diagnostics for the "Stay On Track" savings math.
     console.log("[StayOnTrack] savings calc", {
       today: today.toISOString(),
@@ -172,19 +220,14 @@ export function calculateTripFinances(data: TripFormData) {
   const income = data.monthlyIncome && data.monthlyIncome > 0 ? data.monthlyIncome : null;
   const incomePercent = income ? (monthlySavings / income) * 100 : null;
 
-  let realityCheck: RealityCheck;
-  if (remainingNeeded <= 0) {
-    realityCheck = "funded";
-  } else if (income) {
-    const pct = monthlySavings / income;
-    if (pct < 0.10)      realityCheck = "affordable";
-    else if (pct < 0.25) realityCheck = "stretch";
-    else                 realityCheck = "high_pressure";
-  } else {
-    if (monthlySavings <= 300)      realityCheck = "affordable";
-    else if (monthlySavings <= 750) realityCheck = "stretch";
-    else                            realityCheck = "high_pressure";
-  }
+  const pressureAssessment = classifyPressure(
+    remainingNeeded,
+    monthlySavings,
+    income,
+    monthsUntil,
+  );
+  const realityCheck: RealityCheck = pressureAssessment.level;
+  const realityIsEstimate = pressureAssessment.isEstimate;
 
   // --- Category progress bars ---
   const mkProg = (name: string, total: number, paid: number, color: string): CategoryProgress => ({
@@ -238,7 +281,7 @@ export function calculateTripFinances(data: TripFormData) {
     monthlySavings, weeklySavings, dailySavings,
     dailyAllowance, dailyAllowancePerPerson,
     flightDeadline, hotelDeadline, bookingTimeline,
-    realityCheck, incomePercent,
+    realityCheck, realityIsEstimate, incomePercent,
     expenseCategories,
     totalPaid, categoryProgress,
   };

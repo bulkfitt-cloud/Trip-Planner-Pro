@@ -573,7 +573,7 @@ export function TripForm({
                       <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">$</span>
                       <CurrencyInput
                         field={field}
-                        placeholder="e.g. 5000"
+                        placeholder="Enter monthly income"
                         className="bg-background pl-7"
                       />
                     </div>

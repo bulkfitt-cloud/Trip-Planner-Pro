@@ -14,7 +14,7 @@ export const tripFormSchema = z.object({
   // auto-derived from the selected date range (days between departure/return).
   tripLength: z.coerce.number().min(1, "Trip must be at least 1 day"),
   travelers: z.coerce.number().min(1, "At least 1 traveler required"),
-  tripType: z.enum(["Solo", "Couple", "Friends", "Family"]),
+  tripType: z.enum(["Solo", "Couple", "Friends", "Family", "Business"]),
   amountSaved: z.coerce.number().min(0),
   monthlyIncome: z.coerce.number().min(0).optional(),
   budgetStyle: z.enum(["Budget", "Balanced", "Luxury"]),
@@ -126,7 +126,7 @@ export const defaultWeekOfTravelItems: ChecklistItem[] = [
 export const defaultPackingItems = defaultWeekOfTravelItems;
 export const defaultBookingItems = defaultAfterBookingItems;
 
-export type TripType = "Solo" | "Couple" | "Friends" | "Family";
+export type TripType = "Solo" | "Couple" | "Friends" | "Family" | "Business";
 
 export interface TripTypeExtras {
   beforeBooking: ChecklistItem[];
@@ -192,6 +192,21 @@ export const TRIP_TYPE_CHECKLIST_EXTRAS: Record<TripType, TripTypeExtras> = {
     weekOf: [
       { id: "fam-wt1", text: "Pack kids' essentials (snacks, entertainment, medications)", checked: false },
       { id: "fam-wt2", text: "Bring printed copies of all travel documents for every family member", checked: false },
+    ],
+  },
+  Business: {
+    beforeBooking: [
+      { id: "bz-bb1", text: "Confirm company travel policy and expense limits", checked: false },
+      { id: "bz-bb2", text: "Check if meetings dictate your travel dates", checked: false },
+    ],
+    afterBooking: [
+      { id: "bz-ab1", text: "Save receipts for expense reporting", checked: false },
+      { id: "bz-ab2", text: "Book lodging near your meeting locations", checked: false },
+      { id: "bz-ab3", text: "Confirm Wi-Fi and workspace availability at your hotel", checked: false },
+    ],
+    weekOf: [
+      { id: "bz-wt1", text: "Pack business attire and chargers for work devices", checked: false },
+      { id: "bz-wt2", text: "Download offline copies of presentations and documents", checked: false },
     ],
   },
 };

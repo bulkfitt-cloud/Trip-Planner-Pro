@@ -75,7 +75,7 @@ type CurrencyFieldLike = {
   ref: ComponentProps<typeof Input>["ref"];
 };
 
-function CurrencyInput({
+export function CurrencyInput({
   field,
   onAfterChange,
   ...rest
@@ -108,7 +108,7 @@ function CurrencyInput({
   );
 }
 
-function TogglePill({
+export function TogglePill({
   optionA,
   optionB,
   value,
@@ -1009,7 +1009,7 @@ function extractDateTokens(text: string): string[] {
  * Both methods update the same form values and stay in sync: a calendar pick
  * fills the text, and valid typed dates update the calendar selection.
  */
-function DateRangeInput({
+export function DateRangeInput({
   start,
   end,
   onRangeChange,

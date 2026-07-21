@@ -14,7 +14,10 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { TripFormData, tripFormSchema, defaultTripData } from "@/lib/schema";
-import { TripForm } from "@/components/TripForm";
+import {
+  OnboardingFlow,
+  clearOnboardingUiState,
+} from "@/components/onboarding/OnboardingFlow";
 import { BrandIcon, BRAND_TAGLINE } from "@/components/Logo";
 import { PremiumBadge } from "@/components/PremiumBadge";
 import { AppShell } from "@/components/AppShell";
@@ -153,6 +156,7 @@ export function Calculator() {
     if (isNewTrip) {
       clearLocalDraft();
       clearFormDraft();
+      clearOnboardingUiState();
       form.reset(defaultTripData);
       forceNewRef.current = true;
       hydratedRef.current = true;
@@ -385,6 +389,7 @@ export function Calculator() {
     // signed-in users, the saved trip), so the temporary in-progress draft is no
     // longer needed.
     clearFormDraft();
+    clearOnboardingUiState();
     setLocation("/plan");
   }
 
@@ -596,10 +601,11 @@ export function Calculator() {
                   </a>
                 </div>
               )}
-              <TripForm
+              <OnboardingFlow
                 form={form}
                 onSubmit={onSubmit}
                 submitLabel={isEditTrip ? "Update Trip" : undefined}
+                startAtReview={isEditTrip}
               />
               <div
                 className="h-5 mt-2 flex items-center justify-center"

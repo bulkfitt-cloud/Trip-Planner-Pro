@@ -985,6 +985,20 @@ function parseTypedDate(text: string): Date | null {
 }
 
 /**
+ * Find up to two date-looking tokens in freely-typed text, ignoring whatever
+ * separator sits between them (hyphens, dashes, "to", commas, or nothing
+ * sensible at all). Recognizes ISO (2026-08-07), slash (8/7 or 08/07/2026),
+ * and month-name (Aug 7 / August 7, 2026 / Aug 7th) styles.
+ */
+function extractDateTokens(text: string): string[] {
+  const re =
+    /\d{4}-\d{1,2}-\d{1,2}|\d{1,2}\/\d{1,2}(?:\/\d{2,4})?|[A-Za-z]{3,9}\.?\s*\d{1,2}(?:st|nd|rd|th)?(?:,?\s*\d{4})?/gi;
+  return (text.match(re) ?? [])
+    .map((t) => t.replace(/(\d{1,2})(?:st|nd|rd|th)/i, "$1").replace(/\./g, ""))
+    .slice(0, 2);
+}
+
+/**
  * Departure / Return date field with two entry methods:
  *
  *   1. Type the dates directly into the text field (e.g. "Aug 7, 2026 —
@@ -1028,11 +1042,11 @@ function DateRangeInput({
       return;
     }
 
-    // Split "departure — return". Accept em/en dashes, "to", or a spaced
-    // hyphen (" - "); a bare hyphen is NOT a separator so ISO dates like
-    // 2026-08-07 survive.
-    let parts = trimmed.split(/\s*(?:—|–|~|\bto\b)\s*/i);
-    if (parts.length === 1) parts = trimmed.split(/\s+-\s+/);
+    // Pull the date tokens out of whatever was typed, so any separator
+    // works: "Aug 7 - Aug 14", "Aug 7 to Aug 14", "8/7/2026-8/14/2026",
+    // even messy ones like "Aug 7, 2026 —-Aug 14, 2026".
+    let parts: string[] = extractDateTokens(trimmed);
+    if (parts.length === 0) parts = [trimmed];
 
     const today = startOfDay(new Date());
     const from = parseTypedDate(parts[0] ?? "");

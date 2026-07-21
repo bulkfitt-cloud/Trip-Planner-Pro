@@ -343,8 +343,11 @@ export function Calculator() {
     }
     // Always save locally so the Plan/Save tabs hydrate even when signed-out.
     // Preserves the existing trip link so recalculating keeps editing the same
-    // saved trip.
-    saveLocalDraft(data);
+    // saved trip — EXCEPT for a "Calculate New Trip" flow, where the draft must
+    // be explicitly unlinked (null) so the Plan tab never resolves (or a
+    // recalculation never overwrites) the previously edited trip while the new
+    // record is still being created.
+    saveLocalDraft(data, forceNewRef.current ? null : undefined);
     // Signed-in users also get a server-side draft so it's available on
     // other devices, plus an upsert of the canonical saved trip so every
     // surface (Save tab, savings tracker, dashboard) stays in sync. Guard
@@ -601,12 +604,23 @@ export function Calculator() {
                   </a>
                 </div>
               )}
-              <OnboardingFlow
-                form={form}
-                onSubmit={onSubmit}
-                submitLabel={isEditTrip ? "Update Trip" : undefined}
-                startAtReview={isEditTrip}
-              />
+              {/* Mount the wizard only after hydration: the ?new=1 branch
+                  clears the persisted wizard state in the hydration effect,
+                  and the wizard snapshots localStorage when it mounts — so
+                  mounting early would resurrect the stale step (e.g. Review)
+                  and write it right back. */}
+              {hydrated ? (
+                <OnboardingFlow
+                  form={form}
+                  onSubmit={onSubmit}
+                  submitLabel={isEditTrip ? "Update Trip" : undefined}
+                  startAtReview={isEditTrip}
+                />
+              ) : (
+                <div className="flex justify-center py-10">
+                  <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+                </div>
+              )}
               <div
                 className="h-5 mt-2 flex items-center justify-center"
                 aria-live="polite"

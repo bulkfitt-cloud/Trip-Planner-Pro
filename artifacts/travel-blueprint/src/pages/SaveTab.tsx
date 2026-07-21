@@ -52,6 +52,7 @@ import {
   goalBasisLabel,
 } from "@/lib/savingsGoal";
 import { SavingForToggle } from "@/components/SavingForToggle";
+import { loadLocalDraft, clearLocalDraft } from "@/lib/localDraft";
 import {
   deleteSavedTrip,
   fetchTripSavings,
@@ -300,6 +301,18 @@ function SaveBoard({
       if (activeTrip?.id === deletedId) {
         const next = trips.find((t) => t.id !== deletedId);
         onSelectTrip(next?.id ?? null);
+      }
+      // If the Plan/Save tabs' local draft was editing this trip, wipe it so
+      // the deleted trip's plan doesn't linger on the Plan tab.
+      const draft = loadLocalDraft();
+      if (draft?.tripId === deletedId) {
+        clearLocalDraft();
+      }
+      // Also drop the trip's "goal celebrated" flag.
+      try {
+        localStorage.removeItem(`tb-celebrated-${deletedId}`);
+      } catch {
+        // ignore storage errors
       }
       // Drop the deleted trip's savings cache (the backend cascade already
       // removed its progress + logs) and refresh the trip list.

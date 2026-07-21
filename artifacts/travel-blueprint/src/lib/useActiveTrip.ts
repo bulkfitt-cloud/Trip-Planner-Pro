@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   listSavedTrips,
@@ -6,7 +6,7 @@ import {
 } from "@/lib/api";
 import { useAuthState } from "@/lib/auth";
 import { tripFormSchema, type TripFormData } from "@/lib/schema";
-import { loadLocalDraft } from "@/lib/localDraft";
+import { loadLocalDraft, clearLocalDraft } from "@/lib/localDraft";
 import { useActiveSelection } from "@/lib/activeTrip";
 
 /**
@@ -72,6 +72,7 @@ export function useActiveTrip() {
 
   const tripsData = tripsQuery.data?.trips;
   const updatedAt = tripsQuery.dataUpdatedAt;
+  const tripsLoaded = tripsQuery.isSuccess;
 
   const resolved = useMemo(() => {
     const trips = tripsData ?? [];
@@ -96,40 +97,59 @@ export function useActiveTrip() {
         primary: selected,
         parsed: tryDeserialize(selected.data),
         tripsCount: trips.length,
+        staleDraft: false,
       };
     }
 
     let primary: SavedTripRecord | null;
     let parsed: TripFormData | null;
+    let staleDraft = false;
 
     if (draft) {
       if (draft.tripId) {
         // The draft is linked to a specific saved trip. That id is
-        // authoritative: only the exact record counts. If it isn't in the list
-        // (still loading, or deleted elsewhere) we treat the link as
-        // unresolved (primary = null) rather than risk binding to the wrong
-        // same-destination trip. The link resolves once the list loads.
+        // authoritative: only the exact record counts. If the list has loaded
+        // and the id is gone, the trip was deleted — the draft is stale and
+        // must NOT keep showing on the Plan/Save tabs. While the list is
+        // still loading we just leave the link unresolved (primary = null).
         primary = sorted.find((t) => t.id === draft.tripId) ?? null;
+        if (!primary && tripsLoaded) {
+          staleDraft = true;
+        }
       } else {
         // Truly unlinked draft (e.g. a legacy draft from before links
         // existed): a destination match may adopt an existing trip.
         primary = sorted.find((t) => sameTripIdentity(draft.data, t)) ?? null;
       }
-      const savedParsed = primary ? tryDeserialize(primary.data) : null;
-      parsed =
-        primary &&
-        new Date(primary.updated_at).getTime() > draft.savedAt.getTime()
-          ? (savedParsed ?? draft.data)
-          : draft.data;
+      if (staleDraft) {
+        // Deleted trip's draft — behave as if no draft existed.
+        primary = mostRecent;
+        parsed = mostRecent ? tryDeserialize(mostRecent.data) : null;
+      } else {
+        const savedParsed = primary ? tryDeserialize(primary.data) : null;
+        parsed =
+          primary &&
+          new Date(primary.updated_at).getTime() > draft.savedAt.getTime()
+            ? (savedParsed ?? draft.data)
+            : draft.data;
+      }
     } else {
       // No draft on this device — show the most-recent saved trip.
       primary = mostRecent;
       parsed = mostRecent ? tryDeserialize(mostRecent.data) : null;
     }
 
-    return { primary, parsed, tripsCount: trips.length };
+    return { primary, parsed, tripsCount: trips.length, staleDraft };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tripsData, updatedAt, selection]);
+  }, [tripsData, updatedAt, tripsLoaded, selection]);
+
+  // Purge a draft that points at a deleted trip so it can't resurface (e.g.
+  // trips deleted on another device or before this cleanup existed).
+  useEffect(() => {
+    if (resolved.staleDraft) {
+      clearLocalDraft();
+    }
+  }, [resolved.staleDraft]);
 
   return {
     isLoaded,

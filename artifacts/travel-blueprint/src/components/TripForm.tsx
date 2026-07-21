@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { CalendarIcon, Calculator, Sparkles, X, User, Heart, Users, Home, ChevronDown, CreditCard, ShieldCheck } from "lucide-react";
-import { format, differenceInDays } from "date-fns";
+import { format, differenceInDays, parse, isValid, startOfDay } from "date-fns";
 import { cn } from "@/lib/utils";
 import { Slider } from "@/components/ui/slider";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -416,6 +416,27 @@ export function TripForm({
                         </FormControl>
                       </PopoverTrigger>
                       <PopoverContent className="w-auto p-0" align="start">
+                        <TypedDateRangeInputs
+                          start={start}
+                          end={end}
+                          onRangeChange={(from, to) => {
+                            field.onChange(from);
+                            form.setValue("returnDate", to, {
+                              shouldValidate: true,
+                              shouldDirty: true,
+                            });
+                            if (from && to) {
+                              const len = Math.max(
+                                1,
+                                differenceInDays(to, from)
+                              );
+                              form.setValue("tripLength", len, {
+                                shouldValidate: true,
+                                shouldDirty: true,
+                              });
+                            }
+                          }}
+                        />
                         <Calendar
                           mode="range"
                           selected={{ from: start, to: end }}
@@ -971,5 +992,157 @@ export function TripForm({
         </Button>
       </form>
     </Form>
+  );
+}
+
+/** Accepted typed-date formats, tried in order. */
+const TYPED_DATE_FORMATS = [
+  "MMM d, yyyy",
+  "MMMM d, yyyy",
+  "MMM d yyyy",
+  "MMMM d yyyy",
+  "MM/dd/yyyy",
+  "M/d/yyyy",
+  "M/d/yy",
+  "yyyy-MM-dd",
+  "MMM d",
+  "MMMM d",
+  "M/d",
+];
+
+/**
+ * Parse a hand-typed date. Accepts common formats ("Apr 1, 2027", "4/1/2027",
+ * "2027-04-01", even "Apr 1" — year defaults to the next occurrence so a
+ * date without a year is never in the past).
+ */
+function parseTypedDate(text: string): Date | null {
+  const trimmed = text.trim();
+  if (!trimmed) return null;
+  const today = startOfDay(new Date());
+  for (const f of TYPED_DATE_FORMATS) {
+    const d = parse(trimmed, f, today);
+    if (isValid(d)) {
+      // Formats without a year resolve to the current year — if that's
+      // already past, assume the user means next year.
+      if (!/y/.test(f) && startOfDay(d) < today) {
+        d.setFullYear(d.getFullYear() + 1);
+      }
+      return d;
+    }
+  }
+  const fallback = new Date(trimmed);
+  return isValid(fallback) ? fallback : null;
+}
+
+/**
+ * Typed date entry for the travel-dates popover — lets users type their
+ * departure/return dates as an alternative to clicking the calendar. Both
+ * stay in sync: picking on the calendar fills the inputs, and a valid typed
+ * date updates the calendar selection.
+ */
+function TypedDateRangeInputs({
+  start,
+  end,
+  onRangeChange,
+}: {
+  start: Date | undefined;
+  end: Date | undefined;
+  onRangeChange: (from: Date | undefined, to: Date | undefined) => void;
+}) {
+  const fmt = (d: Date | undefined) => (d ? format(d, "MMM d, yyyy") : "");
+  const [startText, setStartText] = useState(fmt(start));
+  const [endText, setEndText] = useState(fmt(end));
+  const [error, setError] = useState<string | null>(null);
+
+  // Reflect calendar picks (or external resets) back into the inputs.
+  useEffect(() => {
+    setStartText(fmt(start));
+  }, [start?.getTime()]);
+  useEffect(() => {
+    setEndText(fmt(end));
+  }, [end?.getTime()]);
+
+  function commit(which: "start" | "end", text: string) {
+    const trimmed = text.trim();
+    const today = startOfDay(new Date());
+
+    if (!trimmed) {
+      // Clearing an input clears that side of the range.
+      if (which === "start") onRangeChange(undefined, undefined);
+      else onRangeChange(start, undefined);
+      setError(null);
+      return;
+    }
+
+    const parsed = parseTypedDate(trimmed);
+    if (!parsed) {
+      setError("Couldn't read that date — try a format like Apr 1, 2027.");
+      return;
+    }
+    if (startOfDay(parsed) < today) {
+      setError("Travel dates can't be in the past.");
+      return;
+    }
+
+    setError(null);
+    if (which === "start") {
+      // Keep the return date only if it still comes after the new departure.
+      const keepEnd = end && startOfDay(end) > startOfDay(parsed) ? end : undefined;
+      onRangeChange(parsed, keepEnd);
+    } else {
+      if (start && startOfDay(parsed) <= startOfDay(start)) {
+        setError("Return date must be after the departure date.");
+        return;
+      }
+      onRangeChange(start, parsed);
+    }
+  }
+
+  const inputProps = (which: "start" | "end") => ({
+    onBlur: (e: React.FocusEvent<HTMLInputElement>) => commit(which, e.target.value),
+    onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        commit(which, (e.target as HTMLInputElement).value);
+      }
+    },
+  });
+
+  return (
+    <div className="border-b border-border p-3">
+      <div className="flex items-center gap-2">
+        <div className="flex-1">
+          <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
+            Departure
+          </label>
+          <Input
+            value={startText}
+            onChange={(e) => setStartText(e.target.value)}
+            placeholder="Apr 1, 2027"
+            className="h-8 text-sm"
+            data-testid="input-start-date"
+            {...inputProps("start")}
+          />
+        </div>
+        <div className="flex-1">
+          <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
+            Return
+          </label>
+          <Input
+            value={endText}
+            onChange={(e) => setEndText(e.target.value)}
+            placeholder="Apr 12, 2027"
+            className="h-8 text-sm"
+            data-testid="input-return-date"
+            {...inputProps("end")}
+          />
+        </div>
+      </div>
+      {error && (
+        <p className="mt-1.5 text-xs text-destructive" data-testid="text-date-input-error">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
